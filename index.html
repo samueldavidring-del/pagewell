@@ -91,6 +91,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .imp-sub { display: block; color: var(--muted); font-size: 12.5px; }
 .imp-row select, .imp-pages { min-height: 34px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); padding: 4px 6px; font-size: 14px; }
 .imp-pages { width: 70px; }
+.imp-pages[data-guess] { border-style: dashed; color: var(--muted); }
 @media (max-width: 560px) { .imp-row { grid-template-columns: auto 1fr; } .imp-row select { grid-column: 2; justify-self: start; } .imp-pages { grid-column: 2; } }
 .backup-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -1404,13 +1405,31 @@ function fromLibby(text) {
   return out;
 }
 
-async function lookupPages(it) {
+const PAGES_KEY = "pagewell-pages-v1";
+let pagesCache = (() => { try { return JSON.parse(localStorage.getItem(PAGES_KEY) || "{}"); } catch { return {}; } })();
+async function olPages(q) {
   try {
-    const q = it.isbn ? "isbn=" + encodeURIComponent(it.isbn) : "title=" + encodeURIComponent(it.title) + (it.author ? "&author=" + encodeURIComponent(it.author) : "");
-    const r = await fetch("https://openlibrary.org/search.json?" + q + "&fields=number_of_pages_median&limit=1");
-    const j = await r.json(); const n = j.docs && j.docs[0] && j.docs[0].number_of_pages_median;
-    if (n > 0) { it.pages = n; it.pagesSource = "openlibrary"; }
-  } catch {}
+    const r = await fetch("https://openlibrary.org/search.json?" + q + "&fields=number_of_pages_median&limit=3");
+    const j = await r.json();
+    const n = (j.docs || []).map(d => d.number_of_pages_median).find(x => x > 0);
+    return n || 0;
+  } catch { return 0; }
+}
+async function lookupPages(it) {
+  const cat = H_BY_NORM[normT(it.title)];
+  if (cat && cat.pages && (!it.author || sharesAuthor(cat.a, it.author) || lastName(cat.a) === lastName(it.author))) { it.pages = cat.pages; it.pagesSource = "catalog"; return; }
+  const key = normT(it.title) + "|" + lastName(it.author);
+  if (pagesCache[key]) { it.pages = pagesCache[key]; it.pagesSource = "openlibrary"; return; }
+  const shortTitle = String(it.title).split(/:\s| \(/)[0];
+  const tries = [];
+  if (it.isbn) tries.push("isbn=" + encodeURIComponent(it.isbn));
+  tries.push("title=" + encodeURIComponent(shortTitle) + (it.author ? "&author=" + encodeURIComponent(String(it.author).split(/,|&| and /)[0]) : ""));
+  tries.push("q=" + encodeURIComponent(shortTitle + " " + lastName(it.author)));
+  for (const q of tries) {
+    const n = await olPages(q);
+    if (n > 0) { it.pages = n; it.pagesSource = "openlibrary"; pagesCache[key] = n; try { localStorage.setItem(PAGES_KEY, JSON.stringify(pagesCache)); } catch {} return; }
+  }
+  it.pages = 300; it.pagesSource = "guess";
 }
 
 let impItems = [];
@@ -1426,14 +1445,16 @@ async function startImport(kind, text) {
   impItems = items.map(it => ({ ...it, dupe: have.has(normT(it.title) + "|" + lastName(it.author)) }));
   impItems.forEach(it => { it.pick = !it.dupe; const h = H_BY_NORM[normT(it.title)]; if (h) it.hundredId = h.id; });
   impItems.sort((a, b) => (b.end || b.start || "").localeCompare(a.end || a.start || ""));
-  renderImp();
-  const need = impItems.filter(it => !it.dupe && it.format !== "audio" && !(it.pages > 0));
-  if (need.length) {
-    $("imp-msg").textContent = "Looking up page counts for " + need.length + " books…";
-    for (let i = 0; i < need.length; i += 4) { await Promise.all(need.slice(i, i + 4).map(lookupPages)); renderImp(); }
-    const still = need.filter(it => !(it.pages > 0)).length;
-    $("imp-msg").textContent = still ? still + " books still need a page count. Fill them in, or switch them to Audio." : "Page counts filled in from Open Library.";
+  const need = impItems.filter(it => !(it.pages > 0));
+  let done = 0;
+  const show = () => { box.innerHTML = `<p class="status">Found ${impItems.length} books. Looking up page counts… ${done} of ${need.length}</p>`; };
+  if (need.length) show();
+  for (let i = 0; i < need.length; i += 6) {
+    await Promise.all(need.slice(i, i + 6).map(it => lookupPages(it).then(() => { done++; show(); })));
   }
+  renderImp();
+  const guessed = impItems.filter(it => it.pagesSource === "guess").length;
+  if (guessed) $("imp-msg").textContent = guessed + (guessed === 1 ? " book" : " books") + " not found online, so set to 300 pages (dashed box). Change it if you know the real count.";
 }
 function renderImp() {
   const box = $("imp-preview");
@@ -1458,7 +1479,7 @@ function renderImp() {
         <span class="imp-main"><strong>${esc(it.title)}</strong> <span class="muted">${esc(it.author)}</span>
           <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.dupe ? " · already in Pagewell" : ""}</span></span>
         <select data-f="${i}" aria-label="Format">${["print", "kindle", "audio"].map(f => `<option value="${f}" ${it.format === f ? "selected" : ""}>${FMT[f]}</option>`).join("")}</select>
-        <input class="imp-pages num" data-p="${i}" inputmode="numeric" placeholder="pages" aria-label="Pages" value="${it.pages > 0 ? it.pages : ""}" ${it.format === "audio" ? "hidden" : ""}>
+        <input class="imp-pages num" data-p="${i}" inputmode="numeric" placeholder="pages" aria-label="Pages" value="${it.pages > 0 ? it.pages : ""}" title="${it.pagesSource === "guess" ? "Estimated" : "Page count"}" ${it.pagesSource === "guess" ? 'data-guess="1"' : ""} ${it.format === "audio" ? "hidden" : ""}>
       </label>`).join("")}</div>`;
   box.querySelectorAll("[data-i]").forEach(el => el.addEventListener("change", () => { impItems[+el.dataset.i].pick = el.checked; }));
   box.querySelectorAll("[data-f]").forEach(el => el.addEventListener("change", () => { impItems[+el.dataset.f].format = el.value; renderImp(); }));
@@ -1472,8 +1493,7 @@ async function doImport() {
   if (!col) { $("imp-msg").textContent = "Sign in first, then import."; return; }
   const picked = impItems.filter(i => i.pick);
   if (!picked.length) { $("imp-msg").textContent = "Tick at least one book."; return; }
-  const missing = picked.filter(i => i.format !== "audio" && !(i.pages > 0));
-  if (missing.length) { $("imp-msg").textContent = missing.length + " ticked books need a page count (or switch them to Audio). First: " + missing[0].title; return; }
+  picked.forEach(i => { if (i.format !== "audio" && !(i.pages > 0)) { i.pages = 300; i.pagesSource = "guess"; } });
   const now = Date.now(), rows = [];
   picked.forEach((it, n) => {
     if (it.status === "finished" && it.end && it.start > it.end) it.start = it.end;
@@ -1483,6 +1503,7 @@ async function doImport() {
     if (it.rating) b.rating = it.rating;
     if (it.estimated) b.estimated = true;
     if (it.pagesSource) b.pagesSource = it.pagesSource;
+    if (it.pagesSource === "guess") b.estimated = true;
     if (it.hundredId) b.hundredId = it.hundredId;
     rows.push({ id: "book_" + slug(it.title).slice(0, 50) + "-" + it.key, data: b });
   });
