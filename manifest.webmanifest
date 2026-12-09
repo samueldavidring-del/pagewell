@@ -1,0 +1,13 @@
+{
+  "name": "Pagewell",
+  "short_name": "Pagewell",
+  "description": "Track your reading — pages, books, and the Hundred Shelf.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#24806a",
+  "theme_color": "#24806a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
