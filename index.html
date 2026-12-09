@@ -263,6 +263,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <div class="backup" id="backup">
     <p class="muted" id="acct" hidden></p>
     <p class="muted"><a href="privacy.html">Privacy policy</a></p>
+    <div id="nativeReminder" hidden>
+      <h3>Evening reminder</h3>
+      <label class="check"><input type="checkbox" id="rem-on"> Remind me to log my reading each evening</label>
+      <label class="field" style="max-width:200px">Time<input type="time" id="rem-time" value="20:30"></label>
+      <p class="muted" id="rem-msg">The reminder names the books you're reading, and tapping it opens the Today tab.</p>
+    </div>
     <h3>Skipped days</h3>
     <label class="check"><input type="checkbox" id="set-spread"> When I log after skipping days, spread the pages evenly across those days</label>
     <p class="muted">Off: pages count on the day you log them, so a big catch-up shows as one big day. You can still spread any single entry from its card on the Today tab.</p>
@@ -625,6 +631,26 @@ $("logDate").value = today();
 $("aStart").value = today();
 
 let settings = {};
+// ---------- iPhone app bridge (only active inside the Pagewell app) ----------
+const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
+const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
+let lastReminderKey = "";
+function syncReminder() {
+  if (!NATIVE) return;
+  const r = settings.reminder || {};
+  if ($("rem-on")) { $("rem-on").checked = !!r.on; if (r.time) $("rem-time").value = r.time; }
+  const reading = bookList().filter(b => b.status === "reading").map(b => b.title);
+  const key = JSON.stringify([!!r.on, r.time || "20:30", reading]);
+  if (key === lastReminderKey) return;
+  lastReminderKey = key;
+  native({ type: "reminder", on: !!r.on, time: r.time || "20:30", books: reading });
+}
+window.pagewellNative = {
+  // called by the app
+  reminderResult(ok, text) { if ($("rem-msg")) $("rem-msg").textContent = text; if (!ok && $("rem-on")) { $("rem-on").checked = false; saveSettings({ ...settings, reminder: { ...(settings.reminder || {}), on: false } }); } },
+  openTab(t) { showTab(t); try { history.replaceState(null, "", "#" + t); } catch {} },
+  status(text) { setStatus(text); }
+};
 // days between the last entry and this one that have no entry of their own
 function gapInfo(id, date) {
   const es = entriesFor(id), cur = es.find(e => e.date === date), prev = es.filter(e => e.date < date).slice(-1)[0];
@@ -711,6 +737,7 @@ $("current").addEventListener("submit", e => {
   if (audioPct !== null) entry.audioPct = audioPct;
   write("log_" + id + "_" + date, entry);
   if (settings.spread) spreadGap(id, date);
+  if (NATIVE) native({ type: "haptic", kind: "success" });
   if (page >= total({ id, ...b }) && total({ id, ...b }) > 0) { const row = document.querySelector(`[data-finrow="${CSS.escape(id)}"]`); if (row) row.hidden = false; }
 });
 $("current").addEventListener("click", e => {
@@ -2089,6 +2116,7 @@ function backupDocs() {
   return { app: "pagewell", version: 1, exported: new Date().toISOString(), docs };
 }
 $("bk-dl").addEventListener("click", () => {
+  if (NATIVE) { native({ type: "share", filename: "pagewell-backup-" + today() + ".json", content: JSON.stringify(backupDocs()) }); return; }
   const blob = new Blob([JSON.stringify(backupDocs())], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "pagewell-backup-" + today() + ".json";
@@ -2186,6 +2214,7 @@ function startSync() {
       hstate = { read: { ...(prog.read || {}) }, audio: { ...(prog.audio || {}) } }; hStamp = prog.updated || 0; lsSet(hstate);
     }
     renderAll();
+    syncReminder();
   }, () => setStatus("Couldn't reach your saved log. Check your connection and reload."));
 }
 
@@ -2299,6 +2328,12 @@ async function restoreFrom(text) {
     $("rs-text").value = "";
     setStatus("Restored " + nBooks + " books and " + nLogs + " daily entries.");
   } catch (e) { setStatus("Restore stopped partway: " + ((e && e.message) || "unknown error") + ". You can run it again safely."); }
+}
+if (NATIVE) {
+  $("nativeReminder").hidden = false;
+  const saveRem = () => { saveSettings({ ...settings, reminder: { on: $("rem-on").checked, time: $("rem-time").value || "20:30" } }); syncReminder(); };
+  $("rem-on").addEventListener("change", saveRem);
+  $("rem-time").addEventListener("change", saveRem);
 }
 $("set-spread").addEventListener("change", e => saveSettings({ ...settings, spread: e.target.checked }));
 $("rs-go").addEventListener("click", () => restoreFrom($("rs-text").value));

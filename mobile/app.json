@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Pagewell",
+    "slug": "pagewell",
+    "scheme": "pagewell",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f4f5f7",
+    "ios": {
+      "bundleIdentifier": "com.samueldavidring.pagewell",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#24806a"
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}

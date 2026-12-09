@@ -1,0 +1,16 @@
+{
+  "name": "pagewell",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "postinstall": "node scripts/bundle-web.js",
+    "start": "node scripts/bundle-web.js && expo start",
+    "ios": "node scripts/bundle-web.js && expo run:ios",
+    "build:ios": "eas build --platform ios --profile production --auto-submit",
+    "setup": "npm install && npx expo install react react-native react-native-webview react-native-safe-area-context expo-haptics expo-notifications expo-sharing expo-file-system expo-status-bar expo-splash-screen"
+  },
+  "dependencies": {
+    "expo": "~58.0.0"
+  }
+}

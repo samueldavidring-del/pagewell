@@ -1,0 +1,5 @@
+node_modules/
+.expo/
+web-bundle.js
+ios/
+android/
