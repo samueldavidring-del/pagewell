@@ -24,7 +24,36 @@
           "backgroundColor": "#24806a"
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Pagewell uses the camera to read the barcode on a book, so you don't have to type its details.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "PagewellWidget",
+              "displayName": "Pagewell",
+              "description": "Pages this week, days you read, and your streak.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular",
+                  "accessoryInline",
+                  "accessoryCircular"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     ]
   }
 }

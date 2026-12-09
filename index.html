@@ -79,6 +79,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .danger-zone { border: 1px solid color-mix(in srgb, var(--danger, #b42318) 40%, var(--rule)); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
 .restore { width: 100%; min-height: 90px; font: 13px/1.4 var(--f-mono); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--ink); }
 .suggest-wrap { position: relative; display: grid; gap: 6px; }
+.title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#aScan svg { vertical-align: -3px; margin-right: 2px; }
 .suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 340px; overflow: auto; }
 .suggest li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: grid; gap: 2px; }
 .suggest li[aria-selected="true"], .suggest li:hover { background: var(--bg); }
@@ -211,7 +213,7 @@ td .withcv { align-items: center; gap: 10px; }
   <form class="addform" id="addForm" autocomplete="off">
     <h2 style="font-size:1.15rem">Start a book</h2>
     <div class="grid2">
-      <div class="field suggest-wrap" style="grid-column:1/-1"><label for="aTitle">Title</label>
+      <div class="field suggest-wrap" style="grid-column:1/-1"><span class="title-row"><label for="aTitle">Title</label><button class="btn small" type="button" id="aScan" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scan barcode</button></span>
         <input id="aTitle" required placeholder="Search any book by title or author" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aSuggest" autocomplete="off" spellcheck="false">
         <ul class="suggest" id="aSuggest" role="listbox" hidden></ul></div>
       <label class="field">Author<input id="aAuthor"></label>
@@ -685,7 +687,31 @@ async function findCover(title, author) {
 // ---------- iPhone app bridge (only active inside the Pagewell app) ----------
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
 const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
-let lastReminderKey = "";
+let lastReminderKey = "", lastWidgetKey = "";
+// numbers for the home-screen widget, plus scheduled entries for each coming midnight
+function syncWidget() {
+  if (!NATIVE) return;
+  const m = dailyPages(), t = today();
+  const dow = (parse(t).getDay() + 6) % 7, monday = addDays(t, -dow);
+  let weekPages = 0, weekDays = 0;
+  for (let i = 0; i <= dow; i++) { const k = addDays(monday, i); if (m[k]) { weekPages += m[k].pages; if (m[k].active) weekDays++; } }
+  let streak = 0, k = t; const readToday = !!(m[t] && m[t].active);
+  if (!readToday) k = addDays(k, -1);
+  while (m[k] && m[k].active) { streak++; k = addDays(k, -1); }
+  const cur = bookList().filter(b => b.status === "reading").map(b => ({ b, last: (entriesFor(b.id).slice(-1)[0] || {}).date || b.start || "" })).sort((a, c) => c.last.localeCompare(a.last))[0];
+  const book = cur ? cur.b.title : "", bookPct = cur ? Math.round(Math.min(100, position(cur.b) / (total(cur.b) || 1) * 100)) : 0;
+  const base = { weekPages: Math.round(weekPages), weekDays, daysSoFar: dow + 1, streak, todayPages: Math.round((m[t] && m[t].pages) || 0), book, bookPct };
+  const timeline = [{ date: new Date().toISOString(), props: base }];
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(t, i), wd = (parse(d).getDay() + 6) % 7, newWeek = wd === 0 || i > 6 - dow;
+    timeline.push({ date: parse(d).toISOString(), props: { ...base, todayPages: 0, daysSoFar: wd + 1,
+      weekPages: newWeek ? 0 : base.weekPages, weekDays: newWeek ? 0 : base.weekDays, streak: i === 1 && readToday ? streak : 0 } });
+  }
+  const key = JSON.stringify(base) + t;
+  if (key === lastWidgetKey) return;
+  lastWidgetKey = key;
+  native({ type: "widget", timeline });
+}
 function syncReminder() {
   if (!NATIVE) return;
   const r = settings.reminder || {};
@@ -700,6 +726,22 @@ window.pagewellNative = {
   // called by the app
   reminderResult(ok, text) { if ($("rem-msg")) $("rem-msg").textContent = text; if (!ok && $("rem-on")) { $("rem-on").checked = false; saveSettings({ ...settings, reminder: { ...(settings.reminder || {}), on: false } }); } },
   openTab(t) { showTab(t); try { history.replaceState(null, "", "#" + t); } catch {} },
+  async scanned(isbn) {
+    showTab("log"); try { history.replaceState(null, "", "#log"); } catch {}
+    setStatus("Looking up ISBN " + isbn + "…");
+    try {
+      const r = await fetch("https://openlibrary.org/search.json?isbn=" + encodeURIComponent(isbn) + "&fields=title,author_name,number_of_pages_median,cover_i&limit=1");
+      const d = ((await r.json()).docs || [])[0];
+      if (!d) { setStatus("Couldn't find ISBN " + isbn + ". Type the title instead."); $("aTitle").focus(); return; }
+      $("aTitle").value = d.title; $("aAuthor").value = (d.author_name || []).slice(0, 2).join(" & ");
+      $("aFormat").value = "print"; syncAddForm();
+      if (d.number_of_pages_median) $("aPages").value = d.number_of_pages_median;
+      if (d.cover_i) coverCache[ckey(d.title, $("aAuthor").value)] = d.cover_i;
+      setStatus("Found " + d.title + ". Check the details, then tap Add to currently reading.");
+      $("addForm").scrollIntoView({ block: "center" });
+      if (!d.number_of_pages_median) $("aPages").focus();
+    } catch { setStatus("Couldn't look that book up. Check your connection, or type the title."); }
+  },
   status(text) { setStatus(text); }
 };
 // days between the last entry and this one that have no entry of their own
@@ -2268,6 +2310,7 @@ function startSync() {
     }
     renderAll();
     syncReminder();
+    syncWidget();
   }, () => setStatus("Couldn't reach your saved log. Check your connection and reload."));
 }
 
@@ -2383,6 +2426,8 @@ async function restoreFrom(text) {
   } catch (e) { setStatus("Restore stopped partway: " + ((e && e.message) || "unknown error") + ". You can run it again safely."); }
 }
 if (NATIVE) {
+  $("aScan").hidden = false;
+  $("aScan").addEventListener("click", () => native({ type: "scan" }));
   $("nativeReminder").hidden = false;
   const saveRem = () => { saveSettings({ ...settings, reminder: { on: $("rem-on").checked, time: $("rem-time").value || "20:30" } }); syncReminder(); };
   $("rem-on").addEventListener("change", saveRem);

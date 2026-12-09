@@ -7,6 +7,8 @@ An Expo app that ships the Pagewell web app (`../index.html`) inside a native sh
 - **Haptic tap** when you save a day's reading.
 - Outside links (Goodreads, Libby, Amazon, privacy policy) open in Safari.
 - File imports use the iPhone's own file picker.
+- **Barcode scanning:** Start a book → Scan barcode reads a book's ISBN with the camera and fills in title, author, pages and cover.
+- **Home-screen and lock-screen widget** (`widgets/PagewellWidget.js`, built with `expo-widgets`): pages this week, days read this week, streak, today's pages and your current book. Entries are scheduled for each midnight so the widget stays right even if the app isn't opened.
 
 `scripts/bundle-web.js` copies `../index.html` into `web-bundle.js` on every install, so the app always carries the current web app.
 

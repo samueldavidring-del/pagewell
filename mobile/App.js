@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, StyleSheet, Text, Pressable, View, useColorScheme } from "react-native";
+import { Linking, Modal, StyleSheet, Text, Pressable, View, useColorScheme } from "react-native";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import PagewellWidget from "./widgets/PagewellWidget";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { WebView } from "react-native-webview";
@@ -54,10 +56,50 @@ const isAppPage = url => {
   return u === SITE || u === SITE + "index.html" || u === "about:blank" || u.startsWith("about:") || u.startsWith("data:") || u.startsWith("blob:");
 };
 
+// ISBN barcodes on books are EAN-13 starting 978 or 979
+const isIsbn = s => /^97[89]\d{10}$/.test(String(s || ""));
+
+function Scanner({ visible, onDone }) {
+  const [perm, requestPerm] = useCameraPermissions();
+  const done = useRef(false);
+  useEffect(() => { if (visible) { done.current = false; if (perm && !perm.granted && perm.canAskAgain) requestPerm(); } }, [visible, perm, requestPerm]);
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => onDone(null)}>
+      <View style={styles.scanWrap}>
+        {perm && perm.granted ? (
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ["ean13"] }}
+            onBarcodeScanned={r => {
+              if (done.current || !isIsbn(r.data)) return;
+              done.current = true;
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+              onDone(r.data);
+            }}
+          />
+        ) : (
+          <View style={styles.center}>
+            <Text style={[styles.h, { color: "#fff" }]}>Camera access needed</Text>
+            <Text style={[styles.p, { color: "#ddd" }]}>Pagewell uses the camera only to read the barcode on a book. You can allow it in the iPhone Settings app under Pagewell.</Text>
+            {perm && perm.canAskAgain ? <Pressable style={styles.btn} onPress={requestPerm}><Text style={styles.btnText}>Allow camera</Text></Pressable> : null}
+          </View>
+        )}
+        <View style={styles.scanFrame} pointerEvents="none" />
+        <View style={styles.scanBar}>
+          <Text style={styles.scanHint}>Point at the barcode on the back of the book</Text>
+          <Pressable style={[styles.btn, { backgroundColor: "rgba(255,255,255,.18)" }]} onPress={() => onDone(null)}><Text style={styles.btnText}>Cancel</Text></Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 function Main() {
   const web = useRef(null);
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [failed, setFailed] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const pendingTab = useRef(null);
 
   const run = useCallback(js => { if (web.current) web.current.injectJavaScript(js + "; true;"); }, []);
@@ -77,6 +119,13 @@ function Main() {
     let msg; try { msg = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (msg.type === "haptic") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     else if (msg.type === "share") shareFile(msg.filename, msg.content).catch(() => run(`window.pagewellNative && window.pagewellNative.status("Couldn't open the share sheet. Try Copy backup instead.")`));
+    else if (msg.type === "scan") setScanning(true);
+    else if (msg.type === "widget") {
+      try {
+        const entries = (msg.timeline || []).map(e => ({ date: new Date(e.date), props: e.props })).filter(e => !isNaN(e.date));
+        if (entries.length) PagewellWidget.updateTimeline(entries);
+      } catch {}
+    }
     else if (msg.type === "reminder") {
       try { const r = await scheduleReminder(msg); run(`window.pagewellNative && window.pagewellNative.reminderResult(${r.ok}, ${JSON.stringify(r.text)})`); }
       catch { run(`window.pagewellNative && window.pagewellNative.reminderResult(false, "Couldn't set the reminder. Try again.")`); }
@@ -86,6 +135,7 @@ function Main() {
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: BG[scheme] }]} edges={["top", "left", "right"]}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <Scanner visible={scanning} onDone={isbn => { setScanning(false); if (isbn) run(`window.pagewellNative && window.pagewellNative.scanned(${JSON.stringify(isbn)})`); }} />
       {failed ? (
         <View style={styles.center}>
           <Text style={[styles.h, { color: scheme === "dark" ? "#eef0f3" : "#1c2026" }]}>Pagewell couldn't start</Text>
@@ -130,5 +180,9 @@ const styles = StyleSheet.create({
   h: { fontSize: 20, fontWeight: "600" },
   p: { fontSize: 15, color: "#5b6472", textAlign: "center" },
   btn: { backgroundColor: "#24806a", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
-  btnText: { color: "#fff", fontWeight: "600", fontSize: 15 }
+  btnText: { color: "#fff", fontWeight: "600", fontSize: 15 },
+  scanWrap: { flex: 1, backgroundColor: "#000" },
+  scanFrame: { position: "absolute", left: "10%", right: "10%", top: "38%", height: 140, borderWidth: 3, borderColor: "rgba(255,255,255,.9)", borderRadius: 14 },
+  scanBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 18, paddingBottom: 48, paddingHorizontal: 24, alignItems: "center", gap: 14, backgroundColor: "rgba(0,0,0,.55)" },
+  scanHint: { color: "#fff", fontSize: 16, fontWeight: "500", textAlign: "center" }
 });
