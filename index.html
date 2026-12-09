@@ -57,11 +57,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .field input, .field select { font-size: 16px; font-weight: 400; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; min-height: 42px; width: 100%; }
 .status { font-size: 13px; color: var(--muted); }
-.backup { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); display: grid; gap: 10px; }
+.backup { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.backup[open] { display: grid; gap: 10px; }
+.backup summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--muted); padding: 4px 0; }
+.backup h3 { margin: 10px 0 0; font-size: 1rem; }
 .backup p { margin: 0; font-size: 14px; }
 .auth { margin-top: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; max-width: 420px; }
 .auth p { margin: 0; font-size: 14px; }
 .restore { width: 100%; min-height: 90px; font: 13px/1.4 var(--f-mono); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--ink); }
+.suggest-wrap { position: relative; display: grid; gap: 6px; }
+.suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 340px; overflow: auto; }
+.suggest li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: grid; gap: 2px; }
+.suggest li[aria-selected="true"], .suggest li:hover { background: var(--bg); }
+.suggest li b { font-size: 15px; color: var(--ink); }
+.suggest li span { font-size: 12.5px; color: var(--muted); }
+.suggest .s-note { cursor: default; color: var(--muted); font-size: 13px; }
+.suggest .s-note:hover { background: none; }
 .listbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
 .listbar > span { flex: 1 1 240px; }
 .wizard { scroll-margin-top: 80px; }
@@ -167,7 +178,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <form class="addform" id="addForm" autocomplete="off">
     <h2 style="font-size:1.15rem">Start a book</h2>
     <div class="grid2">
-      <label class="field" style="grid-column:1/-1">Title<input id="aTitle" list="hundredTitles" required placeholder="Start typing; Hundred Shelf titles fill in"></label>
+      <div class="field suggest-wrap" style="grid-column:1/-1"><label for="aTitle">Title</label>
+        <input id="aTitle" required placeholder="Search any book by title or author" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aSuggest" autocomplete="off" spellcheck="false">
+        <ul class="suggest" id="aSuggest" role="listbox" hidden></ul></div>
       <label class="field">Author<input id="aAuthor"></label>
       <label class="field">Format<select id="aFormat"><option value="print">Paperback / hardcover</option><option value="kindle">Kindle</option><option value="audio">Audiobook</option></select></label>
       <label class="field" id="aPagesWrap">Pages in the book<input id="aPages" type="number" min="1" inputmode="numeric"></label>
@@ -176,7 +189,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     </div>
     <p class="hint" id="aHint">For Kindle books, enter the print page count (it's on the book's Amazon page). Daily you'll type the % from your Kindle and it's converted to pages.</p>
     <div><button class="btn primary" type="submit">Add to currently reading</button></div>
-    <datalist id="hundredTitles"></datalist>
   </form>
 </section>
 
@@ -301,6 +313,26 @@ tr:last-child td { border-bottom: 0; }
     <thead><tr><th>Title</th><th>Format</th><th>Started</th><th>Finished</th><th class="r">Pages</th><th class="r">Rating</th><th class="r">Days</th><th class="r">Pages/day</th><th></th></tr></thead>
     <tbody id="bookRows"></tbody>
   </table></div>
+  <details class="backup" id="backup">
+    <summary>Account &amp; backup</summary>
+    <p class="muted" id="acct" hidden></p>
+    <h3>Back up your data</h3>
+    <p class="muted">Download everything (books, daily entries and Hundred Shelf checkmarks) as one file. Keep it somewhere safe, or load it back in below.</p>
+    <div class="backup-row">
+      <button class="btn" type="button" id="bk-dl">Download backup</button>
+      <button class="btn" type="button" id="bk-copy">Copy backup</button>
+    </div>
+    <h3>Restore from a backup</h3>
+    <p class="muted">Load a backup file, or paste a copied backup below. Books and entries with the same name are replaced; nothing else is deleted.</p>
+    <div class="backup-row">
+      <label class="btn" for="rs-file">Choose backup file</label>
+      <input id="rs-file" type="file" accept="application/json,.json" hidden>
+    </div>
+    <textarea class="restore" id="rs-text" placeholder="…or paste a backup here" aria-label="Paste a backup"></textarea>
+    <div class="backup-row">
+      <button class="btn primary" type="button" id="rs-go">Restore pasted backup</button>
+    </div>
+  </details>
 </section>
 
 <style>
@@ -353,25 +385,6 @@ li.done .t2 b { color: var(--muted); }
   <div id="list"></div>
   <p class="hint" id="hhint">Years are first publication; for works in translation, the original.</p>
 </section>
-<footer class="backup" id="backup">
-  <h2>Backup</h2>
-  <p class="muted">Download everything (books, daily entries and Hundred Shelf checkmarks) as one file. You can load it into Pagewell on another site.</p>
-  <div class="backup-row">
-    <button class="btn" type="button" id="bk-dl">Download backup</button>
-    <button class="btn" type="button" id="bk-copy">Copy backup</button>
-  </div>
-  <h2 style="margin-top:12px">Restore</h2>
-  <p class="muted">Load a backup file, or paste a copied backup below. Books and entries with the same name are replaced; nothing else is deleted.</p>
-  <div class="backup-row">
-    <label class="btn" for="rs-file">Choose backup file</label>
-    <input id="rs-file" type="file" accept="application/json,.json" hidden>
-  </div>
-  <textarea class="restore" id="rs-text" placeholder="…or paste a backup here" aria-label="Paste a backup"></textarea>
-  <div class="backup-row">
-    <button class="btn primary" type="button" id="rs-go">Restore pasted backup</button>
-  </div>
-  <p class="muted" id="acct" hidden></p>
-</footer>
 </div>
 
 <script>
@@ -592,7 +605,65 @@ function syncAddForm() {
   $("aHint").textContent = f === "kindle" ? "Enter the print page count (it's on the book's Amazon page). Each day you'll type the % your Kindle shows, and it's converted to pages." : f === "audio" ? "Each day you'll log the % listened. Audiobooks count toward books finished, not pages." : "Each day you'll type the page you're on. If you also listen to it on audio, there's a box for the audiobook % too.";
 }
 $("aFormat").addEventListener("change", syncAddForm);
-$("aTitle").addEventListener("input", () => { const h = H_BY_TITLE[$("aTitle").value.trim().toLowerCase()]; if (h && !$("aAuthor").value) $("aAuthor").value = h.a; });
+// ---------- book search (catalog + Open Library) ----------
+let sugItems = [], sugIdx = -1, sugSeq = 0, sugTimer = null;
+function showSug(list, note) {
+  sugItems = list; sugIdx = -1;
+  const ul = $("aSuggest");
+  if (!list.length && !note) { ul.hidden = true; $("aTitle").setAttribute("aria-expanded", "false"); return; }
+  ul.innerHTML = list.map((b, i) => `<li role="option" id="sug-${i}" data-i="${i}" aria-selected="false"><b>${esc(b.t)}</b><span>${esc([b.a, b.y, b.pages ? b.pages + " pages" : ""].filter(Boolean).join(" · "))}</span></li>`).join("")
+    + (note ? `<li class="s-note" aria-disabled="true">${esc(note)}</li>` : "");
+  ul.hidden = false; $("aTitle").setAttribute("aria-expanded", "true");
+}
+function hideSug() { showSug([]); }
+function localMatches(q) {
+  const n = normT(q); if (!n) return [];
+  return CATALOG.filter(b => normT(b.t).includes(n) || normT(b.a).includes(n)).slice(0, 4).map(b => ({ t: b.t, a: b.a, y: b.y, pages: b.pages, hid: b.id }));
+}
+async function remoteMatches(q) {
+  const r = await fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&fields=title,author_name,first_publish_year,number_of_pages_median,edition_count&limit=12");
+  const j = await r.json();
+  return (j.docs || []).filter(d => d.title).sort((a, b) => (b.edition_count || 0) - (a.edition_count || 0)).slice(0, 8)
+    .map(d => ({ t: d.title, a: (d.author_name || []).slice(0, 2).join(" & "), y: d.first_publish_year ? String(d.first_publish_year) : "", pages: d.number_of_pages_median || 0 }));
+}
+$("aTitle").addEventListener("input", () => {
+  const q = $("aTitle").value.trim();
+  clearTimeout(sugTimer);
+  if (q.length < 2) { hideSug(); return; }
+  const local = localMatches(q);
+  showSug(local, "Searching all books…");
+  const seq = ++sugSeq;
+  sugTimer = setTimeout(async () => {
+    try {
+      const remote = await remoteMatches(q);
+      if (seq !== sugSeq) return;
+      const seen = new Set(local.map(b => normT(b.t) + "|" + lastName(b.a)));
+      const merged = [...local, ...remote.filter(b => !seen.has(normT(b.t) + "|" + lastName(b.a)))].slice(0, 9);
+      showSug(merged, merged.length ? "" : "No matches. You can still type the title and author yourself.");
+    } catch { if (seq === sugSeq) showSug(local, "Couldn't search online. You can still type the title and author yourself."); }
+  }, 300);
+});
+function pickSug(i) {
+  const b = sugItems[i]; if (!b) return;
+  $("aTitle").value = b.t; $("aAuthor").value = b.a || "";
+  if (b.pages) $("aPages").value = b.pages;
+  hideSug();
+  if (!b.pages) { const it = { title: b.t, author: b.a }; lookupPages(it).then(() => { if (it.pagesSource !== "guess" && !$("aPages").value && $("aTitle").value === b.t) $("aPages").value = it.pages; }); }
+  $("aFormat").focus();
+}
+$("aSuggest").addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); pickSug(+li.dataset.i); } });
+$("aTitle").addEventListener("keydown", e => {
+  if ($("aSuggest").hidden || !sugItems.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    sugIdx = (sugIdx + (e.key === "ArrowDown" ? 1 : -1) + sugItems.length) % sugItems.length;
+    $("aSuggest").querySelectorAll("li[data-i]").forEach((li, i) => li.setAttribute("aria-selected", String(i === sugIdx)));
+    $("aTitle").setAttribute("aria-activedescendant", "sug-" + sugIdx);
+    document.getElementById("sug-" + sugIdx).scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter" && sugIdx >= 0) { e.preventDefault(); pickSug(sugIdx); }
+  else if (e.key === "Escape") hideSug();
+});
+$("aTitle").addEventListener("blur", () => setTimeout(hideSug, 150));
 $("addForm").addEventListener("submit", e => {
   e.preventDefault();
   const title = $("aTitle").value.trim(); if (!title) return;
@@ -1295,7 +1366,6 @@ $("listbar").addEventListener("click", e => {
 });
 
 
-$("hundredTitles").innerHTML = CATALOG.map(b => `<option value="${esc(b.t)}">`).join("");
 // ---------- import: Goodreads / Libby ----------
 const normT = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
   .replace(/\(.*?\)/g, " ").split(/:\s/)[0].replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -1627,7 +1697,7 @@ function startSync() {
         lsSet(hstate);
         if (Object.keys(hstate.read).length > Object.keys(prog.read || {}).length || Object.keys(hstate.audio).length > Object.keys(prog.audio || {}).length) persistH();
       } else if (Object.keys(hstate.read).length || Object.keys(hstate.audio).length) persistH();
-      setStatus(Object.keys(nb).length ? "Your log is saved to your Pagewell account and follows you to any device." : "Signed in. Your log is empty — add a book, or restore a backup at the bottom of the page.");
+      setStatus(Object.keys(nb).length ? "Your log is saved to your Pagewell account and follows you to any device." : "Signed in. Your log is empty. Start a book below, or import your history from the All books tab.");
     } else if (prog && !hDirty && !hInFlight && (prog.updated || 0) >= hStamp) {
       hstate = { read: { ...(prog.read || {}) }, audio: { ...(prog.audio || {}) } }; hStamp = prog.updated || 0; lsSet(hstate);
     }
