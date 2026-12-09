@@ -62,6 +62,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .auth { margin-top: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; max-width: 420px; }
 .auth p { margin: 0; font-size: 14px; }
 .restore { width: 100%; min-height: 90px; font: 13px/1.4 var(--f-mono); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--ink); }
+.listbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.listbar > span { flex: 1 1 240px; }
+.wizard { scroll-margin-top: 80px; }
+.wizard .q { display: grid; gap: 8px; font-size: 15px; }
+.wizard .qsub { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.qchips { display: flex; gap: 6px; flex-wrap: wrap; }
+.qchips .fchip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.book .why { display: block; font-size: 12.5px; color: var(--read); margin-top: 2px; }
+.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; font-size: 14.5px; }
+.steps li { padding-left: 4px; }
+.steps li > .btn, .steps li > label.btn { display: flex; width: fit-content; margin-top: 8px; text-decoration: none; }
+.steps .tip { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; }
+.imp-urlrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.linkish { color: var(--focus); text-decoration: underline; cursor: pointer; }
+.imp .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .imp details p { margin: 6px 0 0; font-size: 14px; }
 .imp summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .imp-url { flex: 1 1 220px; min-height: 40px; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); font-size: 16px; }
@@ -247,22 +262,33 @@ tr:last-child td { border-bottom: 0; }
 <section class="view" id="v-books" role="tabpanel" hidden>
   <div class="card imp" id="imp">
     <h2>Import your reading history</h2>
-    <p class="muted">Bring in books from Goodreads or Libby. You'll see everything before it's saved, and importing the same file twice won't double anything.</p>
-    <details>
-      <summary>How to get the files</summary>
-      <p><strong>Goodreads:</strong> on goodreads.com, go to My Books → Import and export (under Tools) → Export Library. When it's ready, download the .csv file.</p>
-      <p><strong>Libby:</strong> tap Shelf → Timeline → Actions → Export Timeline → Data. Save the file, or copy the link it opens and paste it below.</p>
-    </details>
-    <div class="backup-row">
-      <label class="btn" for="imp-gr">Goodreads file (.csv)</label>
-      <input id="imp-gr" type="file" accept=".csv,text/csv" hidden>
-      <label class="btn" for="imp-lb">Libby timeline file</label>
-      <input id="imp-lb" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+    <p class="muted">Bring in the books you've already read. You'll see everything before it's saved, and importing the same file twice won't double anything.</p>
+    <div class="chips" role="tablist" aria-label="Import from">
+      <button class="fchip" type="button" role="tab" data-src="gr" aria-pressed="false">From Goodreads</button>
+      <button class="fchip" type="button" role="tab" data-src="lb" aria-pressed="false">From Libby</button>
     </div>
-    <div class="backup-row">
-      <input class="imp-url" id="imp-lb-url" type="url" placeholder="…or paste your Libby export link" aria-label="Libby export link">
-      <button class="btn" type="button" id="imp-lb-go">Fetch</button>
-    </div>
+    <ol class="steps" id="steps-gr" hidden>
+      <li><b>Open your Goodreads export page.</b> Sign in if it asks.
+        <a class="btn small" href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Open Goodreads export ↗</a>
+        <span class="tip">On iPhone, if the Goodreads app opens instead, go back and long-press the button, then choose Open in Safari. A computer works too.</span></li>
+      <li><b>Tap Export Library</b> at the top of that page. It can take a minute; a link saying <i>Your export from…</i> appears under the button when it's ready.</li>
+      <li><b>Tap that link to download the file.</b> On iPhone it goes to Files → Downloads.</li>
+      <li><b>Come back here and choose the file.</b>
+        <label class="btn small primary" for="imp-gr">Choose Goodreads file</label>
+        <input id="imp-gr" type="file" accept=".csv,text/csv" hidden></li>
+    </ol>
+    <ol class="steps" id="steps-lb" hidden>
+      <li><b>Open Libby</b>: the app on your phone, or the website.
+        <a class="btn small" href="https://libbyapp.com/" target="_blank" rel="noopener">Open Libby ↗</a></li>
+      <li><b>Tap Shelf</b> at the bottom, then <b>Timeline</b> at the top.</li>
+      <li><b>Tap Actions → Export Timeline → Data.</b> Libby opens a page of your history.</li>
+      <li><b>Copy that page's link</b> (Share → Copy), paste it here, and tap Fetch.
+        <span class="imp-urlrow"><input class="imp-url" id="imp-lb-url" type="url" placeholder="Paste your Libby export link" aria-label="Libby export link">
+        <button class="btn small primary" type="button" id="imp-lb-go">Fetch</button></span>
+        <span class="tip">If Fetch doesn't work, save that page as a file instead and <label class="linkish" for="imp-lb">choose the file</label>.</span>
+        <input id="imp-lb" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+        <span class="tip">Stuck? <a href="https://help.libbyapp.com/en-us/6207.htm" target="_blank" rel="noopener">Libby's help page on exporting</a>.</span></li>
+    </ol>
     <div id="imp-preview"></div>
   </div>
   <div class="sec-head"><h2>Every book you've logged</h2><span class="status" id="bookCount"></span></div>
@@ -303,13 +329,15 @@ li.done .t2 b { color: var(--muted); }
 @media (max-width: 560px) { .ledger { gap: 8px; } .meter { padding: 10px; } .meter .n2 { font-size: 1.1rem; } li.book { grid-template-columns: 2rem minmax(0, 1fr); } .acts { grid-column: 2; justify-content: flex-start; } }
 </style>
 <section class="view" id="v-hundred" role="tabpanel" hidden>
-  <p class="lede">One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.</p>
-  <div class="ledger" aria-live="polite">
+  <div class="listbar" id="listbar"></div>
+  <div class="card wizard" id="wizard" hidden></div>
+  <p class="lede" id="hlede">One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.</p>
+  <div class="ledger" id="hledger" aria-live="polite">
     <div class="meter m-read"><span class="lab">Read</span><span class="n2" id="c-read">0<small>/100</small></span><div class="bar"><i id="b-read"></i></div></div>
     <div class="meter m-audio"><span class="lab">Listened</span><span class="n2" id="c-audio">0<small>/100</small></span><div class="bar"><i id="b-audio"></i></div></div>
     <div class="meter m-any"><span class="lab">Either</span><span class="n2" id="c-any">0<small>/100</small></span><div class="bar"><i id="b-any"></i></div></div>
   </div>
-  <div class="hcontrols">
+  <div class="hcontrols" id="hcontrols">
     <div class="chips" role="group" aria-label="Show">
       <button class="fchip" data-f="all" aria-pressed="true">All</button>
       <button class="fchip" data-f="todo" aria-pressed="false">Not yet</button>
@@ -319,7 +347,7 @@ li.done .t2 b { color: var(--muted); }
     <input class="search" id="q" type="search" placeholder="Search title or author" aria-label="Search title or author">
   </div>
   <div id="list"></div>
-  <p class="hint">Years are first publication; for works in translation, the original.</p>
+  <p class="hint" id="hhint">Years are first publication; for works in translation, the original.</p>
 </section>
 <footer class="backup" id="backup">
   <h2>Backup</h2>
@@ -473,7 +501,7 @@ window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 // ---------- Today ----------
 $("logDate").value = today();
 $("aStart").value = today();
-$("hundredTitles").innerHTML = HUNDRED.map(b => `<option value="${esc(b.t)}">`).join("");
+
 function renderLog() {
   const date = $("logDate").value || today();
   const cur = bookList().filter(b => b.status === "reading").sort((a, b) => (a.start || "") < (b.start || "") ? -1 : 1);
@@ -728,40 +756,51 @@ function hmatch(b) {
   return true;
 }
 function renderHundred() {
+  syncTabLabel(); renderListBar();
   const reading = new Set(bookList().filter(b => b.status === "reading" && b.hundredId).map(b => b.hundredId));
-  let html = "";
-  ERAS.forEach(([era]) => {
-    const all = HUNDRED.filter(b => b.era === era), shown = all.filter(hmatch);
-    if (!shown.length) return;
-    const done = all.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
-    html += `<section class="era" style="margin-top:12px"><h3>${esc(era)}<span>${done} of ${all.length} done</span></h3><ol class="hl">`;
-    shown.forEach(b => {
-      const r = !!hstate.read[b.id], a = !!hstate.audio[b.id], on = reading.has(b.id);
-      html += `<li class="book${r || a ? " done" : ""}"><span class="n">${String(b.n).padStart(3, "0")}</span>
-        <span class="t2"><b>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span></span></span>
+  const L = activeList(), total = L.length, custom = isCustom();
+  $("hlede").innerHTML = custom
+    ? `Your personal list of ${total}, picked from your answers and your reading history. Finishing one in your log checks it off here automatically. Tap <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`
+    : `One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`;
+  const row = (b, n) => {
+    const r = !!hstate.read[b.id], a = !!hstate.audio[b.id], on = reading.has(b.id);
+    const why = custom && listDoc.reasons && listDoc.reasons[b.id];
+    return `<li class="book${r || a ? " done" : ""}"><span class="n">${String(n).padStart(3, "0")}</span>
+        <span class="t2"><b>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span>
         <span class="acts">
           <button class="tog read" data-k="read" data-id="${b.id}" aria-pressed="${r}" aria-label="Read: ${esc(b.t)}">${ICON.read}Read</button>
           <button class="tog audio" data-k="audio" data-id="${b.id}" aria-pressed="${a}" aria-label="Listened: ${esc(b.t)}">${ICON.audio}Listened</button>
           <button class="act${on ? " on" : ""}" data-start="${b.id}" aria-label="Start reading: ${esc(b.t)}">${ICON.start}<span>${on ? "Reading" : "Start"}</span></button>
           <button class="act" data-copy="${esc(b.t)}" aria-label="Copy title: ${esc(b.t)}">${ICON.copy}<span>Copy</span></button>
         </span></li>`;
+  };
+  let html = "";
+  if (custom) {
+    const shown = L.map((b, i) => [b, i + 1]).filter(([b]) => hmatch(b));
+    const done = L.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
+    if (shown.length) html = `<section class="era" style="margin-top:12px"><h3>${esc(listDoc.name || "My list")}<span>${done} of ${total} done</span></h3><ol class="hl">${shown.map(([b, n]) => row(b, n)).join("")}</ol></section>`;
+  } else {
+    ERAS.forEach(([era]) => {
+      const all = HUNDRED.filter(b => b.era === era), shown = all.filter(hmatch);
+      if (!shown.length) return;
+      const done = all.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
+      html += `<section class="era" style="margin-top:12px"><h3>${esc(era)}<span>${done} of ${all.length} done</span></h3><ol class="hl">${shown.map(b => row(b, b.n)).join("")}</ol></section>`;
     });
-    html += `</ol></section>`;
-  });
+  }
   $("list").innerHTML = html || `<p class="empty">Nothing matches. Try another filter or search.</p>`;
-  const cr = HUNDRED.filter(b => hstate.read[b.id]).length, ca = HUNDRED.filter(b => hstate.audio[b.id]).length, ce = HUNDRED.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
-  [["read", cr], ["audio", ca], ["any", ce]].forEach(([k, v]) => { $("c-" + k).innerHTML = `${v}<small>/100</small>`; $("b-" + k).style.width = v + "%"; });
+  const cr = L.filter(b => hstate.read[b.id]).length, ca = L.filter(b => hstate.audio[b.id]).length, ce = L.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
+  [["read", cr], ["audio", ca], ["any", ce]].forEach(([k, v]) => { $("c-" + k).innerHTML = `${v}<small>/${total}</small>`; $("b-" + k).style.width = (total ? v / total * 100 : 0) + "%"; });
 }
 $("v-hundred").addEventListener("click", async e => {
-  const chip = e.target.closest(".fchip");
-  if (chip) { hfilter = chip.dataset.f; document.querySelectorAll(".fchip").forEach(c => c.setAttribute("aria-pressed", String(c === chip))); renderHundred(); return; }
+  const chip = e.target.closest(".hcontrols .fchip");
+  if (chip) { hfilter = chip.dataset.f; document.querySelectorAll(".hcontrols .fchip").forEach(c => c.setAttribute("aria-pressed", String(c === chip))); renderHundred(); return; }
   const tog = e.target.closest(".tog");
   if (tog) { markHundred(tog.dataset.id, tog.dataset.k, !hstate[tog.dataset.k][tog.dataset.id]); renderHundred(); return; }
   const st = e.target.closest("[data-start]");
   if (st) {
     const h = H_BY_ID[st.dataset.start]; if (!h) return;
     if (bookList().some(b => b.status === "reading" && b.hundredId === h.id)) { showTab("log"); return; }
-    $("aTitle").value = h.t; $("aAuthor").value = h.a; $("aPages").value = ""; showTab("log");
+    $("aTitle").value = h.t; $("aAuthor").value = h.a; $("aPages").value = h.pages || ""; showTab("log");
     $("addForm").scrollIntoView({ block: "start" }); $("aPages").focus();
     setStatus(`Choose a format and page count for ${h.t}, then add it.`);
     return;
@@ -792,11 +831,474 @@ function keep(box, fn) {
 ["current", "editor"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; }));
 function renderAll() { keep($("current"), renderLog); renderStats(); keep($("editor"), renderBooks); renderHundred(); }
 
+// ---------- catalog: [title, author, year, pages, tags] ----------
+// Tags: literary scifi fantasy mystery thriller horror romance historical humor adventure dystopia war drama
+//       memoir biography history science business psychology philosophy sports society travel nature
+const NF_TAGS = new Set(["memoir", "biography", "history", "science", "business", "psychology", "philosophy", "sports", "society", "travel", "nature"]);
+const TAG_LABEL = { literary: "Literary fiction", scifi: "Science fiction", fantasy: "Fantasy", mystery: "Mystery", thriller: "Thrillers", horror: "Horror", romance: "Romance", historical: "Historical fiction", humor: "Funny books", adventure: "Adventure", dystopia: "Dystopias", war: "War stories", drama: "Plays & poetry",
+  memoir: "Memoir", biography: "Biography", history: "History", science: "Science", business: "Business", psychology: "Psychology & self-improvement", philosophy: "Philosophy", sports: "Sports", society: "Society & culture", travel: "Travel & adventure", nature: "Nature" };
+// pages + tags for the Classic 100, by title
+const CLASSIC_META = {
+  "The Iliad": [704, "war adventure drama"], "The Odyssey": [560, "adventure fantasy drama"], "The Oresteia": [336, "drama"], "Oedipus Rex": [96, "drama"], "The Republic": [416, "philosophy"],
+  "The Aeneid": [480, "war adventure drama"], "Meditations": [256, "philosophy psychology"], "Beowulf": [224, "fantasy adventure drama"], "The Divine Comedy": [928, "drama philosophy"], "The Canterbury Tales": [528, "humor drama"],
+  "The Prince": [140, "philosophy history"], "Hamlet": [342, "drama"], "Don Quixote": [1072, "humor adventure literary"], "Macbeth": [249, "drama horror"], "Paradise Lost": [453, "drama"],
+  "Robinson Crusoe": [320, "adventure"], "Gulliver's Travels": [352, "humor adventure fantasy"], "Candide": [144, "humor philosophy literary"],
+  "Pride and Prejudice": [432, "romance literary humor"], "Emma": [474, "romance humor literary"], "Persuasion": [272, "romance literary"], "Frankenstein": [280, "horror scifi"], "The Count of Monte Cristo": [1276, "adventure historical"],
+  "Narrative of the Life of Frederick Douglass": [144, "memoir history society"], "Jane Eyre": [532, "romance literary"], "Wuthering Heights": [416, "romance literary"], "Vanity Fair": [912, "humor literary historical"],
+  "David Copperfield": [882, "literary"], "The Scarlet Letter": [272, "literary historical"], "Moby-Dick": [720, "adventure literary"], "Uncle Tom's Cabin": [480, "historical literary"], "Bleak House": [1036, "literary mystery"],
+  "Walden": [352, "nature philosophy memoir"], "Madame Bovary": [384, "literary romance"], "A Tale of Two Cities": [489, "historical literary"], "Great Expectations": [544, "literary"], "Les Misérables": [1463, "historical literary"],
+  "Alice's Adventures in Wonderland": [192, "fantasy humor"], "Crime and Punishment": [576, "literary mystery"], "Little Women": [449, "literary"], "War and Peace": [1296, "historical war literary"], "Middlemarch": [880, "literary"],
+  "Anna Karenina": [864, "literary romance"], "The Brothers Karamazov": [796, "literary philosophy mystery"], "Treasure Island": [304, "adventure"], "Adventures of Huckleberry Finn": [366, "adventure humor literary"],
+  "Strange Case of Dr Jekyll and Mr Hyde": [144, "horror mystery"], "The Picture of Dorian Gray": [254, "horror literary"], "Tess of the d'Urbervilles": [518, "literary romance"], "The Adventures of Sherlock Holmes": [307, "mystery"],
+  "Dracula": [488, "horror"], "Heart of Darkness": [96, "literary adventure"], "The Awakening": [190, "literary"],
+  "The Call of the Wild": [172, "adventure nature"], "The House of Mirth": [352, "literary"], "The Metamorphosis": [96, "literary fantasy"], "The Age of Innocence": [368, "literary romance"], "Ulysses": [730, "literary"],
+  "A Passage to India": [368, "literary"], "The Trial": [256, "literary dystopia"], "The Great Gatsby": [180, "literary romance"], "Mrs Dalloway": [194, "literary"], "The Sun Also Rises": [251, "literary travel"],
+  "To the Lighthouse": [209, "literary"], "A Farewell to Arms": [332, "war romance literary"], "The Sound and the Fury": [326, "literary"], "Brave New World": [288, "dystopia scifi"], "Their Eyes Were Watching God": [219, "literary romance"],
+  "The Hobbit": [310, "fantasy adventure"], "Of Mice and Men": [107, "literary"], "Rebecca": [410, "mystery romance thriller"], "The Grapes of Wrath": [464, "literary historical"], "Native Son": [504, "literary society"],
+  "The Stranger": [123, "literary philosophy"], "Animal Farm": [112, "dystopia humor"],
+  "Man's Search for Meaning": [184, "memoir psychology philosophy"], "The Diary of a Young Girl": [283, "memoir history war"], "Nineteen Eighty-Four": [328, "dystopia scifi"], "The Catcher in the Rye": [234, "literary"],
+  "Invisible Man": [581, "literary society"], "East of Eden": [601, "literary historical"], "The Old Man and the Sea": [127, "literary adventure"], "Fahrenheit 451": [194, "dystopia scifi"], "Lord of the Flies": [224, "literary adventure"],
+  "The Lord of the Rings": [1178, "fantasy adventure"], "Night": [120, "memoir history war"], "On the Road": [320, "literary travel"], "Things Fall Apart": [209, "literary historical"], "To Kill a Mockingbird": [281, "literary"],
+  "Catch-22": [453, "war humor literary"], "One Hundred Years of Solitude": [417, "literary fantasy"], "Slaughterhouse-Five": [275, "war scifi humor"], "I Know Why the Caged Bird Sings": [289, "memoir"],
+  "The Color Purple": [295, "literary"], "Love in the Time of Cholera": [348, "literary romance"], "The Handmaid's Tale": [311, "dystopia literary"], "Beloved": [324, "literary historical horror"],
+  "The Remains of the Day": [245, "literary"], "The Things They Carried": [233, "war literary"], "The Road": [287, "dystopia literary"]
+};
+const MORE_BOOKS = [
+  // literary fiction, modern
+  ["A Gentleman in Moscow", "Amor Towles", 2016, 462, "literary historical"], ["The Lincoln Highway", "Amor Towles", 2021, 576, "literary adventure"],
+  ["The Kite Runner", "Khaled Hosseini", 2003, 371, "literary"], ["A Thousand Splendid Suns", "Khaled Hosseini", 2007, 372, "literary historical"],
+  ["Life of Pi", "Yann Martel", 2001, 319, "literary adventure"], ["The Goldfinch", "Donna Tartt", 2013, 771, "literary"], ["The Secret History", "Donna Tartt", 1992, 559, "literary mystery"],
+  ["Never Let Me Go", "Kazuo Ishiguro", 2005, 288, "literary scifi"], ["Klara and the Sun", "Kazuo Ishiguro", 2021, 303, "literary scifi"],
+  ["Atonement", "Ian McEwan", 2001, 351, "literary historical"], ["The Corrections", "Jonathan Franzen", 2001, 568, "literary"],
+  ["Pachinko", "Min Jin Lee", 2017, 490, "literary historical"], ["Homegoing", "Yaa Gyasi", 2016, 305, "literary historical"],
+  ["The Underground Railroad", "Colson Whitehead", 2016, 306, "historical literary"], ["The Nickel Boys", "Colson Whitehead", 2019, 213, "historical literary"],
+  ["Lonesome Dove", "Larry McMurtry", 1985, 843, "historical adventure"], ["Blood Meridian", "Cormac McCarthy", 1985, 337, "literary historical"], ["No Country for Old Men", "Cormac McCarthy", 2005, 309, "thriller literary"],
+  ["Demon Copperhead", "Barbara Kingsolver", 2022, 548, "literary"], ["The Poisonwood Bible", "Barbara Kingsolver", 1998, 546, "literary historical"],
+  ["Where the Crawdads Sing", "Delia Owens", 2018, 368, "literary mystery"], ["Lessons in Chemistry", "Bonnie Garmus", 2022, 390, "literary humor"],
+  ["Tomorrow, and Tomorrow, and Tomorrow", "Gabrielle Zevin", 2022, 416, "literary"], ["The Midnight Library", "Matt Haig", 2020, 288, "literary fantasy"],
+  ["Anxious People", "Fredrik Backman", 2019, 352, "literary humor"], ["A Man Called Ove", "Fredrik Backman", 2012, 337, "literary humor"],
+  
+  ["Cloud Cuckoo Land", "Anthony Doerr", 2021, 622, "literary historical"], ["All the Light We Cannot See", "Anthony Doerr", 2014, 531, "historical war literary"],
+  ["The Overstory", "Richard Powers", 2018, 502, "literary nature"], ["Station Eleven", "Emily St. John Mandel", 2014, 333, "dystopia literary"], ["Sea of Tranquility", "Emily St. John Mandel", 2022, 255, "scifi literary"],
+  ["Hamnet", "Maggie O'Farrell", 2020, 305, "historical literary"], ["Wolf Hall", "Hilary Mantel", 2009, 604, "historical literary"],
+  ["Normal People", "Sally Rooney", 2018, 266, "literary romance"], ["Small Things Like These", "Claire Keegan", 2021, 128, "literary historical"],
+  ["The Vanishing Half", "Brit Bennett", 2020, 343, "literary"], ["James", "Percival Everett", 2024, 303, "literary historical adventure"],
+  ["Remarkably Bright Creatures", "Shelby Van Pelt", 2022, 360, "literary humor"], ["The Covenant of Water", "Abraham Verghese", 2023, 724, "literary historical"],
+  ["Cutting for Stone", "Abraham Verghese", 2009, 667, "literary"], ["The Road Back to You", "Ian Morgan Cron", 2016, 240, "psychology"],
+  ["Beartown", "Fredrik Backman", 2016, 418, "literary sports"], ["The Art of Fielding", "Chad Harbach", 2011, 512, "literary sports"],
+  ["Shoeless Joe", "W. P. Kinsella", 1982, 224, "literary sports fantasy"], ["The Natural", "Bernard Malamud", 1952, 237, "literary sports"],
+  ["The Shipping News", "Annie Proulx", 1993, 337, "literary"], ["White Teeth", "Zadie Smith", 2000, 448, "literary humor"],
+  ["Americanah", "Chimamanda Ngozi Adichie", 2013, 588, "literary romance"], ["Half of a Yellow Sun", "Chimamanda Ngozi Adichie", 2006, 433, "historical war literary"],
+  ["The Brief Wondrous Life of Oscar Wao", "Junot Díaz", 2007, 335, "literary"], ["The God of Small Things", "Arundhati Roy", 1997, 321, "literary"],
+  ["Gilead", "Marilynne Robinson", 2004, 247, "literary"], ["A Little Life", "Hanya Yanagihara", 2015, 720, "literary"],
+  ["Olive Kitteridge", "Elizabeth Strout", 2008, 270, "literary"], ["Shuggie Bain", "Douglas Stuart", 2020, 430, "literary"],
+  ["The Sellout", "Paul Beatty", 2015, 289, "humor literary society"], ["Interior Chinatown", "Charles Yu", 2020, 270, "literary humor"],
+  ["The Old Drift", "Namwali Serpell", 2019, 566, "literary scifi"], ["Kafka on the Shore", "Haruki Murakami", 2002, 505, "literary fantasy"], ["Norwegian Wood", "Haruki Murakami", 1987, 296, "literary romance"],
+  
+  // classics beyond the 100
+  ["The Scarlet Pimpernel", "Baroness Orczy", 1905, 288, "adventure historical romance"], ["The Three Musketeers", "Alexandre Dumas", 1844, 700, "adventure historical"],
+  ["Sense and Sensibility", "Jane Austen", 1811, 409, "romance literary"], ["North and South", "Elizabeth Gaskell", 1855, 521, "romance literary"],
+  ["The Woman in White", "Wilkie Collins", 1859, 720, "mystery thriller"], ["The Moonstone", "Wilkie Collins", 1868, 528, "mystery"],
+  ["Twenty Thousand Leagues Under the Seas", "Jules Verne", 1870, 426, "scifi adventure"], ["Around the World in Eighty Days", "Jules Verne", 1872, 252, "adventure humor"],
+  ["The Time Machine", "H. G. Wells", 1895, 118, "scifi"], ["The War of the Worlds", "H. G. Wells", 1898, 192, "scifi"],
+  ["The Hound of the Baskervilles", "Arthur Conan Doyle", 1902, 256, "mystery horror"], ["A Room with a View", "E. M. Forster", 1908, 256, "romance literary humor"],
+  ["The Secret Garden", "Frances Hodgson Burnett", 1911, 331, "literary"], ["My Ántonia", "Willa Cather", 1918, 238, "literary historical"],
+  ["The Murder of Roger Ackroyd", "Agatha Christie", 1926, 312, "mystery"], ["And Then There Were None", "Agatha Christie", 1939, 272, "mystery thriller"], ["Murder on the Orient Express", "Agatha Christie", 1934, 256, "mystery"],
+  ["The Maltese Falcon", "Dashiell Hammett", 1930, 217, "mystery"], ["The Big Sleep", "Raymond Chandler", 1939, 231, "mystery"],
+  ["Cold Comfort Farm", "Stella Gibbons", 1932, 233, "humor"], ["Right Ho, Jeeves", "P. G. Wodehouse", 1934, 256, "humor"],
+  ["Gone with the Wind", "Margaret Mitchell", 1936, 1037, "historical romance war"], ["All Quiet on the Western Front", "Erich Maria Remarque", 1929, 296, "war literary"],
+  ["For Whom the Bell Tolls", "Ernest Hemingway", 1940, 471, "war literary"], ["Cannery Row", "John Steinbeck", 1945, 181, "literary humor"],
+  ["The Little Prince", "Antoine de Saint-Exupéry", 1943, 96, "fantasy philosophy"], ["Brideshead Revisited", "Evelyn Waugh", 1945, 351, "literary"],
+  ["A Streetcar Named Desire", "Tennessee Williams", 1947, 179, "drama"], ["Death of a Salesman", "Arthur Miller", 1949, 139, "drama"],
+  ["The Old Curiosity Shop", "Charles Dickens", 1841, 608, "literary"], ["Oliver Twist", "Charles Dickens", 1838, 608, "literary"], ["A Christmas Carol", "Charles Dickens", 1843, 104, "fantasy literary"],
+  ["The Turn of the Screw", "Henry James", 1898, 120, "horror"], ["The Portrait of a Lady", "Henry James", 1881, 656, "literary"],
+  ["The Death of Ivan Ilyich", "Leo Tolstoy", 1886, 114, "literary philosophy"], ["Notes from Underground", "Fyodor Dostoevsky", 1864, 136, "literary philosophy"],
+  ["The Master and Margarita", "Mikhail Bulgakov", 1967, 384, "literary fantasy humor"], ["Doctor Zhivago", "Boris Pasternak", 1957, 592, "literary historical romance"],
+  ["One Day in the Life of Ivan Denisovich", "Aleksandr Solzhenitsyn", 1962, 182, "literary historical"], ["The Bell Jar", "Sylvia Plath", 1963, 288, "literary"],
+  ["In Cold Blood", "Truman Capote", 1966, 343, "history society"], ["Breakfast at Tiffany's", "Truman Capote", 1958, 160, "literary"],
+  ["A Clockwork Orange", "Anthony Burgess", 1962, 213, "dystopia literary"], ["One Flew Over the Cuckoo's Nest", "Ken Kesey", 1962, 325, "literary"],
+  ["Wide Sargasso Sea", "Jean Rhys", 1966, 176, "literary"], ["Watership Down", "Richard Adams", 1972, 478, "fantasy adventure"],
+  ["Song of Solomon", "Toni Morrison", 1977, 337, "literary"], ["The Bluest Eye", "Toni Morrison", 1970, 206, "literary"],
+  ["A Confederacy of Dunces", "John Kennedy Toole", 1980, 405, "humor literary"], ["The Name of the Rose", "Umberto Eco", 1980, 536, "mystery historical"],
+  ["Midnight's Children", "Salman Rushdie", 1981, 647, "literary fantasy"], ["The Unbearable Lightness of Being", "Milan Kundera", 1984, 320, "literary philosophy"],
+  ["White Noise", "Don DeLillo", 1985, 326, "literary humor"], ["The Joy Luck Club", "Amy Tan", 1989, 288, "literary"],
+  ["A Prayer for Owen Meany", "John Irving", 1989, 617, "literary humor"], ["The Alchemist", "Paulo Coelho", 1988, 197, "fantasy philosophy"],
+  ["Jazz", "Toni Morrison", 1992, 229, "literary"], ["Infinite Jest", "David Foster Wallace", 1996, 1079, "literary humor"],
+  ["Cold Mountain", "Charles Frazier", 1997, 449, "historical war"], ["The Hours", "Michael Cunningham", 1998, 230, "literary"],
+  // sci-fi
+  ["Dune", "Frank Herbert", 1965, 617, "scifi adventure"], ["Foundation", "Isaac Asimov", 1951, 255, "scifi"], ["I, Robot", "Isaac Asimov", 1950, 253, "scifi"],
+  ["The Left Hand of Darkness", "Ursula K. Le Guin", 1969, 304, "scifi"], ["The Dispossessed", "Ursula K. Le Guin", 1974, 387, "scifi philosophy"],
+  ["Do Androids Dream of Electric Sheep?", "Philip K. Dick", 1968, 210, "scifi"], ["Neuromancer", "William Gibson", 1984, 271, "scifi"],
+  ["Ender's Game", "Orson Scott Card", 1985, 324, "scifi"], ["Hyperion", "Dan Simmons", 1989, 482, "scifi"], ["Snow Crash", "Neal Stephenson", 1992, 480, "scifi humor"],
+  ["The Hitchhiker's Guide to the Galaxy", "Douglas Adams", 1979, 224, "scifi humor"], ["Kindred", "Octavia E. Butler", 1979, 264, "scifi historical"], ["Parable of the Sower", "Octavia E. Butler", 1993, 345, "dystopia scifi"],
+  ["The Martian", "Andy Weir", 2011, 369, "scifi humor adventure"], ["Project Hail Mary", "Andy Weir", 2021, 476, "scifi humor adventure"],
+  ["The Three-Body Problem", "Liu Cixin", 2008, 400, "scifi"], ["Children of Time", "Adrian Tchaikovsky", 2015, 600, "scifi"],
+  ["Leviathan Wakes", "James S. A. Corey", 2011, 561, "scifi adventure thriller"], ["Red Rising", "Pierce Brown", 2014, 382, "scifi adventure"],
+  ["Recursion", "Blake Crouch", 2019, 329, "scifi thriller"], ["Dark Matter", "Blake Crouch", 2016, 342, "scifi thriller"],
+  ["The Long Way to a Small, Angry Planet", "Becky Chambers", 2014, 404, "scifi"], ["A Memory Called Empire", "Arkady Martine", 2019, 462, "scifi"],
+  ["Old Man's War", "John Scalzi", 2005, 313, "scifi adventure humor"], ["Redshirts", "John Scalzi", 2012, 317, "scifi humor"],
+  ["All Systems Red", "Martha Wells", 2017, 144, "scifi humor"], ["The Ministry for the Future", "Kim Stanley Robinson", 2020, 563, "scifi society"],
+  ["Ready Player One", "Ernest Cline", 2011, 374, "scifi adventure"], ["Flowers for Algernon", "Daniel Keyes", 1966, 311, "scifi literary"],
+  ["Stranger in a Strange Land", "Robert A. Heinlein", 1961, 438, "scifi"], ["The Stars My Destination", "Alfred Bester", 1956, 258, "scifi"],
+  ["Cat's Cradle", "Kurt Vonnegut", 1963, 304, "scifi humor"], ["The Body Snatchers", "Jack Finney", 1955, 216, "scifi horror"],
+  // fantasy
+  ["The Name of the Wind", "Patrick Rothfuss", 2007, 662, "fantasy adventure"], ["The Wise Man's Fear", "Patrick Rothfuss", 2011, 994, "fantasy adventure"],
+  ["The Eye of the World", "Robert Jordan", 1990, 782, "fantasy adventure"], ["Mistborn: The Final Empire", "Brandon Sanderson", 2006, 541, "fantasy adventure"],
+  ["The Way of Kings", "Brandon Sanderson", 2010, 1007, "fantasy adventure"], ["A Game of Thrones", "George R. R. Martin", 1996, 694, "fantasy war"],
+  ["A Wizard of Earthsea", "Ursula K. Le Guin", 1968, 183, "fantasy adventure"], ["The Fifth Season", "N. K. Jemisin", 2015, 468, "fantasy scifi"],
+  ["Good Omens", "Terry Pratchett & Neil Gaiman", 1990, 412, "fantasy humor"], ["Guards! Guards!", "Terry Pratchett", 1989, 355, "fantasy humor"],
+  ["American Gods", "Neil Gaiman", 2001, 465, "fantasy"], ["The Ocean at the End of the Lane", "Neil Gaiman", 2013, 181, "fantasy horror"],
+  ["Jonathan Strange & Mr Norrell", "Susanna Clarke", 2004, 782, "fantasy historical"], ["Piranesi", "Susanna Clarke", 2020, 272, "fantasy literary"],
+  ["The Night Circus", "Erin Morgenstern", 2011, 387, "fantasy romance"], ["Circe", "Madeline Miller", 2018, 393, "fantasy literary"], ["The Song of Achilles", "Madeline Miller", 2011, 378, "fantasy historical romance"],
+  ["The Lies of Locke Lamora", "Scott Lynch", 2006, 499, "fantasy adventure humor"], ["The House in the Cerulean Sea", "TJ Klune", 2020, 394, "fantasy humor romance"],
+  ["Babel", "R. F. Kuang", 2022, 544, "fantasy historical"], ["The Priory of the Orange Tree", "Samantha Shannon", 2019, 848, "fantasy adventure"],
+  ["The Lion, the Witch and the Wardrobe", "C. S. Lewis", 1950, 208, "fantasy adventure"], ["The Princess Bride", "William Goldman", 1973, 456, "fantasy humor adventure romance"],
+  ["The Once and Future King", "T. H. White", 1958, 639, "fantasy historical"], ["The Last Unicorn", "Peter S. Beagle", 1968, 248, "fantasy"],
+  ["Harry Potter and the Sorcerer's Stone", "J. K. Rowling", 1997, 309, "fantasy adventure"], ["The Golden Compass", "Philip Pullman", 1995, 399, "fantasy adventure"],
+  ["Uprooted", "Naomi Novik", 2015, 435, "fantasy romance"], ["Legends & Lattes", "Travis Baldree", 2022, 296, "fantasy humor romance"],
+  ["Fourth Wing", "Rebecca Yarros", 2023, 517, "fantasy romance"], ["A Court of Thorns and Roses", "Sarah J. Maas", 2015, 419, "fantasy romance"],
+  ["The Blade Itself", "Joe Abercrombie", 2006, 529, "fantasy war"], ["Assassin's Apprentice", "Robin Hobb", 1995, 435, "fantasy adventure"],
+  // mystery / thriller / horror
+  ["The Girl with the Dragon Tattoo", "Stieg Larsson", 2005, 465, "thriller mystery"], ["Gone Girl", "Gillian Flynn", 2012, 422, "thriller mystery"],
+  ["The Silence of the Lambs", "Thomas Harris", 1988, 338, "thriller horror"], ["The Da Vinci Code", "Dan Brown", 2003, 454, "thriller mystery"],
+  ["The Day of the Jackal", "Frederick Forsyth", 1971, 358, "thriller historical"], ["The Spy Who Came in from the Cold", "John le Carré", 1963, 256, "thriller"],
+  ["Tinker Tailor Soldier Spy", "John le Carré", 1974, 381, "thriller mystery"], ["The Hunt for Red October", "Tom Clancy", 1984, 387, "thriller war"],
+  ["Slow Horses", "Mick Herron", 2010, 336, "thriller humor"], ["The Thursday Murder Club", "Richard Osman", 2020, 368, "mystery humor"],
+  ["Big Little Lies", "Liane Moriarty", 2014, 460, "mystery thriller"], ["The Guest List", "Lucy Foley", 2020, 330, "mystery thriller"],
+  ["The Silent Patient", "Alex Michaelides", 2019, 336, "thriller mystery"], 
+  ["In the Woods", "Tana French", 2007, 429, "mystery literary"], ["Case Histories", "Kate Atkinson", 2004, 310, "mystery literary"],
+  ["The No. 1 Ladies' Detective Agency", "Alexander McCall Smith", 1998, 235, "mystery humor"], ["Still Life", "Louise Penny", 2005, 312, "mystery"],
+  ["The Talented Mr. Ripley", "Patricia Highsmith", 1955, 273, "thriller literary"], ["Strangers on a Train", "Patricia Highsmith", 1950, 256, "thriller"],
+  ["Mystic River", "Dennis Lehane", 2001, 401, "mystery literary"], ["Shutter Island", "Dennis Lehane", 2003, 369, "thriller mystery"],
+  ["The Big Short", "Michael Lewis", 2010, 266, "business history"], ["Jurassic Park", "Michael Crichton", 1990, 399, "thriller scifi"],
+  ["The Shining", "Stephen King", 1977, 447, "horror"], ["It", "Stephen King", 1986, 1138, "horror"], ["11/22/63", "Stephen King", 2011, 849, "scifi historical thriller"],
+  ["The Stand", "Stephen King", 1978, 823, "horror dystopia"], ["Misery", "Stephen King", 1987, 338, "horror thriller"],
+  ["The Haunting of Hill House", "Shirley Jackson", 1959, 182, "horror"], ["We Have Always Lived in the Castle", "Shirley Jackson", 1962, 146, "horror mystery"],
+  ["Mexican Gothic", "Silvia Moreno-Garcia", 2020, 301, "horror historical"], ["The Exorcist", "William Peter Blatty", 1971, 340, "horror"],
+  ["Rosemary's Baby", "Ira Levin", 1967, 245, "horror thriller"], ["Bird Box", "Josh Malerman", 2014, 262, "horror thriller"],
+  ["Leave the World Behind", "Rumaan Alam", 2020, 256, "thriller literary"], ["The Firm", "John Grisham", 1991, 432, "thriller"], ["A Time to Kill", "John Grisham", 1989, 515, "thriller"],
+  ["The Bourne Identity", "Robert Ludlum", 1980, 535, "thriller"], ["Killing Floor", "Lee Child", 1997, 524, "thriller"],
+  // romance / feel-good
+  ["Outlander", "Diana Gabaldon", 1991, 850, "romance historical fantasy"], ["The Notebook", "Nicholas Sparks", 1996, 214, "romance"],
+  ["Me Before You", "Jojo Moyes", 2012, 369, "romance"], ["The Rosie Project", "Graeme Simsion", 2013, 295, "romance humor"],
+  ["Eleanor Oliphant Is Completely Fine", "Gail Honeyman", 2017, 327, "literary humor"], ["Beach Read", "Emily Henry", 2020, 361, "romance humor"],
+  ["Book Lovers", "Emily Henry", 2022, 377, "romance humor"], ["The Seven Husbands of Evelyn Hugo", "Taylor Jenkins Reid", 2017, 389, "romance historical"],
+  ["Daisy Jones & The Six", "Taylor Jenkins Reid", 2019, 355, "literary"], ["Red, White & Royal Blue", "Casey McQuiston", 2019, 421, "romance humor"],
+  ["Bridget Jones's Diary", "Helen Fielding", 1996, 271, "romance humor"], ["The Time Traveler's Wife", "Audrey Niffenegger", 2003, 518, "romance scifi"],
+  // historical fiction
+  ["The Pillars of the Earth", "Ken Follett", 1989, 973, "historical"], ["The Book Thief", "Markus Zusak", 2005, 552, "historical war"],
+  ["The Nightingale", "Kristin Hannah", 2015, 440, "historical war"], ["Shōgun", "James Clavell", 1975, 1152, "historical adventure"],
+  ["The Killer Angels", "Michael Shaara", 1974, 345, "historical war"], ["I, Claudius", "Robert Graves", 1934, 468, "historical"],
+  ["Memoirs of a Geisha", "Arthur Golden", 1997, 434, "historical"], ["The Help", "Kathryn Stockett", 2009, 451, "historical literary"],
+  ["Fall of Giants", "Ken Follett", 2010, 985, "historical war"], ["Pompeii", "Robert Harris", 2003, 278, "historical thriller"],
+  ["Master and Commander", "Patrick O'Brian", 1969, 412, "historical adventure war"], ["The Last Kingdom", "Bernard Cornwell", 2004, 333, "historical war adventure"],
+  ["News of the World", "Paulette Jiles", 2016, 209, "historical adventure"], ["The Women", "Kristin Hannah", 2024, 469, "historical war"],
+  // memoir / biography
+  ["Educated", "Tara Westover", 2018, 334, "memoir"], ["Born a Crime", "Trevor Noah", 2016, 304, "memoir humor society"],
+  ["Becoming", "Michelle Obama", 2018, 448, "memoir"], ["Crying in H Mart", "Michelle Zauner", 2021, 256, "memoir"],
+  ["When Breath Becomes Air", "Paul Kalanithi", 2016, 208, "memoir science"], ["The Glass Castle", "Jeannette Walls", 2005, 288, "memoir"],
+  ["Angela's Ashes", "Frank McCourt", 1996, 363, "memoir"], ["Open", "Andre Agassi", 2009, 386, "memoir sports"],
+  ["Shoe Dog", "Phil Knight", 2016, 386, "memoir business"], ["Steve Jobs", "Walter Isaacson", 2011, 656, "biography business"],
+  ["Einstein: His Life and Universe", "Walter Isaacson", 2007, 675, "biography science"], ["Alexander Hamilton", "Ron Chernow", 2004, 818, "biography history"],
+  ["Team of Rivals", "Doris Kearns Goodwin", 2005, 916, "biography history"], ["The Autobiography of Malcolm X", "Malcolm X & Alex Haley", 1965, 466, "memoir history society"],
+  ["Long Walk to Freedom", "Nelson Mandela", 1994, 656, "memoir history"], ["Into the Wild", "Jon Krakauer", 1996, 207, "travel nature biography"],
+  ["Into Thin Air", "Jon Krakauer", 1997, 368, "travel adventure memoir"], ["Wild", "Cheryl Strayed", 2012, 315, "memoir travel"],
+  ["A Walk in the Woods", "Bill Bryson", 1998, 276, "travel humor nature"], ["Kitchen Confidential", "Anthony Bourdain", 2000, 312, "memoir humor"],
+  ["Just Kids", "Patti Smith", 2010, 278, "memoir"], ["Know My Name", "Chanel Miller", 2019, 357, "memoir society"],
+  ["I'm Glad My Mom Died", "Jennette McCurdy", 2022, 320, "memoir humor"], ["Bossypants", "Tina Fey", 2011, 277, "memoir humor"],
+  ["Friends, Lovers, and the Big Terrible Thing", "Matthew Perry", 2022, 248, "memoir"], ["Greenlights", "Matthew McConaughey", 2020, 304, "memoir humor"],
+  ["The Diary of a Bookseller", "Shaun Bythell", 2017, 310, "memoir humor"], ["Endurance: Shackleton's Incredible Voyage", "Alfred Lansing", 1959, 282, "history adventure travel"],
+  ["Unbroken", "Laura Hillenbrand", 2010, 473, "biography history war sports"], ["Seabiscuit", "Laura Hillenbrand", 2001, 399, "history sports"],
+  ["The Boys in the Boat", "Daniel James Brown", 2013, 404, "history sports"], ["Moneyball", "Michael Lewis", 2003, 288, "sports business"],
+  ["The Blind Side", "Michael Lewis", 2006, 299, "sports biography"], ["Friday Night Lights", "H. G. Bissinger", 1990, 357, "sports society"],
+  ["The Jordan Rules", "Sam Smith", 1992, 384, "sports"], ["Eleven Rings", "Phil Jackson", 2013, 365, "sports business memoir"],
+  ["The Mamba Mentality", "Kobe Bryant", 2018, 208, "sports memoir"], ["The Breaks of the Game", "David Halberstam", 1981, 362, "sports"],
+  ["A Good Walk Spoiled", "John Feinstein", 1995, 461, "sports"], ["Golf in the Kingdom", "Michael Murphy", 1972, 208, "literary sports philosophy"],
+  ["Hogan", "Curt Sampson", 1996, 268, "sports biography"], ["Born to Run", "Christopher McDougall", 2009, 287, "sports science travel"],
+  ["The Last Lion: Winston Spencer Churchill", "William Manchester", 1983, 973, "biography history"], ["Grant", "Ron Chernow", 2017, 1074, "biography history war"],
+  // history / society
+  ["Sapiens", "Yuval Noah Harari", 2011, 443, "history science"], ["Guns, Germs, and Steel", "Jared Diamond", 1997, 480, "history science"],
+  ["The Devil in the White City", "Erik Larson", 2003, 447, "history mystery"], ["The Splendid and the Vile", "Erik Larson", 2020, 546, "history war"],
+  ["Killers of the Flower Moon", "David Grann", 2017, 338, "history mystery society"], ["The Wager", "David Grann", 2023, 329, "history adventure"],
+  ["The Immortal Life of Henrietta Lacks", "Rebecca Skloot", 2010, 381, "science history society"], ["Band of Brothers", "Stephen E. Ambrose", 1992, 333, "history war"],
+  ["The Guns of August", "Barbara W. Tuchman", 1962, 511, "history war"], ["1776", "David McCullough", 2005, 386, "history war"],
+  ["The Wright Brothers", "David McCullough", 2015, 320, "biography history"], ["The Warmth of Other Suns", "Isabel Wilkerson", 2010, 622, "history society"],
+  ["Caste", "Isabel Wilkerson", 2020, 496, "society history"], ["The New Jim Crow", "Michelle Alexander", 2010, 290, "society history"],
+  ["Between the World and Me", "Ta-Nehisi Coates", 2015, 152, "society memoir"], ["Hiroshima", "John Hersey", 1946, 152, "history war"],
+  ["The Rise and Fall of the Third Reich", "William L. Shirer", 1960, 1249, "history war"], ["Say Nothing", "Patrick Radden Keefe", 2018, 441, "history society"],
+  ["Empire of Pain", "Patrick Radden Keefe", 2021, 535, "history business society"], ["Bad Blood", "John Carreyrou", 2018, 339, "business history"],
+  ["Evicted", "Matthew Desmond", 2016, 418, "society"], ["Nickel and Dimed", "Barbara Ehrenreich", 2001, 221, "society"],
+  ["Hillbilly Elegy", "J. D. Vance", 2016, 264, "memoir society"], ["Fast Food Nation", "Eric Schlosser", 2001, 383, "society business"],
+  ["The Omnivore's Dilemma", "Michael Pollan", 2006, 450, "science nature society"], ["Silent Spring", "Rachel Carson", 1962, 378, "science nature"],
+  ["A People's History of the United States", "Howard Zinn", 1980, 729, "history society"], ["Dead Wake", "Erik Larson", 2015, 430, "history"],
+  ["SPQR", "Mary Beard", 2015, 608, "history"], ["The Silk Roads", "Peter Frankopan", 2015, 645, "history"],
+  // science
+  ["A Brief History of Time", "Stephen Hawking", 1988, 212, "science"], ["A Short History of Nearly Everything", "Bill Bryson", 2003, 544, "science humor history"],
+  ["Cosmos", "Carl Sagan", 1980, 365, "science"], ["The Selfish Gene", "Richard Dawkins", 1976, 360, "science"],
+  ["The Gene", "Siddhartha Mukherjee", 2016, 592, "science history"], ["The Emperor of All Maladies", "Siddhartha Mukherjee", 2010, 571, "science history"],
+  ["Being Mortal", "Atul Gawande", 2014, 282, "science society"], ["The Man Who Mistook His Wife for a Hat", "Oliver Sacks", 1985, 243, "science psychology"],
+  ["Entangled Life", "Merlin Sheldrake", 2020, 368, "science nature"], ["An Immense World", "Ed Yong", 2022, 449, "science nature"],
+  ["The Sixth Extinction", "Elizabeth Kolbert", 2014, 319, "science nature"], ["Why We Sleep", "Matthew Walker", 2017, 360, "science psychology"],
+  ["Astrophysics for People in a Hurry", "Neil deGrasse Tyson", 2017, 222, "science"], ["What If?", "Randall Munroe", 2014, 303, "science humor"],
+  ["The Code Breaker", "Walter Isaacson", 2021, 560, "science biography"], ["The Hidden Life of Trees", "Peter Wohlleben", 2015, 272, "nature science"],
+  ["Braiding Sweetgrass", "Robin Wall Kimmerer", 2013, 391, "nature memoir philosophy"], ["The Soul of an Octopus", "Sy Montgomery", 2015, 261, "nature science"],
+  // psychology / self / business
+  ["Thinking, Fast and Slow", "Daniel Kahneman", 2011, 499, "psychology science"], ["Atomic Habits", "James Clear", 2018, 320, "psychology"],
+  ["Quiet", "Susan Cain", 2012, 333, "psychology"], ["Daring Greatly", "Brené Brown", 2012, 287, "psychology"],
+  ["Mindset", "Carol S. Dweck", 2006, 276, "psychology"], ["Grit", "Angela Duckworth", 2016, 333, "psychology"],
+  ["The Power of Habit", "Charles Duhigg", 2012, 371, "psychology business"], ["Outliers", "Malcolm Gladwell", 2008, 309, "psychology society"],
+  ["The Tipping Point", "Malcolm Gladwell", 2000, 301, "psychology business"], ["Freakonomics", "Steven D. Levitt & Stephen J. Dubner", 2005, 315, "society business humor"],
+  ["How to Win Friends and Influence People", "Dale Carnegie", 1936, 291, "psychology business"], ["The 7 Habits of Highly Effective People", "Stephen R. Covey", 1989, 381, "psychology business"],
+  ["Deep Work", "Cal Newport", 2016, 296, "psychology business"], ["Four Thousand Weeks", "Oliver Burkeman", 2021, 271, "psychology philosophy"],
+  ["The Body Keeps the Score", "Bessel van der Kolk", 2014, 464, "psychology science"], ["Influence", "Robert B. Cialdini", 1984, 320, "psychology business"],
+  ["Range", "David Epstein", 2019, 339, "psychology sports"], 
+  ["The Hard Thing About Hard Things", "Ben Horowitz", 2014, 304, "business"], ["Good to Great", "Jim Collins", 2001, 300, "business"],
+  ["Zero to One", "Peter Thiel", 2014, 210, "business"], ["The Lean Startup", "Eric Ries", 2011, 299, "business"],
+  ["High Output Management", "Andrew S. Grove", 1983, 272, "business"], ["Never Split the Difference", "Chris Voss", 2016, 274, "business psychology"],
+  ["Radical Candor", "Kim Scott", 2017, 272, "business"], ["The Psychology of Money", "Morgan Housel", 2020, 256, "business psychology"],
+  ["Extreme Ownership", "Jocko Willink & Leif Babin", 2015, 320, "business war"], ["The Innovator's Dilemma", "Clayton M. Christensen", 1997, 286, "business"],
+  ["Barbarians at the Gate", "Bryan Burrough & John Helyar", 1989, 528, "business history"], ["The Everything Store", "Brad Stone", 2013, 372, "business biography"],
+  ["Liar's Poker", "Michael Lewis", 1989, 310, "business memoir humor"], ["Thinking in Bets", "Annie Duke", 2018, 288, "psychology business"],
+  // philosophy
+  ["The Courage to Be Disliked", "Ichiro Kishimi & Fumitake Koga", 2013, 288, "philosophy psychology"], ["Letters from a Stoic", "Seneca", 65, 254, "philosophy"],
+  ["Tao Te Ching", "Laozi", -400, 112, "philosophy"], ["The Myth of Sisyphus", "Albert Camus", 1942, 212, "philosophy"],
+  ["Siddhartha", "Hermann Hesse", 1922, 152, "literary philosophy"], ["Zen and the Art of Motorcycle Maintenance", "Robert M. Pirsig", 1974, 418, "philosophy travel"],
+  ["Sophie's World", "Jostein Gaarder", 1991, 518, "philosophy literary"], ["The Consolations of Philosophy", "Alain de Botton", 2000, 272, "philosophy"],
+  ["Thus Spoke Zarathustra", "Friedrich Nietzsche", 1883, 352, "philosophy"], ["A Room of One's Own", "Virginia Woolf", 1929, 112, "philosophy society"],
+  // humor
+  ["Me Talk Pretty One Day", "David Sedaris", 2000, 272, "humor memoir"], ["Lamb", "Christopher Moore", 2002, 444, "humor fantasy"],
+  ["Three Men in a Boat", "Jerome K. Jerome", 1889, 192, "humor travel literary"], 
+  ["Where'd You Go, Bernadette", "Maria Semple", 2012, 330, "humor literary"], ["Less", "Andrew Sean Greer", 2017, 263, "humor literary travel romance"],
+  ["The Hundred-Year-Old Man Who Climbed Out of the Window and Disappeared", "Jonas Jonasson", 2009, 384, "humor adventure"],
+  ["Hyperbole and a Half", "Allie Brosh", 2013, 369, "humor memoir"], ["Dad Is Fat", "Jim Gaffigan", 2013, 288, "humor memoir"],
+  // travel / adventure nonfiction
+  ["In a Sunburned Country", "Bill Bryson", 2000, 335, "travel humor"], ["The Lost City of Z", "David Grann", 2009, 339, "travel history adventure"],
+  ["Shantaram", "Gregory David Roberts", 2003, 936, "adventure literary travel"], ["Travels with Charley", "John Steinbeck", 1962, 214, "travel memoir"],
+  ["The Old Patagonian Express", "Paul Theroux", 1979, 404, "travel"], ["Eat, Pray, Love", "Elizabeth Gilbert", 2006, 334, "memoir travel"]
+];
+
+// ---------- reading lists: catalog + personal list builder ----------
+const yearNum = y => { if (typeof y === "number") return y; const m = String(y).match(/(\d+)/); if (!m) return 0; return /BC/.test(y) ? -m[1] : +m[1]; };
+const yearLabel = y => typeof y === "string" ? y : y < 0 ? "c. " + (-y) + " BC" : String(y);
+const CATALOG = [];
+HUNDRED.forEach(h => {
+  const m = CLASSIC_META[h.t] || [300, "literary"];
+  h.pages = m[0]; h.tags = m[1].split(" "); h.yr = yearNum(h.y); h.classic100 = true;
+  CATALOG.push(h);
+});
+MORE_BOOKS.forEach(([t, a, y, p, tg]) => {
+  const id = slug(t + "-" + a);
+  if (H_BY_ID[id]) return;
+  const b = { id, t, a, y: yearLabel(y), yr: y, pages: p, tags: tg.split(" ") };
+  CATALOG.push(b); H_BY_ID[id] = b; if (!H_BY_TITLE[t.toLowerCase()]) H_BY_TITLE[t.toLowerCase()] = b;
+});
+const FICTION_ONLY = ["literary", "scifi", "fantasy", "romance", "historical", "dystopia", "drama", "horror", "thriller"];
+CATALOG.forEach(b => { b.nf = b.tags.some(t => NF_TAGS.has(t)) && !b.tags.some(t => FICTION_ONLY.includes(t)); });
+
+let listDoc = null;   // { mode: "classic" | "custom", name, items: [id], reasons: {id: text}, answers, created }
+const isCustom = () => !!(listDoc && listDoc.mode === "custom" && Array.isArray(listDoc.items) && listDoc.items.length);
+const activeList = () => isCustom() ? listDoc.items.map(id => H_BY_ID[id]).filter(Boolean) : HUNDRED;
+async function saveList(doc) {
+  listDoc = doc; renderAll(); syncTabLabel();
+  if (!col) { setStatus("Sign in to save your list."); return; }
+  try { await col.doc("list").set(doc); setStatus("List saved."); } catch { setStatus("Couldn't save your list. Check your connection and try again."); }
+}
+function syncTabLabel() {
+  const t = document.querySelector('.tab[data-tab="hundred"]');
+  if (t) t.textContent = isCustom() ? (listDoc.name || "My List") : "The Hundred Shelf";
+}
+
+// subjects (from Open Library) -> our tags
+const SUBJECT_RULES = [
+  ["scifi", /science fiction|space|robot|time travel|extraterrestrial|dystopi/], ["fantasy", /fantasy|magic|dragon|wizard|fairy/],
+  ["mystery", /detective|mystery|murder|crime/], ["thriller", /thriller|suspense|espionage|spy|spies/], ["horror", /horror|ghost|supernatural|vampire|haunted/],
+  ["romance", /romance|love stor|man-woman relationships/], ["historical", /historical fiction/], ["humor", /humor|humorous|comic|satire/],
+  ["war", /\bwar\b|military|soldiers|world war/], ["memoir", /autobiograph|memoir|personal narratives/], ["biography", /biography/],
+  ["history", /^history|history$|, history|history,/], ["science", /\bscience\b(?! fiction)|physics|biology|evolution|astronomy|medicine|neuroscience/],
+  ["business", /business|management|leadership|entrepreneur|economics|finance|investing|success in business/], ["psychology", /psychology|self-help|self-actualization|habit|happiness|motivation/],
+  ["philosophy", /philosophy|stoic|ethics/], ["sports", /sports|golf|basketball|baseball|football|soccer|tennis|athlete|running/],
+  ["society", /social|race relations|racism|politic|sociology|discrimination|poverty|african americans/], ["travel", /travel|voyages|description and travel/],
+  ["nature", /nature|ecology|natural history|animals|trees|environment/]
+];
+function tagsFromSubjects(subjects) {
+  const s = (subjects || []).slice(0, 40).map(x => String(x).toLowerCase());
+  const out = new Set();
+  for (const [tag, re] of SUBJECT_RULES) if (s.some(x => re.test(x))) out.add(tag);
+  if (!out.size && s.some(x => /fiction/.test(x))) out.add("literary");
+  if (out.has("history") && s.some(x => /fiction/.test(x))) { out.delete("history"); out.add("historical"); }
+  return [...out];
+}
+const SUBJ_KEY = "pagewell-subjects-v1";
+let subjCache = (() => { try { return JSON.parse(localStorage.getItem(SUBJ_KEY) || "{}"); } catch { return {}; } })();
+async function subjectTags(b) {
+  const k = normT(b.title) + "|" + lastName(b.author);
+  if (subjCache[k]) return subjCache[k];
+  try {
+    const r = await fetch("https://openlibrary.org/search.json?title=" + encodeURIComponent(b.title) + (b.author ? "&author=" + encodeURIComponent(b.author) : "") + "&fields=subject&limit=1");
+    const j = await r.json(); const tags = tagsFromSubjects(j.docs && j.docs[0] && j.docs[0].subject);
+    subjCache[k] = tags; try { localStorage.setItem(SUBJ_KEY, JSON.stringify(subjCache)); } catch {}
+    return tags;
+  } catch { return []; }
+}
+
+async function readHistory(progress) {
+  const hist = bookList().filter(b => b.status !== "paused").sort((a, b) => (b.end || b.start || "").localeCompare(a.end || a.start || ""));
+  const out = []; const todo = [];
+  for (const b of hist) {
+    const c = CATALOG.find(x => normT(x.t) === normT(b.title));
+    if (c) out.push({ title: b.title, author: b.author, tags: c.tags, catId: c.id });
+    else todo.push(b);
+  }
+  const look = todo.slice(0, 60);
+  for (let i = 0; i < look.length; i += 4) {
+    progress(Math.min(i + 4, look.length), look.length);
+    const res = await Promise.all(look.slice(i, i + 4).map(subjectTags));
+    res.forEach((tags, j) => out.push({ title: look[i + j].title, author: look[i + j].author, tags }));
+  }
+  return out;
+}
+
+function buildList(ans, hist) {
+  const N = ans.size;
+  const done = new Set([...Object.keys(hstate.read), ...Object.keys(hstate.audio)]);
+  hist.forEach(h => { if (h.catId) done.add(h.catId); });
+  const readTitles = new Set(hist.map(h => normT(h.title)));
+  const histTag = {}; hist.forEach(h => h.tags.forEach(t => histTag[t] = (histTag[t] || 0) + 1));
+  const maxT = Math.max(1, ...Object.values(histTag)); Object.keys(histTag).forEach(t => histTag[t] /= maxT);
+  const want = new Set(ans.tags), stretch = ans.history === "new";
+  const pool = CATALOG.filter(c => !done.has(c.id) && !readTitles.has(normT(c.t))).map(c => {
+    let s = 0;
+    const asked = c.tags.filter(t => want.has(t));
+    if (asked.length) s += 1.5 + 0.5 * Math.min(1, asked.length - 1);
+    const affinity = c.tags.reduce((a, t) => a + (histTag[t] || 0), 0) / Math.sqrt(c.tags.length);
+    s += (stretch ? 0.3 : 1.4) * affinity;
+    if (stretch) s += 0.9 * (1 - Math.max(0, ...c.tags.map(t => histTag[t] || 0)));
+    const sameAuthor = hist.some(h => sharesAuthor(h.author, c.a));
+    if (sameAuthor) s += stretch ? -0.5 : 0.8;
+    if (ans.era === "classic") s += c.yr < 1950 ? 1.3 : c.yr >= 2000 ? -0.9 : -0.2;
+    else if (ans.era === "recent") s += c.yr >= 2000 ? 1.3 : c.yr < 1950 ? -0.9 : 0;
+    if (ans.length === "short") s += c.pages <= 300 ? 1 : c.pages > 500 ? -1.3 : 0;
+    else if (ans.length === "long") s += c.pages >= 500 ? 0.9 : 0;
+    if (c.classic100) s += 0.35;
+    s += ((c.id.length * 7919) % 100) / 1000;
+    return { c, s, asked, sameAuthor };
+  });
+  const nfShare = { fiction: 0.15, mix: 0.4, nonfiction: 0.8 }[ans.mix] ?? 0.4;
+  const nfTarget = Math.round(N * nfShare), fTarget = N - nfTarget;
+  const picked = [], authorCount = {}, tagCount = {};
+  const authorCap = N >= 50 ? 2 : 1;
+  const pickFrom = (filter, need) => {
+    while (need > 0) {
+      let best = null, bestS = -Infinity;
+      for (const p of pool) {
+        if (p.used || !filter(p)) continue;
+        if ((authorCount[p.c.a] || 0) >= authorCap) continue;
+        const crowd = p.c.tags.reduce((a, t) => a + (tagCount[t] || 0), 0) / p.c.tags.length;
+        const v = p.s - 0.35 * crowd;
+        if (v > bestS) { bestS = v; best = p; }
+      }
+      if (!best) break;
+      best.used = true; picked.push(best); need--;
+      authorCount[best.c.a] = (authorCount[best.c.a] || 0) + 1;
+      best.c.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1);
+    }
+  };
+  pickFrom(p => p.c.nf, nfTarget);
+  pickFrom(p => !p.c.nf, fTarget);
+  if (picked.length < N) pickFrom(() => true, N - picked.length);
+  picked.sort((a, b) => b.s - a.s);
+  const reasons = {}, used = {};
+  for (const p of picked) {
+    const c = p.c;
+    const best = hist.map(h => ({ h, n: h.tags.filter(t => c.tags.includes(t)).length - 0.6 * (used[h.title] || 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0];
+    if (p.sameAuthor && !stretch) { const h = hist.find(h => sharesAuthor(h.author, c.a)); reasons[c.id] = "More from an author you've read" + (h ? " (" + h.title + ")" : ""); }
+    else if (p.asked.length) reasons[c.id] = "You asked for " + TAG_LABEL[p.asked[0]].toLowerCase();
+    else if (!stretch && best) { reasons[c.id] = "Because you read " + best.h.title; used[best.h.title] = (used[best.h.title] || 0) + 1; }
+    else if (stretch) reasons[c.id] = "Something new: " + TAG_LABEL[c.tags[0]].toLowerCase();
+    else reasons[c.id] = "A widely loved pick in " + TAG_LABEL[c.tags[0]].toLowerCase();
+  }
+  return { items: picked.map(p => p.c.id), reasons };
+}
+
+// ---------- list builder UI ----------
+const Q = { size: 20, tags: [], mix: "mix", era: "mix", length: "any", history: "more" };
+let wizardOpen = false;
+function chipRow(name, opts, multi) {
+  return `<div class="chips qchips" role="group" data-q="${name}">${opts.map(([v, l]) => {
+    const on = multi ? Q[name].includes(v) : String(Q[name]) === String(v);
+    return `<button type="button" class="fchip" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`; }).join("")}</div>`;
+}
+function renderWizard() {
+  const nBooks = bookList().length;
+  const fic = ["literary", "scifi", "fantasy", "mystery", "thriller", "horror", "romance", "historical", "humor", "adventure", "war", "dystopia", "drama"];
+  const non = ["memoir", "biography", "history", "science", "business", "psychology", "philosophy", "sports", "society", "travel", "nature"];
+  $("wizard").innerHTML = `
+    <h2>Build your reading list</h2>
+    <p class="muted">${nBooks ? `Five quick questions. Pagewell also looks at the ${nBooks} books in your log, so nothing you've read shows up and picks lean toward what you like.` : `Five quick questions. Import your Goodreads or Libby history first (All books tab) and the picks get smarter.`}</p>
+    <div class="q"><b>1. How many books?</b>${chipRow("size", [[10, "10"], [20, "20"], [50, "50"], [100, "100"]])}</div>
+    <div class="q"><b>2. What are you in the mood for?</b> <span class="muted">Pick any, or none.</span>
+      <span class="qsub">Fiction</span>${chipRow("tags", fic.map(t => [t, TAG_LABEL[t]]), true)}
+      <span class="qsub">Nonfiction</span>${chipRow("tags", non.map(t => [t, TAG_LABEL[t]]), true)}</div>
+    <div class="q"><b>3. Fiction or nonfiction?</b>${chipRow("mix", [["fiction", "Mostly fiction"], ["mix", "A mix"], ["nonfiction", "Mostly nonfiction"]])}</div>
+    <div class="q"><b>4. Old or new?</b>${chipRow("era", [["classic", "Mostly classics"], ["mix", "A mix"], ["recent", "Mostly recent"]])}</div>
+    <div class="q"><b>5. How long a book?</b>${chipRow("length", [["short", "Shorter, please"], ["any", "Doesn't matter"], ["long", "Big books welcome"]])}</div>
+    <div class="q"><b>And:</b>${chipRow("history", [["more", "More of what I like"], ["new", "Push me somewhere new"]])}</div>
+    <div class="backup-row"><button class="btn primary" type="button" id="wz-go">Build my list</button><button class="btn" type="button" id="wz-cancel">Cancel</button></div>
+    <p class="status" id="wz-msg" role="status"></p>`;
+}
+function openWizard(on) {
+  wizardOpen = on; $("wizard").hidden = !on;
+  ["hledger", "hcontrols", "list", "hhint", "hlede"].forEach(id => $(id).hidden = on);
+  if (on) { if (listDoc && listDoc.answers) Object.assign(Q, listDoc.answers, { tags: [...(listDoc.answers.tags || [])] }); renderWizard(); $("wizard").scrollIntoView({ block: "start" }); }
+  renderListBar();
+}
+$("wizard").addEventListener("click", async e => {
+  const chip = e.target.closest(".qchips .fchip");
+  if (chip) {
+    const name = chip.parentElement.dataset.q, v = chip.dataset.v;
+    if (name === "tags") Q.tags = Q.tags.includes(v) ? Q.tags.filter(x => x !== v) : [...Q.tags, v];
+    else Q[name] = name === "size" ? +v : v;
+    renderWizard(); return;
+  }
+  if (e.target.id === "wz-cancel") { openWizard(false); return; }
+  if (e.target.id === "wz-go") {
+    e.target.disabled = true;
+    const msg = $("wz-msg"); msg.textContent = "Reading your history…";
+    const hist = await readHistory((i, n) => { msg.textContent = `Looking up your books (${i} of ${n})…`; });
+    const { items, reasons } = buildList(Q, hist);
+    if (!items.length) { msg.textContent = "Couldn't find enough books for those answers. Try loosening one."; e.target.disabled = false; return; }
+    await saveList({ mode: "custom", name: "My " + items.length, items, reasons, answers: { ...Q, tags: [...Q.tags] }, created: Date.now() });
+    openWizard(false); hfilter = "all";
+  }
+});
+function renderListBar() {
+  const bar = $("listbar");
+  bar.hidden = wizardOpen;
+  if (wizardOpen) { bar.innerHTML = ""; return; }
+  bar.innerHTML = isCustom()
+    ? `<span class="muted">Built for you ${listDoc.created ? "on " + nice(ymd(new Date(listDoc.created))) : ""}.</span>
+       <button class="btn small" type="button" id="lb-rebuild">Rebuild my list</button>
+       <button class="btn small" type="button" id="lb-classic">Switch to the Classic 100</button>`
+    : `<span><b>Want a list made for you?</b> <span class="muted">Answer five quick questions; pick 10, 20, 50 or 100 books.</span></span>
+       <button class="btn small primary" type="button" id="lb-build">Build my list</button>
+       ${listDoc && listDoc.items && listDoc.items.length ? `<button class="btn small" type="button" id="lb-mine">Back to my list</button>` : ""}`;
+}
+$("listbar").addEventListener("click", e => {
+  const id = e.target.id;
+  if (id === "lb-build" || id === "lb-rebuild") openWizard(true);
+  else if (id === "lb-classic" && listDoc) saveList({ ...listDoc, mode: "classic" });
+  else if (id === "lb-mine" && listDoc) saveList({ ...listDoc, mode: "custom" });
+});
+
+
+$("hundredTitles").innerHTML = CATALOG.map(b => `<option value="${esc(b.t)}">`).join("");
 // ---------- import: Goodreads / Libby ----------
 const normT = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
   .replace(/\(.*?\)/g, " ").split(/:\s/)[0].replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+const authorSet = a => new Set(String(a || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s*(?:,|&|\band\b)\s*/).map(x => x.replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim()).filter(x => x.length > 2));
+const sharesAuthor = (a, b) => { const A = authorSet(a); for (const x of authorSet(b)) if (A.has(x)) return true; return false; };
 const lastName = a => { const p = String(a || "").split(/[,&]| and /)[0].trim().split(/\s+/); return p[p.length - 1] ? p[p.length - 1].toLowerCase() : ""; };
-const H_BY_NORM = Object.fromEntries(HUNDRED.map(b => [normT(b.t), b]));
+const H_BY_NORM = Object.fromEntries(CATALOG.map(b => [normT(b.t), b]));
 
 function parseCSV(text) {
   const rows = []; let row = [], f = "", q = false;
@@ -978,6 +1480,11 @@ async function readPicked(input, kind) {
   const f = input.files && input.files[0]; if (!f) return;
   const text = await f.text(); input.value = ""; startImport(kind, text);
 }
+document.querySelectorAll("#imp [data-src]").forEach(b => b.addEventListener("click", () => {
+  const open = b.getAttribute("aria-pressed") !== "true";
+  document.querySelectorAll("#imp [data-src]").forEach(x => x.setAttribute("aria-pressed", String(x === b && open)));
+  $("steps-gr").hidden = !(open && b.dataset.src === "gr"); $("steps-lb").hidden = !(open && b.dataset.src === "lb");
+}));
 $("imp-gr").addEventListener("change", e => readPicked(e.target, "goodreads"));
 $("imp-lb").addEventListener("change", e => readPicked(e.target, "libby"));
 $("imp-lb-go").addEventListener("click", async () => {
@@ -993,6 +1500,7 @@ function backupDocs() {
   const docs = [];
   for (const [id, v] of Object.entries(books)) docs.push({ id, data: v });
   for (const [id, v] of Object.entries(logs)) docs.push({ id, data: v });
+  if (listDoc) docs.push({ id: "list", data: listDoc });
   docs.push({ id: "progress", data: { read: { ...hstate.read }, audio: { ...hstate.audio }, updated: hStamp || Date.now() } });
   return { app: "pagewell", version: 1, exported: new Date().toISOString(), docs };
 }
@@ -1070,6 +1578,7 @@ function startSync() {
     for (const d of snap.docs) {
       const v = d.data(); if (!v) continue;
       if (d.id === "progress") prog = v;
+      else if (d.id === "list") listDoc = v;
       else if (d.id.startsWith("book_")) nb[d.id] = { ...v };
       else if (d.id.startsWith("log_")) nl[d.id] = { ...v };
     }
@@ -1151,7 +1660,7 @@ async function restoreFrom(text) {
   const list = Array.isArray(parsed) ? parsed : parsed && parsed.docs;
   if (!Array.isArray(list)) { setStatus("That isn't a Pagewell backup."); return; }
   const rows = list.filter(r => r && typeof r.id === "string" && r.data && typeof r.data === "object" &&
-    (r.id === "progress" || r.id.startsWith("book_") || r.id.startsWith("log_")) && r.id.length < 200);
+    (r.id === "progress" || r.id === "list" || r.id.startsWith("book_") || r.id.startsWith("log_")) && r.id.length < 200);
   if (!rows.length) { setStatus("No books or entries found in that backup."); return; }
   const nBooks = rows.filter(r => r.id.startsWith("book_")).length, nLogs = rows.filter(r => r.id.startsWith("log_")).length;
   if (!confirm("Restore " + nBooks + " books and " + nLogs + " daily entries?")) return;
