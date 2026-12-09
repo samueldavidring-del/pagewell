@@ -276,21 +276,22 @@ tr:last-child td { border-bottom: 0; }
         <span class="step-note">On iPhone, if the Goodreads app opens instead, go back and long-press the button, then choose Open in Safari. A computer works too.</span></li>
       <li><b>Tap Export Library</b> at the top of that page. It can take a minute; a link saying <i>Your export from…</i> appears under the button when it's ready.</li>
       <li><b>Tap that link to download the file.</b> On iPhone it goes to Files → Downloads.</li>
-      <li><b>Come back here and choose the file.</b>
+      <li><b>Come back here and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick the file named <i>goodreads_library_export</i>.
         <label class="btn small primary" for="imp-gr">Choose Goodreads file</label>
         <input id="imp-gr" type="file" accept=".csv,text/csv" hidden></li>
     </ol>
     <ol class="steps" id="steps-lb" hidden>
-      <li><b>Open Libby</b>: the app on your phone, or the website.
+      <li><b>Open the Libby app.</b> On a computer, use the Libby website instead.
         <a class="btn small" href="https://libbyapp.com/" target="_blank" rel="noopener">Open Libby ↗</a></li>
-      <li><b>Tap Shelf</b> at the bottom, then <b>Timeline</b> at the top.</li>
-      <li><b>Tap Actions → Export Timeline → Data.</b> Libby opens a page of your history.</li>
-      <li><b>Copy that page's link</b> (Share → Copy), paste it here, and tap Fetch.
-        <span class="imp-urlrow"><input class="imp-url" id="imp-lb-url" type="url" placeholder="Paste your Libby export link" aria-label="Libby export link">
-        <button class="btn small primary" type="button" id="imp-lb-go">Fetch</button></span>
-        <span class="step-note">If Fetch doesn't work, save that page as a file instead and <label class="linkish" for="imp-lb">choose the file</label>.</span>
-        <input id="imp-lb" type="file" accept=".json,.csv,application/json,text/csv" hidden>
-        <span class="step-note">Stuck? <a href="https://help.libbyapp.com/en-us/6207.htm" target="_blank" rel="noopener">Libby's help page on exporting</a>.</span></li>
+      <li><b>Tap Shelf</b>, at the bottom of the screen.</li>
+      <li><b>Tap Timeline</b>, at the top of the screen.</li>
+      <li><b>Tap Actions, then Export Timeline.</b></li>
+      <li><b>Tap Spreadsheet.</b> Libby saves a file of your history.
+        <span class="step-note">If your phone asks what to do with it, choose <b>Save to Files</b> and tap <b>Save</b>. It usually lands in the Downloads folder.</span></li>
+      <li><b>Come back to Pagewell and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick the file whose name starts with <i>libbytimeline</i>.
+        <label class="btn small primary" for="imp-lb">Choose Libby file</label>
+        <input id="imp-lb" type="file" accept=".csv,.json,text/csv,application/json" hidden>
+        <span class="step-note">Still stuck? <a href="https://help.libbyapp.com/en-us/6207.htm" target="_blank" rel="noopener">Libby's help page on exporting</a>.</span></li>
     </ol>
     <div id="imp-preview"></div>
   </div>
@@ -1350,6 +1351,15 @@ function fromGoodreads(text) {
   return out;
 }
 
+const anyDate = v => {
+  v = String(v || "").trim(); if (!v) return NaN;
+  if (/^\d{11,13}$/.test(v)) return +v;
+  let t = Date.parse(v); if (isFinite(t)) return t;
+  let m = v.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return new Date(+m[1], m[2] - 1, +m[3]).getTime();
+  m = v.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) return new Date(m[3].length === 2 ? 2000 + +m[3] : +m[3], m[1] - 1, +m[2]).getTime();
+  m = v.match(/([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})/); if (m) { const i = MON.findIndex(x => m[1].toLowerCase().startsWith(x.toLowerCase())); if (i >= 0) return new Date(+m[3], i, +m[2]).getTime(); }
+  return NaN;
+};
 function fromLibby(text) {
   let items = [];
   const t = text.trim();
@@ -1364,9 +1374,13 @@ function fromLibby(text) {
     }));
   } else {
     const rows = parseCSV(text);
-    if (!rows.length || !("title" in rows[0])) throw new Error("That doesn't look like a Libby timeline export.");
-    items = rows.map(r => ({ title: r.title, author: r.author || "", isbn: cleanIsbn(r.isbn), activity: r.activity || "",
-      ts: Number(r.timestamp) > 1e11 ? Number(r.timestamp) : Date.parse(r.timestamp || r.date || ""), blob: Object.values(r).join(" ").toLowerCase() }));
+    const keys = rows.length ? Object.keys(rows[0]) : [];
+    const col = re => keys.find(k => re.test(k));
+    const kT = col(/^title$/) || col(/title/), kA = col(/author|creator|by$/), kI = col(/isbn/),
+      kD = col(/timestamp/) || col(/date|time/), kAct = col(/activity|event|action|type/);
+    if (!kT || !kD) throw new Error("That doesn't look like a Libby timeline export. Make sure you chose Spreadsheet in Libby.");
+    items = rows.map(r => ({ title: r[kT], author: kA ? r[kA] : "", isbn: kI ? cleanIsbn(r[kI]) : "", activity: kAct ? r[kAct] : "Borrowed",
+      ts: anyDate(r[kD]), blob: Object.values(r).join(" ").toLowerCase() }));
   }
   const groups = new Map();
   for (const x of items) {
@@ -1427,6 +1441,7 @@ function renderImp() {
   if (!impItems.length) { box.innerHTML = `<p class="status">No finished or current books found in that file.</p>`; return; }
   const dupes = impItems.filter(i => i.dupe).length, src = impItems[0].src;
   const msg = $("imp-msg") ? $("imp-msg").textContent : "";
+  const onList = new Set(activeList().map(b => b.id));
   box.innerHTML = `
     <p class="status"><strong>${impItems.length}</strong> books found${dupes ? ` · ${dupes} already in Pagewell (left unticked)` : ""}.
       ${src === "libby" ? "Libby only knows what you borrowed, so untick anything you didn't finish." : ""}
@@ -1442,7 +1457,7 @@ function renderImp() {
       <label class="imp-row${it.dupe ? " dupe" : ""}">
         <input type="checkbox" data-i="${i}" ${it.pick ? "checked" : ""}>
         <span class="imp-main"><strong>${esc(it.title)}</strong> <span class="muted">${esc(it.author)}</span>
-          <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId ? " · Hundred Shelf" : ""}${it.dupe ? " · already in Pagewell" : ""}</span></span>
+          <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.dupe ? " · already in Pagewell" : ""}</span></span>
         <select data-f="${i}" aria-label="Format">${["print", "kindle", "audio"].map(f => `<option value="${f}" ${it.format === f ? "selected" : ""}>${FMT[f]}</option>`).join("")}</select>
         <input class="imp-pages num" data-p="${i}" inputmode="numeric" placeholder="pages" aria-label="Pages" value="${it.pages > 0 ? it.pages : ""}" ${it.format === "audio" ? "hidden" : ""}>
       </label>`).join("")}</div>`;
@@ -1490,13 +1505,6 @@ document.querySelectorAll("#imp [data-src]").forEach(b => b.addEventListener("cl
 }));
 $("imp-gr").addEventListener("change", e => readPicked(e.target, "goodreads"));
 $("imp-lb").addEventListener("change", e => readPicked(e.target, "libby"));
-$("imp-lb-go").addEventListener("click", async () => {
-  const url = $("imp-lb-url").value.trim();
-  if (!/^https:\/\/[a-z0-9.-]*libbyapp\.com\//i.test(url)) { $("imp-preview").innerHTML = `<p class="status">Paste the link Libby gives you for Export Timeline → Data.</p>`; return; }
-  $("imp-preview").innerHTML = `<p class="status">Fetching your Libby timeline…</p>`;
-  try { const r = await fetch(url); if (!r.ok) throw 0; startImport("libby", await r.text()); }
-  catch { $("imp-preview").innerHTML = `<p class="status">Libby didn't let Pagewell fetch that link directly. Open the link, save the file, and choose it with the Libby button instead.</p>`; }
-});
 
 // ---------- backup ----------
 function backupDocs() {
