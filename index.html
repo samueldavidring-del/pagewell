@@ -73,9 +73,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; font-size: 14.5px; }
 .steps li { padding-left: 4px; }
 .steps li > .btn, .steps li > label.btn { display: flex; width: fit-content; margin-top: 8px; text-decoration: none; }
-.steps .tip { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; }
+.steps .step-note { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; }
+.steps a:not(.btn), .linkish { color: var(--read); text-decoration: underline; text-underline-offset: 2px; }
+.steps a.btn:not(.primary), .steps label.btn:not(.primary) { color: var(--ink); }
+.steps .btn { text-decoration: none; }
 .imp-urlrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.linkish { color: var(--focus); text-decoration: underline; cursor: pointer; }
+.linkish { cursor: pointer; }
 .imp .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .imp details p { margin: 6px 0 0; font-size: 14px; }
 .imp summary { cursor: pointer; font-weight: 600; font-size: 14px; }
@@ -270,7 +273,7 @@ tr:last-child td { border-bottom: 0; }
     <ol class="steps" id="steps-gr" hidden>
       <li><b>Open your Goodreads export page.</b> Sign in if it asks.
         <a class="btn small" href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Open Goodreads export ↗</a>
-        <span class="tip">On iPhone, if the Goodreads app opens instead, go back and long-press the button, then choose Open in Safari. A computer works too.</span></li>
+        <span class="step-note">On iPhone, if the Goodreads app opens instead, go back and long-press the button, then choose Open in Safari. A computer works too.</span></li>
       <li><b>Tap Export Library</b> at the top of that page. It can take a minute; a link saying <i>Your export from…</i> appears under the button when it's ready.</li>
       <li><b>Tap that link to download the file.</b> On iPhone it goes to Files → Downloads.</li>
       <li><b>Come back here and choose the file.</b>
@@ -285,9 +288,9 @@ tr:last-child td { border-bottom: 0; }
       <li><b>Copy that page's link</b> (Share → Copy), paste it here, and tap Fetch.
         <span class="imp-urlrow"><input class="imp-url" id="imp-lb-url" type="url" placeholder="Paste your Libby export link" aria-label="Libby export link">
         <button class="btn small primary" type="button" id="imp-lb-go">Fetch</button></span>
-        <span class="tip">If Fetch doesn't work, save that page as a file instead and <label class="linkish" for="imp-lb">choose the file</label>.</span>
+        <span class="step-note">If Fetch doesn't work, save that page as a file instead and <label class="linkish" for="imp-lb">choose the file</label>.</span>
         <input id="imp-lb" type="file" accept=".json,.csv,application/json,text/csv" hidden>
-        <span class="tip">Stuck? <a href="https://help.libbyapp.com/en-us/6207.htm" target="_blank" rel="noopener">Libby's help page on exporting</a>.</span></li>
+        <span class="step-note">Stuck? <a href="https://help.libbyapp.com/en-us/6207.htm" target="_blank" rel="noopener">Libby's help page on exporting</a>.</span></li>
     </ol>
     <div id="imp-preview"></div>
   </div>
