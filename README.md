@@ -3,12 +3,15 @@
 A personal reading tracker: daily page logs for print books, Kindle and audiobook %,
 pages and books for any time frame, and the Hundred Shelf (100 classics to read or listen to).
 
-## Status
-- `icons/` — app icon (open book), all web sizes plus the 1024 px master.
-- `manifest.webmanifest` — lets the site install to the iPhone home screen.
-- `reference/claude-artifact.html` — the current working version, which runs as a Claude artifact.
-  Its storage uses Claude's artifact database (`window.claude.use`), so it doesn't run on its own yet.
+## What's here
+- `index.html` — the app. Storage and sign-in use Supabase.
+- `supabase/schema.sql` — run once in Supabase's SQL Editor to create the table.
+- `icons/`, `manifest.webmanifest` — app icon and home-screen install settings.
+- `reference/claude-artifact.html` — the earlier version that ran as a Claude artifact.
 
-## Next steps
-1. Swap the storage layer to Supabase (free tier) and move the existing reading data over.
-2. Publish with GitHub Pages or Vercel, then on iPhone: Safari → Share → Add to Home Screen.
+## Install on iPhone
+Open the site in Safari → Share → Add to Home Screen.
+
+## Moving data
+In the old version, use Backup → Download backup (or Copy backup).
+In Pagewell, sign in, then use Restore at the bottom of the page.
