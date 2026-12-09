@@ -198,6 +198,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 <style>
 .ranges { display: flex; flex-wrap: wrap; gap: 6px; }
+.bfilters { display: grid; gap: 10px; margin: 8px 0 12px; }
+.bf-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 10px; }
+@media (max-width: 700px) { .bf-row { grid-template-columns: 1fr 1fr; } .bf-search { grid-column: 1 / -1; } }
 .rng { border: 1px solid var(--rule); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13px; cursor: pointer; min-height: 36px; }
 .rng[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .custom { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -339,6 +342,28 @@ tr:last-child td { border-bottom: 0; }
   </div>
   <div class="sec-head"><h2>Every book you've logged</h2><span class="status" id="bookCount"></span></div>
   <div id="editor"></div>
+  <div class="bfilters" id="bfilters">
+    <div class="ranges" role="group" aria-label="Time frame" id="bRanges">
+      <button class="rng" data-r="week">This week</button>
+      <button class="rng" data-r="month">This month</button>
+      <button class="rng" data-r="30">Last 30 days</button>
+      <button class="rng" data-r="year">This year</button>
+      <button class="rng" data-r="lastyear">Last year</button>
+      <button class="rng" data-r="all" aria-pressed="true">All time</button>
+      <button class="rng" data-r="custom">Custom</button>
+    </div>
+    <div class="custom" id="bCustomRow" hidden>
+      <label class="field">From<input type="date" id="bFrom"></label>
+      <label class="field">To<input type="date" id="bTo"></label>
+    </div>
+    <div class="bf-row">
+      <label class="field">Status<select id="bStatus"><option value="">All</option><option value="reading">Reading</option><option value="finished">Finished</option><option value="paused">Set aside</option></select></label>
+      <label class="field">Format<select id="bFormat"><option value="">All</option><option value="print">Paperback / hardcover</option><option value="kindle">Kindle</option><option value="audio">Audiobook</option></select></label>
+      <label class="field">Sort by<select id="bSort"><option value="recent">Most recent</option><option value="title">Title</option><option value="author">Author</option><option value="rating">Rating</option><option value="pages">Pages</option><option value="pace">Pages/day</option></select></label>
+      <label class="field bf-search">Search<input id="bSearch" type="search" placeholder="Title or author" autocomplete="off"></label>
+    </div>
+    <p class="status" id="bSummary"></p>
+  </div>
   <div class="tbl-wrap"><table>
     <thead><tr><th>Title</th><th>Format</th><th>Started</th><th>Finished</th><th class="r">Pages</th><th class="r">Rating</th><th class="r">Days</th><th class="r">Pages/day</th><th></th></tr></thead>
     <tbody id="bookRows"></tbody>
@@ -746,7 +771,8 @@ $("addForm").addEventListener("submit", e => {
 
 // ---------- Stats ----------
 let range = "month";
-function rangeDates() {
+function rangeDates() { return rangeFor(range, $("cFrom").value, $("cTo").value); }
+function rangeFor(range, cFrom, cTo) {
   const t = today(), d = new Date();
   if (range === "week") { const dow = (d.getDay() + 6) % 7; return [addDays(t, -dow), t]; }
   if (range === "month") return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), t];
@@ -754,7 +780,7 @@ function rangeDates() {
   if (range === "year") return [d.getFullYear() + "-01-01", t];
   if (range === "lastyear") return [(d.getFullYear() - 1) + "-01-01", (d.getFullYear() - 1) + "-12-31"];
   if (range === "all") { const m = dailyPages(); const ks = Object.keys(m).sort(); const ends = bookList().map(b => b.end).filter(Boolean).sort(); const first = [ks[0], ends[0]].filter(Boolean).sort()[0] || t; return [first, t]; }
-  const a = $("cFrom").value || addDays(t, -29), b = $("cTo").value || t; return a <= b ? [a, b] : [b, a];
+  const a = cFrom || addDays(t, -29), b = cTo || t; return a <= b ? [a, b] : [b, a];
 }
 const LABELS = { week: "This week", month: "This month", "30": "Last 30 days", year: "This year", lastyear: "Last year", all: "All time" };
 function renderStats() {
@@ -815,7 +841,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); }
 document.querySelector(".ranges").addEventListener("click", e => {
   const b = e.target.closest(".rng"); if (!b) return;
   range = b.dataset.r;
-  document.querySelectorAll(".rng").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll("#v-stats .rng").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   $("customRow").hidden = range !== "custom";
   if (range === "custom" && !$("cFrom").value) { $("cFrom").value = addDays(today(), -29); $("cTo").value = today(); }
   renderStats();
@@ -824,20 +850,51 @@ $("cFrom").addEventListener("change", renderStats); $("cTo").addEventListener("c
 
 // ---------- All books ----------
 let editing = null;
+let bRange = "all";
+function bookStats(b) {
+  const endD = b.status === "finished" ? b.end : (b.status === "reading" ? today() : null);
+  const days = b.start && endD ? Math.max(1, daysBetween(b.start, endD) + 1) : null;
+  const read = b.format === "audio" ? null : (b.status === "finished" ? (b.pages || 0) - (b.startPage || 0) : position(b) - (b.startPage || 0));
+  return { days, read, pace: days && read != null ? read / days : null };
+}
 function renderBooks() {
-  const all = bookList().sort((a, b) => (b.start || "") < (a.start || "") ? -1 : 1);
-  $("bookCount").textContent = all.length ? `${all.filter(b => b.status === "finished").length} finished · ${all.filter(b => b.status === "reading").length} in progress` : "";
+  const everything = bookList();
+  $("bookCount").textContent = everything.length ? `${everything.filter(b => b.status === "finished").length} finished · ${everything.filter(b => b.status === "reading").length} in progress` : "";
+  const [from, to] = rangeFor(bRange, $("bFrom").value, $("bTo").value);
+  const st = $("bStatus").value, fm = $("bFormat").value, q = normT($("bSearch").value), sort = $("bSort").value;
+  // a book counts for a time frame if any of its reading falls inside it
+  const all = everything.filter(b => {
+    if (st && b.status !== st) return false;
+    if (fm && b.format !== fm) return false;
+    if (q && !normT(b.title + " " + (b.author || "")).includes(q)) return false;
+    if (bRange !== "all") {
+      const s0 = b.start || b.end, e0 = b.status === "finished" ? (b.end || b.start) : b.status === "reading" ? today() : (entriesFor(b.id).slice(-1)[0]?.date || b.start);
+      if (!s0 || s0 > to || (e0 || s0) < from) return false;
+    }
+    return true;
+  });
+  const S = new Map(all.map(b => [b.id, bookStats(b)]));
+  const cmp = {
+    recent: (a, b) => ((b.end || b.start || "") > (a.end || a.start || "") ? 1 : -1),
+    title: (a, b) => a.title.localeCompare(b.title),
+    author: (a, b) => lastName(a.author).localeCompare(lastName(b.author)) || a.title.localeCompare(b.title),
+    rating: (a, b) => (b.rating || 0) - (a.rating || 0),
+    pages: (a, b) => (b.pages || 0) - (a.pages || 0),
+    pace: (a, b) => (S.get(b.id).pace ?? -1) - (S.get(a.id).pace ?? -1)
+  }[sort];
+  all.sort(cmp);
+  const filtered = bRange !== "all" || st || fm || q;
+  const finN = all.filter(b => b.status === "finished").length, pg = all.reduce((a, b) => a + (b.format === "audio" ? 0 : (S.get(b.id).read || 0)), 0);
+  $("bSummary").textContent = filtered ? `Showing ${all.length} of ${everything.length} books${bRange !== "all" ? " read " + (bRange === "custom" ? "from " + nice(from) + " to " + nice(to) : LABELS[bRange].toLowerCase()) : ""} · ${finN} finished · ${fmtN(pg)} pages` : "";
   $("bookRows").innerHTML = all.length ? all.map(b => {
-    const endD = b.status === "finished" ? b.end : (b.status === "reading" ? today() : null);
-    const days = b.start && endD ? Math.max(1, daysBetween(b.start, endD) + 1) : null;
-    const read = b.format === "audio" ? null : (b.status === "finished" ? (b.pages || 0) - (b.startPage || 0) : position(b) - (b.startPage || 0));
+    const { days, read } = S.get(b.id);
     const ppd = days && read != null ? (read / days).toFixed(1) : "—";
     const fin = b.status === "finished" ? nice(b.end) : b.status === "paused" ? "Set aside" : "Reading";
     return `<tr><td class="t"><b>${esc(b.title)}</b><br><span class="muted" style="font-size:13px">${esc(b.author || "")}${b.estimated ? " · imported" : ""}</span></td>
       <td><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></td><td>${esc(nice(b.start))}</td><td>${esc(fin)}</td>
       <td class="r">${b.pages ? fmtN(b.pages) : "—"}</td><td class="r">${b.rating ? esc(b.rating) : "—"}</td><td class="r">${days ?? "—"}</td><td class="r">${ppd}</td>
       <td><button class="btn small" data-edit="${esc(b.id)}">Edit</button></td></tr>`;
-  }).join("") : `<tr><td colspan="9" class="muted">No books yet. Start one on the Today tab.</td></tr>`;
+  }).join("") : `<tr><td colspan="9" class="muted">${everything.length ? "No books match these filters." : "No books yet. Start one on the Today tab."}</td></tr>`;
   renderEditor();
 }
 function renderEditor() {
@@ -862,6 +919,16 @@ function renderEditor() {
       <ul class="entries">${es.length ? es.map(e => `<li><span class="num">${esc(nice(e.date))}</span><span class="num">${b.format === "audio" ? esc(e.pct ?? e.page) + "%" : [e.readPage != null ? "p. " + esc(e.readPage) : e.pct != null ? "Kindle " + esc(e.pct) + "%" : (e.audioPct == null ? "p. " + esc(e.page) : ""), e.audioPct != null ? "audio " + esc(e.audioPct) + "%" : ""].filter(Boolean).join(" · ")}</span><button class="btn small danger" type="button" data-delog="${esc("log_" + b.id + "_" + e.date)}">Remove</button></li>`).join("") : `<li class="muted">${b.estimated ? "Imported from your 2025 sheet without daily entries; stats spread its pages evenly from start to finish." : "No entries yet."}</li>`}</ul>
     </div></form>`;
 }
+$("bRanges").addEventListener("click", e => {
+  const r = e.target.closest(".rng"); if (!r) return;
+  bRange = r.dataset.r;
+  $("bRanges").querySelectorAll(".rng").forEach(x => x.setAttribute("aria-pressed", String(x === r)));
+  $("bCustomRow").hidden = bRange !== "custom";
+  if (bRange === "custom" && !$("bFrom").value) { const [a, b] = rangeFor("30"); $("bFrom").value = a; $("bTo").value = b; }
+  renderBooks();
+});
+["bFrom", "bTo", "bStatus", "bFormat", "bSort"].forEach(id => $(id).addEventListener("change", renderBooks));
+$("bSearch").addEventListener("input", renderBooks);
 $("bookRows").addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if (b) { editing = b.dataset.edit; $("editor").innerHTML = ""; renderEditor(); $("editor").scrollIntoView({ block: "nearest" }); } });
 $("editor").addEventListener("click", e => {
   if (e.target.id === "edClose") { editing = null; renderEditor(); }
