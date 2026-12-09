@@ -171,6 +171,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .cards { display: grid; gap: 12px; }
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
 .card-top { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+.cv { position: relative; flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--read) 14%, var(--surface)); color: var(--read); font-family: var(--f-display, Georgia, serif); box-shadow: 0 1px 3px rgba(0,0,0,.18); vertical-align: middle; }
+.cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: var(--surface); }
+.cv i { font-style: normal; }
+.cv-s { width: 28px; height: 42px; font-size: 14px; }
+.cv-m { width: 44px; height: 66px; font-size: 20px; }
+.cv-l { width: 72px; height: 108px; font-size: 30px; border-radius: 6px; }
+.withcv { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.withcv > span:last-child { min-width: 0; }
+td .withcv { align-items: center; gap: 10px; }
 .card-top b { font-size: 17px; }
 .chip { font: 600 11px var(--f-body); letter-spacing: .03em; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 .chip.print { background: var(--read-soft); color: var(--read); }
@@ -631,6 +640,48 @@ $("logDate").value = today();
 $("aStart").value = today();
 
 let settings = {};
+// ---------- book covers (Open Library) ----------
+const COVER_KEY = "pagewell-covers-v1";
+let coverCache = (() => { try { return JSON.parse(localStorage.getItem(COVER_KEY) || "{}"); } catch { return {}; } })();
+const ckey = (t, a) => normT(t) + "|" + lastName(a);
+const coverSrc = (id, size) => "https://covers.openlibrary.org/b/id/" + id + "-" + (size || "M") + ".jpg";
+const coverQ = [], coverBusy = new Set(); let coverRunning = 0;
+function coverHTML(title, author, size, bookId) {
+  const b = bookId && books[bookId];
+  const k = ckey(title, author);
+  const id = (b && b.coverId) || coverCache[k];
+  const letter = esc((String(title || "?").replace(/^(the|a|an)\s+/i, "").trim()[0] || "?").toUpperCase());
+  if (id === undefined && !(b && b.coverChecked)) queueCover(title, author, bookId);
+  return `<span class="cv cv-${size}" data-ck="${esc(k)}" aria-hidden="true">${id ? `<img src="${coverSrc(id, size === "l" ? "L" : "M")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<i>${letter}</i></span>`;
+}
+function queueCover(title, author, bookId) {
+  const k = ckey(title, author);
+  if (coverBusy.has(k)) return;
+  coverBusy.add(k); coverQ.push({ title, author, bookId, k }); pumpCovers();
+}
+function pumpCovers() {
+  while (coverRunning < 3 && coverQ.length) {
+    const job = coverQ.shift(); coverRunning++;
+    findCover(job.title, job.author).then(id => {
+      coverCache[job.k] = id || 0;
+      try { localStorage.setItem(COVER_KEY, JSON.stringify(coverCache)); } catch {}
+      if (job.bookId && books[job.bookId] && col) { const b = books[job.bookId]; if (id && b.coverId !== id) write(job.bookId, { ...b, coverId: id }); else if (!id && !b.coverChecked) write(job.bookId, { ...b, coverChecked: true }); }
+      if (id) document.querySelectorAll(`[data-ck="${CSS.escape(job.k)}"]`).forEach(el => { if (!el.querySelector("img")) el.insertAdjacentHTML("afterbegin", `<img src="${coverSrc(id, el.classList.contains("cv-l") ? "L" : "M")}" alt="" loading="lazy" onerror="this.remove()">`); });
+    }).finally(() => { coverRunning--; pumpCovers(); });
+  }
+}
+async function findCover(title, author) {
+  const short = String(title).split(/:\s| \(/)[0];
+  const tries = ["title=" + encodeURIComponent(short) + (author ? "&author=" + encodeURIComponent(String(author).split(/,|&| and /)[0]) : ""), "q=" + encodeURIComponent(short + " " + lastName(author))];
+  for (const q of tries) {
+    try {
+      const r = await fetch("https://openlibrary.org/search.json?" + q + "&fields=cover_i&limit=5");
+      const j = await r.json(); const id = (j.docs || []).map(d => d.cover_i).find(Boolean);
+      if (id) return id;
+    } catch { return undefined; }
+  }
+  return 0;
+}
 // ---------- iPhone app bridge (only active inside the Pagewell app) ----------
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
 const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
@@ -693,7 +744,7 @@ function renderLog() {
     const progTxt = b.format === "audio" ? `${Math.round(pct)}% listened` : `Page ${fmtN(pos)} of ${fmtN(tot)} · ${Math.round(pct)}%`;
     const loggedTxt = today_e ? (b.format === "audio" ? `Logged ${today_e.pct}% for ${short(date)}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, today_e.page - prevPos))} pages${today_e.audioPct != null ? " (incl. audio)" : ""}`) : "";
     return `<article class="card" data-id="${esc(b.id)}">
-      <div class="card-top"><div><b${openAttr(b.id)}>${esc(b.title)}</b><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.start ? " · since " + esc(short(b.start)) : ""}</div></div><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></div>
+      <div class="card-top"><div class="withcv">${coverHTML(b.title, b.author, "m", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.start ? " · since " + esc(short(b.start)) : ""}</div></span></div><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></div>
       <div class="prog"><div class="prog-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="prog-line"><span class="num">${esc(progTxt)}</span><span class="logged">${esc(loggedTxt)}</span></div></div>
       ${(() => { const g = gapInfo(b.id, date); if (!g) return ""; const amt = b.format === "audio" ? "+" + fmtN(g.cur.page - g.prev.page) + "%" : "+" + fmtN(g.cur.page - g.prev.page) + " pages";
         return `<div class="spread-row"><span>No entries for the ${g.n - 1 === 1 ? "day" : g.n - 1 + " days"} before ${esc(short(date))}, so all ${amt} count on ${esc(short(date))}.</span><button class="btn small" type="button" data-spread="${esc(b.id)}">Spread over ${esc(short(addDays(g.prev.date, 1)))}–${esc(short(date))}</button></div>`; })()}
@@ -774,7 +825,8 @@ function showSug(list, note) {
   sugItems = list; sugIdx = -1;
   const ul = $("aSuggest");
   if (!list.length && !note) { ul.hidden = true; $("aTitle").setAttribute("aria-expanded", "false"); return; }
-  ul.innerHTML = list.map((b, i) => `<li role="option" id="sug-${i}" data-i="${i}" aria-selected="false"><b>${esc(b.t)}</b><span>${esc([b.a, b.y, b.pages ? b.pages + " pages" : ""].filter(Boolean).join(" · "))}</span></li>`).join("")
+  list.forEach(b => { if (b.cover) { coverCache[ckey(b.t, b.a)] = b.cover; } });
+  ul.innerHTML = list.map((b, i) => `<li role="option" id="sug-${i}" data-i="${i}" aria-selected="false"><span class="withcv" style="align-items:center">${coverHTML(b.t, b.a, "s")}<span style="display:grid;gap:2px"><b>${esc(b.t)}</b><span>${esc([b.a, b.y, b.pages ? b.pages + " pages" : ""].filter(Boolean).join(" · "))}</span></span></span></li>`).join("")
     + (note ? `<li class="s-note" aria-disabled="true">${esc(note)}</li>` : "");
   ul.hidden = false; $("aTitle").setAttribute("aria-expanded", "true");
 }
@@ -784,10 +836,10 @@ function localMatches(q) {
   return CATALOG.filter(b => normT(b.t).includes(n) || normT(b.a).includes(n)).slice(0, 4).map(b => ({ t: b.t, a: b.a, y: b.y, pages: b.pages, hid: b.id }));
 }
 async function remoteMatches(q) {
-  const r = await fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&fields=title,author_name,first_publish_year,number_of_pages_median,edition_count&limit=12");
+  const r = await fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&fields=title,author_name,first_publish_year,number_of_pages_median,edition_count,cover_i&limit=12");
   const j = await r.json();
   return (j.docs || []).filter(d => d.title).sort((a, b) => (b.edition_count || 0) - (a.edition_count || 0)).slice(0, 8)
-    .map(d => ({ t: d.title, a: (d.author_name || []).slice(0, 2).join(" & "), y: d.first_publish_year ? String(d.first_publish_year) : "", pages: d.number_of_pages_median || 0 }));
+    .map(d => ({ t: d.title, a: (d.author_name || []).slice(0, 2).join(" & "), y: d.first_publish_year ? String(d.first_publish_year) : "", pages: d.number_of_pages_median || 0, cover: d.cover_i || 0 }));
 }
 $("aTitle").addEventListener("input", () => {
   const q = $("aTitle").value.trim();
@@ -837,6 +889,7 @@ $("addForm").addEventListener("submit", e => {
   const startPage = fmt === "print" ? Math.round(sp) : fmt === "kindle" ? Math.round(sp / 100 * pages) : sp;
   const id = "book_" + slug(title).slice(0, 60) + "-" + Date.now().toString(36);
   const b = { title, author: $("aAuthor").value.trim(), format: fmt, status: "reading", start: $("aStart").value || today(), startPage, created: Date.now() };
+  const cid = coverCache[ckey(title, b.author)]; if (cid) b.coverId = cid;
   if (fmt !== "audio") b.pages = pages;
   if (h) b.hundredId = h.id;
   write(id, b);
@@ -883,7 +936,7 @@ function renderStats() {
   hideTip();
   const every = Math.ceil(buckets.length / (window.innerWidth < 600 ? 5 : 9));
   $("xl").innerHTML = buckets.map((b, i) => `<span>${i % every === 0 ? esc(b.lab) : ""}</span>`).join("");
-  $("finList").innerHTML = fin.length ? fin.map(b => `<li><span><b${openAttr(b.id)}>${esc(b.title)}</b> <span class="muted">${esc(b.author || "")}</span></span><span class="num muted">${esc(short(b.end))}${b.rating ? " · " + esc(b.rating) + "/10" : ""}</span></li>`).join("") : `<li class="muted">No books finished in this time frame.</li>`;
+  $("finList").innerHTML = fin.length ? fin.map(b => `<li><span class="withcv" style="align-items:center">${coverHTML(b.title, b.author, "s", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b> <span class="muted">${esc(b.author || "")}</span></span></span><span class="num muted">${esc(short(b.end))}${b.rating ? " · " + esc(b.rating) + "/10" : ""}</span></li>`).join("") : `<li class="muted">No books finished in this time frame.</li>`;
   // streak
   let s = 0, k = today(); if (!(m[k] && m[k].active)) k = addDays(k, -1);
   while (m[k] && m[k].active) { s++; k = addDays(k, -1); }
@@ -924,7 +977,7 @@ function openBook(id) {
   const status = b.status === "finished" ? "Finished " + nice(b.end) : b.status === "paused" ? "Set aside" : "Reading now";
   const fmtV = v => audio ? Math.round(v) + "%" : fmtN(Math.round(v)) + " pages";
   $("bookView").innerHTML = `
-    <div class="bv-head"><div><h2 id="bvTitle">${esc(b.title)}</h2><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.author ? " · " : ""}${esc(status)}</div></div>
+    <div class="bv-head"><div class="withcv">${coverHTML(b.title, b.author, "l", b.id)}<span><h2 id="bvTitle">${esc(b.title)}</h2><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.author ? " · " : ""}${esc(status)}</div></span></div>
       <div style="display:flex;gap:8px;align-items:center"><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span><button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div></div>
     <div class="figs">
       <div class="fig1"><span class="v">${audio ? Math.round(Math.min(100, total)) + "%" : fmtN(Math.round(total))}</span><span class="l">${audio ? "listened" : "pages read"}</span></div>
@@ -1039,7 +1092,7 @@ function renderBooks() {
     const { days, read } = S.get(b.id);
     const ppd = days && read != null ? (read / days).toFixed(1) : "—";
     const fin = b.status === "finished" ? nice(b.end) : b.status === "paused" ? "Set aside" : "Reading";
-    return `<tr><td class="t"><b${openAttr(b.id)}>${esc(b.title)}</b><br><span class="muted" style="font-size:13px">${esc(b.author || "")}${b.estimated ? " · imported" : ""}</span></td>
+    return `<tr><td class="t"><div class="withcv">${coverHTML(b.title, b.author, "s", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b><br><span class="muted" style="font-size:13px">${esc(b.author || "")}${b.estimated ? " · imported" : ""}</span></span></div></td>
       <td><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></td><td>${esc(nice(b.start))}</td><td>${esc(fin)}</td>
       <td class="r">${b.pages ? fmtN(b.pages) : "—"}</td><td class="r">${b.rating ? esc(b.rating) : "—"}</td><td class="r">${days ?? "—"}</td><td class="r">${ppd}</td>
       <td><button class="btn small" data-edit="${esc(b.id)}">Edit</button></td></tr>`;
@@ -1129,7 +1182,7 @@ function renderHundred() {
     const r = !!hstate.read[b.id], a = !!hstate.audio[b.id], on = reading.has(b.id);
     const why = custom && listDoc.reasons && listDoc.reasons[b.id];
     return `<li class="book${r || a ? " done" : ""}"><span class="n">${String(n).padStart(3, "0")}</span>
-        <span class="t2"><b${(() => { const lb = loggedFor(b); return lb ? openAttr(lb.id) : ""; })()}>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span>
+        <span class="t2 withcv">${coverHTML(b.t, b.a, "s")}<span><b${(() => { const lb = loggedFor(b); return lb ? openAttr(lb.id) : ""; })()}>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span></span>
         <span class="acts">
           <button class="tog read" data-k="read" data-id="${b.id}" aria-pressed="${r}" aria-label="Read: ${esc(b.t)}">${ICON.read}Read</button>
           <button class="tog audio" data-k="audio" data-id="${b.id}" aria-pressed="${a}" aria-label="Listened: ${esc(b.t)}">${ICON.audio}Listened</button>
