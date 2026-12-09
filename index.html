@@ -62,6 +62,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .auth { margin-top: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; max-width: 420px; }
 .auth p { margin: 0; font-size: 14px; }
 .restore { width: 100%; min-height: 90px; font: 13px/1.4 var(--f-mono); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--ink); }
+.imp details p { margin: 6px 0 0; font-size: 14px; }
+.imp summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.imp-url { flex: 1 1 220px; min-height: 40px; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); font-size: 16px; }
+.imp-list { display: grid; gap: 2px; max-height: 60vh; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; }
+.imp-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.imp-row.dupe { opacity: .6; }
+.imp-row input[type=checkbox] { width: 20px; height: 20px; }
+.imp-main { min-width: 0; }
+.imp-sub { display: block; color: var(--muted); font-size: 12.5px; }
+.imp-row select, .imp-pages { min-height: 34px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); padding: 4px 6px; font-size: 14px; }
+.imp-pages { width: 70px; }
+@media (max-width: 560px) { .imp-row { grid-template-columns: auto 1fr; } .imp-row select { grid-column: 2; justify-self: start; } .imp-pages { grid-column: 2; } }
 .backup-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -233,6 +245,26 @@ tr:last-child td { border-bottom: 0; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
 <section class="view" id="v-books" role="tabpanel" hidden>
+  <div class="card imp" id="imp">
+    <h2>Import your reading history</h2>
+    <p class="muted">Bring in books from Goodreads or Libby. You'll see everything before it's saved, and importing the same file twice won't double anything.</p>
+    <details>
+      <summary>How to get the files</summary>
+      <p><strong>Goodreads:</strong> on goodreads.com, go to My Books → Import and export (under Tools) → Export Library. When it's ready, download the .csv file.</p>
+      <p><strong>Libby:</strong> tap Shelf → Timeline → Actions → Export Timeline → Data. Save the file, or copy the link it opens and paste it below.</p>
+    </details>
+    <div class="backup-row">
+      <label class="btn" for="imp-gr">Goodreads file (.csv)</label>
+      <input id="imp-gr" type="file" accept=".csv,text/csv" hidden>
+      <label class="btn" for="imp-lb">Libby timeline file</label>
+      <input id="imp-lb" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+    </div>
+    <div class="backup-row">
+      <input class="imp-url" id="imp-lb-url" type="url" placeholder="…or paste your Libby export link" aria-label="Libby export link">
+      <button class="btn" type="button" id="imp-lb-go">Fetch</button>
+    </div>
+    <div id="imp-preview"></div>
+  </div>
   <div class="sec-head"><h2>Every book you've logged</h2><span class="status" id="bookCount"></span></div>
   <div id="editor"></div>
   <div class="tbl-wrap"><table>
@@ -759,6 +791,202 @@ function keep(box, fn) {
 }
 ["current", "editor"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; }));
 function renderAll() { keep($("current"), renderLog); renderStats(); keep($("editor"), renderBooks); renderHundred(); }
+
+// ---------- import: Goodreads / Libby ----------
+const normT = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/\(.*?\)/g, " ").split(/:\s/)[0].replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+const lastName = a => { const p = String(a || "").split(/[,&]| and /)[0].trim().split(/\s+/); return p[p.length - 1] ? p[p.length - 1].toLowerCase() : ""; };
+const H_BY_NORM = Object.fromEntries(HUNDRED.map(b => [normT(b.t), b]));
+
+function parseCSV(text) {
+  const rows = []; let row = [], f = "", q = false;
+  text = text.replace(/^﻿/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  return rows.filter(r => r.some(v => v.trim() !== "")).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
+}
+const gdDate = s => { const m = String(s || "").match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m ? m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]) : ""; };
+const cleanIsbn = s => String(s || "").replace(/[^0-9Xx]/g, "");
+function estStart(end, pages, fmt) {
+  const days = fmt === "audio" ? 14 : Math.max(1, Math.round((pages || 300) / 40));
+  return addDays(end, -(days - 1));
+}
+
+function fromGoodreads(text) {
+  const rows = parseCSV(text);
+  if (!rows.length || !("title" in rows[0]) || !("exclusive shelf" in rows[0])) throw new Error("That doesn't look like a Goodreads library export.");
+  const out = [];
+  for (const r of rows) {
+    const shelf = (r["exclusive shelf"] || "").toLowerCase();
+    if (shelf !== "read" && shelf !== "currently-reading") continue;
+    const bind = (r["binding"] || "").toLowerCase();
+    const format = /audio/.test(bind) ? "audio" : /kindle|ebook|nook|kobo/.test(bind) ? "kindle" : "print";
+    const pages = parseInt(r["number of pages"], 10) || 0;
+    const it = { src: "goodreads", key: "gr" + (r["book id"] || slug(r.title).slice(0, 20)), title: r.title.replace(/\s+/g, " "), author: r.author || "", format, pages,
+      isbn: cleanIsbn(r["isbn13"]) || cleanIsbn(r["isbn"]), rating: (parseInt(r["my rating"], 10) || 0) * 2, estimated: false };
+    if (shelf === "currently-reading") { it.status = "reading"; it.start = gdDate(r["date started"]) || gdDate(r["date added"]) || today(); }
+    else {
+      it.status = "finished";
+      it.end = gdDate(r["date read"]);
+      if (!it.end) { it.end = gdDate(r["date added"]) || today(); it.estimated = true; it.note = "no finish date; used date added"; }
+      it.start = gdDate(r["date started"]);
+      if (!it.start) { it.start = estStart(it.end, pages, format); it.estimated = true; }
+    }
+    out.push(it);
+  }
+  return out;
+}
+
+function fromLibby(text) {
+  let items = [];
+  const t = text.trim();
+  if (t.startsWith("{") || t.startsWith("[")) {
+    const j = JSON.parse(t); const arr = Array.isArray(j) ? j : (j.timeline || j.activities || []);
+    items = arr.map(x => ({
+      title: typeof x.title === "object" ? (x.title && x.title.text) : x.title,
+      author: x.author || (x.creator && x.creator.name) || "",
+      isbn: cleanIsbn(x.isbn), activity: String(x.activity || x.type || ""),
+      ts: typeof x.timestamp === "number" ? x.timestamp : Date.parse(x.timestamp || x.date || ""),
+      blob: JSON.stringify(x).toLowerCase()
+    }));
+  } else {
+    const rows = parseCSV(text);
+    if (!rows.length || !("title" in rows[0])) throw new Error("That doesn't look like a Libby timeline export.");
+    items = rows.map(r => ({ title: r.title, author: r.author || "", isbn: cleanIsbn(r.isbn), activity: r.activity || "",
+      ts: Number(r.timestamp) > 1e11 ? Number(r.timestamp) : Date.parse(r.timestamp || r.date || ""), blob: Object.values(r).join(" ").toLowerCase() }));
+  }
+  const groups = new Map();
+  for (const x of items) {
+    if (!x.title || !isFinite(x.ts)) continue;
+    const k = x.isbn || normT(x.title) + "|" + lastName(x.author);
+    if (!groups.has(k)) groups.set(k, { x, borrows: [], returns: [], audio: false });
+    const g = groups.get(k);
+    if (/borrow/i.test(x.activity)) g.borrows.push(x.ts);
+    else if (/return|expire/i.test(x.activity)) g.returns.push(x.ts);
+    if (/audiobook/.test(x.blob)) g.audio = true;
+  }
+  const out = [];
+  for (const [k, g] of groups) {
+    if (!g.borrows.length) continue;
+    const start = ymd(new Date(Math.min(...g.borrows)));
+    const it = { src: "libby", key: "lb" + slug(k).slice(0, 30), title: g.x.title, author: g.x.author, isbn: g.x.isbn, format: g.audio ? "audio" : "kindle", pages: 0, start, estimated: false, note: "borrowed from Libby" };
+    if (g.returns.length) { it.status = "finished"; it.end = ymd(new Date(Math.max(...g.returns))); }
+    else { const e = addDays(start, 20); if (e < today()) { it.status = "finished"; it.end = e; it.estimated = true; } else it.status = "reading"; }
+    if (it.end && it.end < it.start) it.end = it.start;
+    out.push(it);
+  }
+  return out;
+}
+
+async function lookupPages(it) {
+  try {
+    const q = it.isbn ? "isbn=" + encodeURIComponent(it.isbn) : "title=" + encodeURIComponent(it.title) + (it.author ? "&author=" + encodeURIComponent(it.author) : "");
+    const r = await fetch("https://openlibrary.org/search.json?" + q + "&fields=number_of_pages_median&limit=1");
+    const j = await r.json(); const n = j.docs && j.docs[0] && j.docs[0].number_of_pages_median;
+    if (n > 0) { it.pages = n; it.pagesSource = "openlibrary"; }
+  } catch {}
+}
+
+let impItems = [];
+function existingKeys() {
+  const s = new Set(); for (const b of bookList()) s.add(normT(b.title) + "|" + lastName(b.author)); return s;
+}
+async function startImport(kind, text) {
+  const box = $("imp-preview");
+  let items;
+  try { items = kind === "goodreads" ? fromGoodreads(text) : fromLibby(text); }
+  catch (e) { box.innerHTML = `<p class="status">${esc(e.message || "Couldn't read that file.")}</p>`; return; }
+  const have = existingKeys();
+  impItems = items.map(it => ({ ...it, dupe: have.has(normT(it.title) + "|" + lastName(it.author)) }));
+  impItems.forEach(it => { it.pick = !it.dupe; const h = H_BY_NORM[normT(it.title)]; if (h) it.hundredId = h.id; });
+  impItems.sort((a, b) => (b.end || b.start || "").localeCompare(a.end || a.start || ""));
+  renderImp();
+  const need = impItems.filter(it => !it.dupe && it.format !== "audio" && !(it.pages > 0));
+  if (need.length) {
+    $("imp-msg").textContent = "Looking up page counts for " + need.length + " books…";
+    for (let i = 0; i < need.length; i += 4) { await Promise.all(need.slice(i, i + 4).map(lookupPages)); renderImp(); }
+    const still = need.filter(it => !(it.pages > 0)).length;
+    $("imp-msg").textContent = still ? still + " books still need a page count. Fill them in, or switch them to Audio." : "Page counts filled in from Open Library.";
+  }
+}
+function renderImp() {
+  const box = $("imp-preview");
+  if (!impItems.length) { box.innerHTML = `<p class="status">No finished or current books found in that file.</p>`; return; }
+  const dupes = impItems.filter(i => i.dupe).length, src = impItems[0].src;
+  const msg = $("imp-msg") ? $("imp-msg").textContent : "";
+  box.innerHTML = `
+    <p class="status"><strong>${impItems.length}</strong> books found${dupes ? ` · ${dupes} already in Pagewell (left unticked)` : ""}.
+      ${src === "libby" ? "Libby only knows what you borrowed, so untick anything you didn't finish." : ""}
+      Dates marked ≈ are estimated.</p>
+    <div class="imp-actions backup-row">
+      <button class="btn primary" type="button" id="imp-go">Import ticked books</button>
+      <button class="btn" type="button" id="imp-all">Tick all</button>
+      <button class="btn" type="button" id="imp-none">Untick all</button>
+      <button class="btn" type="button" id="imp-cancel">Cancel</button>
+    </div>
+    <p class="status" id="imp-msg" role="status">${esc(msg)}</p>
+    <div class="imp-list">${impItems.map((it, i) => `
+      <label class="imp-row${it.dupe ? " dupe" : ""}">
+        <input type="checkbox" data-i="${i}" ${it.pick ? "checked" : ""}>
+        <span class="imp-main"><strong>${esc(it.title)}</strong> <span class="muted">${esc(it.author)}</span>
+          <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId ? " · Hundred Shelf" : ""}${it.dupe ? " · already in Pagewell" : ""}</span></span>
+        <select data-f="${i}" aria-label="Format">${["print", "kindle", "audio"].map(f => `<option value="${f}" ${it.format === f ? "selected" : ""}>${FMT[f]}</option>`).join("")}</select>
+        <input class="imp-pages num" data-p="${i}" inputmode="numeric" placeholder="pages" aria-label="Pages" value="${it.pages > 0 ? it.pages : ""}" ${it.format === "audio" ? "hidden" : ""}>
+      </label>`).join("")}</div>`;
+  box.querySelectorAll("[data-i]").forEach(el => el.addEventListener("change", () => { impItems[+el.dataset.i].pick = el.checked; }));
+  box.querySelectorAll("[data-f]").forEach(el => el.addEventListener("change", () => { impItems[+el.dataset.f].format = el.value; renderImp(); }));
+  box.querySelectorAll("[data-p]").forEach(el => el.addEventListener("input", () => { impItems[+el.dataset.p].pages = parseInt(el.value, 10) || 0; }));
+  $("imp-all").onclick = () => { impItems.forEach(i => i.pick = true); renderImp(); };
+  $("imp-none").onclick = () => { impItems.forEach(i => i.pick = false); renderImp(); };
+  $("imp-cancel").onclick = () => { impItems = []; box.innerHTML = ""; };
+  $("imp-go").onclick = doImport;
+}
+async function doImport() {
+  if (!col) { $("imp-msg").textContent = "Sign in first, then import."; return; }
+  const picked = impItems.filter(i => i.pick);
+  if (!picked.length) { $("imp-msg").textContent = "Tick at least one book."; return; }
+  const missing = picked.filter(i => i.format !== "audio" && !(i.pages > 0));
+  if (missing.length) { $("imp-msg").textContent = missing.length + " ticked books need a page count (or switch them to Audio). First: " + missing[0].title; return; }
+  const now = Date.now(), rows = [];
+  picked.forEach((it, n) => {
+    if (it.status === "finished" && it.end && it.start > it.end) it.start = it.end;
+    const b = { title: it.title, author: it.author, format: it.format, status: it.status, start: it.start, startPage: 0, created: now + n, importedFrom: it.src };
+    if (it.end && it.status === "finished") b.end = it.end;
+    if (it.format !== "audio") b.pages = it.pages;
+    if (it.rating) b.rating = it.rating;
+    if (it.estimated) b.estimated = true;
+    if (it.pagesSource) b.pagesSource = it.pagesSource;
+    if (it.hundredId) b.hundredId = it.hundredId;
+    rows.push({ id: "book_" + slug(it.title).slice(0, 50) + "-" + it.key, data: b });
+  });
+  $("imp-go").disabled = true; $("imp-msg").textContent = "Importing " + rows.length + " books…";
+  try {
+    await col.bulk(rows);
+    rows.forEach(r => { if (r.data.hundredId && r.data.status === "finished") markHundred(r.data.hundredId, r.data.format === "audio" ? "audio" : "read", true); });
+    impItems = []; $("imp-preview").innerHTML = `<p class="status">Imported ${rows.length} books. They're in the table below and in Stats.</p>`;
+  } catch (e) { $("imp-go").disabled = false; $("imp-msg").textContent = "Import stopped: " + ((e && e.message) || "unknown error") + ". You can run it again; nothing will be doubled."; }
+}
+async function readPicked(input, kind) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const text = await f.text(); input.value = ""; startImport(kind, text);
+}
+$("imp-gr").addEventListener("change", e => readPicked(e.target, "goodreads"));
+$("imp-lb").addEventListener("change", e => readPicked(e.target, "libby"));
+$("imp-lb-go").addEventListener("click", async () => {
+  const url = $("imp-lb-url").value.trim();
+  if (!/^https:\/\/[a-z0-9.-]*libbyapp\.com\//i.test(url)) { $("imp-preview").innerHTML = `<p class="status">Paste the link Libby gives you for Export Timeline → Data.</p>`; return; }
+  $("imp-preview").innerHTML = `<p class="status">Fetching your Libby timeline…</p>`;
+  try { const r = await fetch(url); if (!r.ok) throw 0; startImport("libby", await r.text()); }
+  catch { $("imp-preview").innerHTML = `<p class="status">Libby didn't let Pagewell fetch that link directly. Open the link, save the file, and choose it with the Libby button instead.</p>`; }
+});
 
 // ---------- backup ----------
 function backupDocs() {
