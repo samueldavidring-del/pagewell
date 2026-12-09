@@ -59,7 +59,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .status { font-size: 13px; color: var(--muted); }
 .backup { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .backup[open] { display: grid; gap: 10px; }
-.backup summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--muted); padding: 4px 0; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cog { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; color: var(--muted); }
+.cog:hover { background: var(--surface); color: var(--ink); }
+.cog:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.settings .backup { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
+.settings a, .auth a { color: var(--read); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; }
 .check input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
 .spread-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); margin-top: 8px; }
@@ -127,7 +132,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 </style>
 <div class="wrap">
   <header>
-    <h1>Pagewell</h1>
+    <div class="topbar"><h1>Pagewell</h1>
+      <button class="cog" type="button" id="openSettings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
     <p class="lede">Your reading log. Record where you are each day, see how many pages and books you got through in any stretch, and work your way down the hundred.</p>
   </header>
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -250,6 +257,41 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fin li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
 @media (max-width: 600px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars { height: 140px; } }
 </style>
+<div class="bv-back" id="setBack" hidden></div>
+<div class="bookview settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="bv-head"><h2 id="setTitle">Settings</h2><button class="btn small" type="button" id="setClose">Close</button></div>
+  <div class="backup" id="backup">
+    <p class="muted" id="acct" hidden></p>
+    <p class="muted"><a href="privacy.html">Privacy policy</a></p>
+    <h3>Skipped days</h3>
+    <label class="check"><input type="checkbox" id="set-spread"> When I log after skipping days, spread the pages evenly across those days</label>
+    <p class="muted">Off: pages count on the day you log them, so a big catch-up shows as one big day. You can still spread any single entry from its card on the Today tab.</p>
+    <h3>Back up your data</h3>
+    <p class="muted">Download everything (books, daily entries and Hundred Shelf checkmarks) as one file. Keep it somewhere safe, or load it back in below.</p>
+    <div class="backup-row">
+      <button class="btn" type="button" id="bk-dl">Download backup</button>
+      <button class="btn" type="button" id="bk-copy">Copy backup</button>
+    </div>
+    <h3>Restore from a backup</h3>
+    <p class="muted">Load a backup file, or paste a copied backup below. Books and entries with the same name are replaced; nothing else is deleted.</p>
+    <div class="backup-row">
+      <label class="btn" for="rs-file">Choose backup file</label>
+      <input id="rs-file" type="file" accept="application/json,.json" hidden>
+    </div>
+    <textarea class="restore" id="rs-text" placeholder="…or paste a backup here" aria-label="Paste a backup"></textarea>
+    <div class="backup-row">
+      <button class="btn primary" type="button" id="rs-go">Restore pasted backup</button>
+    </div>
+    <h3>Delete your account</h3>
+    <div class="danger-zone" id="delAcct" hidden>
+      <p class="muted">This permanently deletes your Pagewell account and everything in it: books, daily entries, lists and settings. It can't be undone. Download a backup above first if you might want your data later.</p>
+      <label class="field">Type DELETE to confirm<input id="del-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <div class="backup-row"><button class="btn danger" type="button" id="del-go" disabled>Delete my account</button></div>
+      <p class="status" id="del-msg" role="status"></p>
+    </div>
+    <p class="muted" id="delSignedOut">Sign in to delete your account.</p>
+  </div>
+</div>
 <div class="bv-back" id="bvBack" hidden></div>
 <div class="bookview" id="bookView" role="dialog" aria-modal="true" aria-labelledby="bvTitle" hidden></div>
 <section class="view" id="v-stats" role="tabpanel" hidden>
@@ -396,38 +438,6 @@ tr:last-child td { border-bottom: 0; }
     <thead><tr><th>Title</th><th>Format</th><th>Started</th><th>Finished</th><th class="r">Pages</th><th class="r">Rating</th><th class="r">Days</th><th class="r">Pages/day</th><th></th></tr></thead>
     <tbody id="bookRows"></tbody>
   </table></div>
-  <details class="backup" id="backup">
-    <summary>Account &amp; backup</summary>
-    <p class="muted" id="acct" hidden></p>
-    <p class="muted"><a href="privacy.html">Privacy policy</a></p>
-    <h3>Skipped days</h3>
-    <label class="check"><input type="checkbox" id="set-spread"> When I log after skipping days, spread the pages evenly across those days</label>
-    <p class="muted">Off: pages count on the day you log them, so a big catch-up shows as one big day. You can still spread any single entry from its card on the Today tab.</p>
-    <h3>Back up your data</h3>
-    <p class="muted">Download everything (books, daily entries and Hundred Shelf checkmarks) as one file. Keep it somewhere safe, or load it back in below.</p>
-    <div class="backup-row">
-      <button class="btn" type="button" id="bk-dl">Download backup</button>
-      <button class="btn" type="button" id="bk-copy">Copy backup</button>
-    </div>
-    <h3>Restore from a backup</h3>
-    <p class="muted">Load a backup file, or paste a copied backup below. Books and entries with the same name are replaced; nothing else is deleted.</p>
-    <div class="backup-row">
-      <label class="btn" for="rs-file">Choose backup file</label>
-      <input id="rs-file" type="file" accept="application/json,.json" hidden>
-    </div>
-    <textarea class="restore" id="rs-text" placeholder="…or paste a backup here" aria-label="Paste a backup"></textarea>
-    <div class="backup-row">
-      <button class="btn primary" type="button" id="rs-go">Restore pasted backup</button>
-    </div>
-    <h3>Delete your account</h3>
-    <div class="danger-zone" id="delAcct" hidden>
-      <p class="muted">This permanently deletes your Pagewell account and everything in it: books, daily entries, lists and settings. It can't be undone. Download a backup above first if you might want your data later.</p>
-      <label class="field">Type DELETE to confirm<input id="del-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <div class="backup-row"><button class="btn danger" type="button" id="del-go" disabled>Delete my account</button></div>
-      <p class="status" id="del-msg" role="status"></p>
-    </div>
-    <p class="muted" id="delSignedOut">Sign in to delete your account.</p>
-  </details>
 </section>
 
 <style>
@@ -906,6 +916,12 @@ function openBook(id) {
   $("bookView").hidden = false; $("bvBack").hidden = false; document.body.style.overflow = "hidden";
   $("bvClose").focus();
 }
+function openSettings() { $("settings").hidden = false; $("setBack").hidden = false; document.body.style.overflow = "hidden"; $("setClose").focus(); }
+function closeSettings() { $("settings").hidden = true; $("setBack").hidden = true; document.body.style.overflow = ""; $("openSettings").focus(); }
+$("openSettings").addEventListener("click", openSettings);
+$("setClose").addEventListener("click", closeSettings);
+$("setBack").addEventListener("click", closeSettings);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("settings").hidden) closeSettings(); });
 function closeBook() { $("bookView").hidden = true; $("bvBack").hidden = true; document.body.style.overflow = ""; if (bvReturn && bvReturn.focus) try { bvReturn.focus(); } catch {} }
 $("bvBack").addEventListener("click", closeBook);
 $("bookView").addEventListener("click", e => {
