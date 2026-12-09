@@ -68,6 +68,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .backup p { margin: 0; font-size: 14px; }
 .auth { margin-top: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; max-width: 420px; }
 .auth p { margin: 0; font-size: 14px; }
+.auth-links { color: var(--muted); }
+.linkbtn { all: unset; cursor: pointer; color: var(--read); text-decoration: underline; text-underline-offset: 2px; }
+.linkbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.danger-zone { border: 1px solid color-mix(in srgb, var(--danger, #b42318) 40%, var(--rule)); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
 .restore { width: 100%; min-height: 90px; font: 13px/1.4 var(--f-mono); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--ink); }
 .suggest-wrap { position: relative; display: grid; gap: 6px; }
 .suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 340px; overflow: auto; }
@@ -142,7 +146,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <button class="btn primary" type="submit" id="auth-go">Sign in</button>
       <button class="btn" type="button" id="auth-switch">Create an account instead</button>
     </div>
+    <p class="auth-links"><button class="linkbtn" type="button" id="auth-forgot">Forgot your password?</button> · <a href="privacy.html">Privacy policy</a></p>
     <p class="status" id="auth-msg" role="status"></p>
+  </form>
+  <form class="auth" id="reset" hidden>
+    <h2>Choose a new password</h2>
+    <p class="muted">You followed a password reset link. Pick a new password to finish signing in.</p>
+    <label class="field">New password<input id="reset-pass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="field">Type it again<input id="reset-pass2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <div class="backup-row"><button class="btn primary" type="submit" id="reset-go">Save new password</button></div>
+    <p class="status" id="reset-msg" role="status"></p>
   </form>
 
 <style>
@@ -386,6 +399,7 @@ tr:last-child td { border-bottom: 0; }
   <details class="backup" id="backup">
     <summary>Account &amp; backup</summary>
     <p class="muted" id="acct" hidden></p>
+    <p class="muted"><a href="privacy.html">Privacy policy</a></p>
     <h3>Skipped days</h3>
     <label class="check"><input type="checkbox" id="set-spread"> When I log after skipping days, spread the pages evenly across those days</label>
     <p class="muted">Off: pages count on the day you log them, so a big catch-up shows as one big day. You can still spread any single entry from its card on the Today tab.</p>
@@ -405,6 +419,14 @@ tr:last-child td { border-bottom: 0; }
     <div class="backup-row">
       <button class="btn primary" type="button" id="rs-go">Restore pasted backup</button>
     </div>
+    <h3>Delete your account</h3>
+    <div class="danger-zone" id="delAcct" hidden>
+      <p class="muted">This permanently deletes your Pagewell account and everything in it: books, daily entries, lists and settings. It can't be undone. Download a backup above first if you might want your data later.</p>
+      <label class="field">Type DELETE to confirm<input id="del-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <div class="backup-row"><button class="btn danger" type="button" id="del-go" disabled>Delete my account</button></div>
+      <p class="status" id="del-msg" role="status"></p>
+    </div>
+    <p class="muted" id="delSignedOut">Sign in to delete your account.</p>
   </details>
 </section>
 
@@ -2185,10 +2207,48 @@ $("auth").addEventListener("submit", async e => {
   } finally { $("auth-go").disabled = false; }
 });
 
+$("auth-forgot").addEventListener("click", async () => {
+  const email = $("auth-email").value.trim();
+  if (!email) { $("auth-msg").textContent = "Type your email above first, then tap Forgot your password."; $("auth-email").focus(); return; }
+  $("auth-msg").textContent = "Sending a reset link…";
+  try {
+    const { error } = await SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if (error) throw error;
+    $("auth-msg").textContent = "If there's an account for " + email + ", a reset link is on its way. Open it on this device.";
+  } catch (err) { $("auth-msg").textContent = (err && err.message) || "Couldn't send the reset link. Try again."; }
+});
+let recovering = false;
+$("reset").addEventListener("submit", async e => {
+  e.preventDefault();
+  const a = $("reset-pass").value, b = $("reset-pass2").value;
+  if (a !== b) { $("reset-msg").textContent = "Those don't match. Type the same password twice."; return; }
+  $("reset-go").disabled = true; $("reset-msg").textContent = "Saving…";
+  try {
+    const { error } = await SB.auth.updateUser({ password: a });
+    if (error) throw error;
+    recovering = false; $("reset").hidden = true; setStatus("New password saved. You're signed in.");
+    const { data } = await SB.auth.getSession(); onSession(data.session);
+  } catch (err) { $("reset-msg").textContent = (err && err.message) || "Couldn't save it. Try again."; }
+  finally { $("reset-go").disabled = false; }
+});
+$("del-confirm").addEventListener("input", e => { $("del-go").disabled = e.target.value.trim().toUpperCase() !== "DELETE"; });
+$("del-go").addEventListener("click", async () => {
+  if ($("del-confirm").value.trim().toUpperCase() !== "DELETE") return;
+  $("del-go").disabled = true; $("del-msg").textContent = "Deleting your account…";
+  try {
+    const { error } = await SB.rpc("delete_my_account");
+    if (error) throw error;
+    try { localStorage.clear(); } catch {}
+    await SB.auth.signOut();
+    document.body.innerHTML = '<main class="wrap" style="padding:48px 20px;max-width:560px;margin:auto;font-family:system-ui,sans-serif"><h1>Your account has been deleted</h1><p>Your Pagewell account and all of its reading data are gone. Thanks for reading with us.</p><p><a href="./">Back to Pagewell</a></p></main>';
+  } catch (err) { $("del-go").disabled = false; $("del-msg").textContent = "Couldn't delete your account: " + ((err && err.message) || "unknown error") + ". Nothing was deleted."; }
+});
 async function onSession(session) {
+  if (recovering) return;
   if (!session) {
-    col = null; uid = null; $("acct").hidden = true; showAuth(true); return;
+    col = null; uid = null; $("acct").hidden = true; $("delAcct").hidden = true; $("delSignedOut").hidden = false; showAuth(true); return;
   }
+  $("delAcct").hidden = false; $("delSignedOut").hidden = true;
   if (uid === session.user.id) return;
   uid = session.user.id; showAuth(false);
   $("acct").hidden = false;
@@ -2235,7 +2295,10 @@ $("rs-file").addEventListener("change", async e => {
 if (!SB) { setStatus("Couldn't load the sign-in service. Check your connection and reload."); }
 else {
   SB.auth.getSession().then(({ data }) => onSession(data.session));
-  SB.auth.onAuthStateChange((_ev, session) => { setTimeout(() => onSession(session), 0); });
+  SB.auth.onAuthStateChange((ev, session) => {
+    if (ev === "PASSWORD_RECOVERY") { recovering = true; $("auth").hidden = true; $("reset").hidden = false; setStatus("Choose a new password to finish."); setTimeout(() => $("reset-pass").focus(), 50); return; }
+    setTimeout(() => onSession(session), 0);
+  });
 }
 }
 </script>

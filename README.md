@@ -6,6 +6,8 @@ pages and books for any time frame, and the Hundred Shelf (100 classics to read 
 ## What's here
 - `index.html` — the app. Storage and sign-in use Supabase.
 - `supabase/schema.sql` — run once in Supabase's SQL Editor to create the table.
+- `supabase/delete_account.sql` — run once so people can delete their own account from the app.
+- `privacy.html` — the privacy policy (linked from sign-in and Account & backup).
 - `icons/`, `manifest.webmanifest` — app icon and home-screen install settings.
 - `reference/claude-artifact.html` — the earlier version that ran as a Claude artifact.
 
