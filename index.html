@@ -220,7 +220,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .bars .b { cursor: pointer; border-radius: 3px 3px 0 0; }
 .bars .b:hover i, .bars .b.on i { filter: brightness(1.25); outline: 2px solid var(--ink); outline-offset: 0; }
 .bars .b:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.tip { position: absolute; z-index: 3; width: min(300px, calc(100% - 16px)); background: var(--ink); color: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; }
+.tip { position: absolute; z-index: 3; width: min(300px, calc(100% - 16px)); background: var(--ink); color: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.tip .tt-book { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, var(--bg) 45%, transparent); }
+.tip .tt-book:hover, .tip .tt-book:focus-visible { text-decoration-color: currentColor; }
+.tip .tt-hint { display: block; margin-top: 6px; opacity: .65; font-size: 11.5px; }
 .tip b { display: block; font-size: 13px; }
 .tip .tt-total { opacity: .75; font-size: 12px; }
 .tip ul { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid color-mix(in srgb, var(--bg) 25%, transparent); display: grid; gap: 3px; }
@@ -234,6 +237,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fin li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
 @media (max-width: 600px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars { height: 140px; } }
 </style>
+<div class="bv-back" id="bvBack" hidden></div>
+<div class="bookview" id="bookView" role="dialog" aria-modal="true" aria-labelledby="bvTitle" hidden></div>
 <section class="view" id="v-stats" role="tabpanel" hidden>
   <div class="sec-head"><h2 id="statTitle">This month</h2></div>
   <div class="ranges" role="group" aria-label="Time frame">
@@ -270,6 +275,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 </section>
 
 <style>
+.bv-back { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; }
+.bookview { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; background: var(--bg); border-radius: 16px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.3); display: grid; gap: 14px; }
+.bookview .bv-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.bookview h2 { margin: 0; font-size: 1.3rem; }
+.bookview .bars { height: 160px; }
+.bv-note { font-size: 13px; color: var(--muted); min-height: 1.3em; }
+.bv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) { .bookview { top: auto; bottom: 0; transform: translateX(-50%); border-radius: 16px 16px 0 0; max-height: 88dvh; width: 100vw; } }
+[data-open] { cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
+[data-open]:hover, [data-open]:focus-visible { text-decoration-color: currentColor; }
 .tbl-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
@@ -543,21 +558,21 @@ function total(b) { return b.format === "audio" ? 100 : (b.pages || 0); }
 function dailyPages() {
   const m = {};
   const slot = d => (m[d] || (m[d] = { pages: 0, est: 0, active: false, books: {} }));
-  const add = (d, p, est, title) => { const x = slot(d); x.pages += p; if (est) x.est += p; x.active = true; const k = x.books[title] || (x.books[title] = { pages: 0, est: false, audio: false }); k.pages += p; if (est) k.est = true; };
+  const add = (d, p, est, title, id) => { const x = slot(d); x.pages += p; if (est) x.est += p; x.active = true; const k = x.books[title] || (x.books[title] = { pages: 0, est: false, audio: false, id }); k.pages += p; if (est) k.est = true; };
   for (const b of bookList()) {
     const es = entriesFor(b.id);
     if (es.length) {
       let prev = b.startPage || 0;
       for (const e of es) {
-        if (b.format === "audio") { const x = slot(e.date); x.active = true; const k = x.books[b.title] || (x.books[b.title] = { pages: 0, est: false, audio: false }); k.audio = true; continue; }
+        if (b.format === "audio") { const x = slot(e.date); x.active = true; const k = x.books[b.title] || (x.books[b.title] = { pages: 0, est: false, audio: false, id: b.id }); k.audio = true; continue; }
         const d = Math.max(0, e.page - prev); prev = Math.max(prev, e.page);
-        add(e.date, d, false, b.title);
+        add(e.date, d, false, b.title, b.id);
         if (e.audioPct != null) slot(e.date).books[b.title].audio = true;
       }
     } else if (b.status === "finished" && b.start && b.end && b.pages && b.format !== "audio") {
       const n = Math.max(1, daysBetween(b.start, b.end) + 1);
       const per = (b.pages - (b.startPage || 0)) / n;
-      for (let i = 0; i < n; i++) add(addDays(b.start, i), per, true, b.title);
+      for (let i = 0; i < n; i++) add(addDays(b.start, i), per, true, b.title, b.id);
     }
   }
   return m;
@@ -620,7 +635,7 @@ function renderLog() {
     const progTxt = b.format === "audio" ? `${Math.round(pct)}% listened` : `Page ${fmtN(pos)} of ${fmtN(tot)} · ${Math.round(pct)}%`;
     const loggedTxt = today_e ? (b.format === "audio" ? `Logged ${today_e.pct}% for ${short(date)}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, today_e.page - prevPos))} pages${today_e.audioPct != null ? " (incl. audio)" : ""}`) : "";
     return `<article class="card" data-id="${esc(b.id)}">
-      <div class="card-top"><div><b>${esc(b.title)}</b><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.start ? " · since " + esc(short(b.start)) : ""}</div></div><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></div>
+      <div class="card-top"><div><b${openAttr(b.id)}>${esc(b.title)}</b><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.start ? " · since " + esc(short(b.start)) : ""}</div></div><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></div>
       <div class="prog"><div class="prog-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="prog-line"><span class="num">${esc(progTxt)}</span><span class="logged">${esc(loggedTxt)}</span></div></div>
       ${(() => { const g = gapInfo(b.id, date); if (!g) return ""; const amt = b.format === "audio" ? "+" + fmtN(g.cur.page - g.prev.page) + "%" : "+" + fmtN(g.cur.page - g.prev.page) + " pages";
         return `<div class="spread-row"><span>No entries for the ${g.n - 1 === 1 ? "day" : g.n - 1 + " days"} before ${esc(short(date))}, so all ${amt} count on ${esc(short(date))}.</span><button class="btn small" type="button" data-spread="${esc(b.id)}">Spread over ${esc(short(addDays(g.prev.date, 1)))}–${esc(short(date))}</button></div>`; })()}
@@ -801,7 +816,7 @@ function renderStats() {
   if (unit === "day") for (let i = 0; i < n; i++) { const k = addDays(from, i); buckets.push({ lab: short(k), tip: nice(k), keys: [k] }); }
   else if (unit === "week") { for (let i = 0; i < n; i += 7) { const ks = []; for (let j = i; j < Math.min(n, i + 7); j++) ks.push(addDays(from, j)); buckets.push({ lab: short(ks[0]), tip: "Week of " + nice(ks[0]), keys: ks }); } }
   else { let cur = parse(from); cur = new Date(cur.getFullYear(), cur.getMonth(), 1); const end = parse(to); while (cur <= end) { const y = cur.getFullYear(), mo = cur.getMonth(); const ks = []; const last = new Date(y, mo + 1, 0).getDate(); for (let dd = 1; dd <= last; dd++) { const k = y + "-" + pad(mo + 1) + "-" + pad(dd); if (k >= from && k <= to) ks.push(k); } buckets.push({ lab: MON[mo] + (n > 400 ? " " + String(y).slice(2) : ""), tip: MON[mo] + " " + y, keys: ks }); cur = new Date(y, mo + 1, 1); } }
-  buckets.forEach(b => { b.v = 0; b.e = 0; b.books = {}; b.keys.forEach(k => { if (!m[k]) return; b.v += m[k].pages; b.e += m[k].est; for (const [t, x] of Object.entries(m[k].books)) { const y = b.books[t] || (b.books[t] = { pages: 0, est: false, audio: false }); y.pages += x.pages; y.est = y.est || x.est; y.audio = y.audio || x.audio; } }); });
+  buckets.forEach(b => { b.v = 0; b.e = 0; b.books = {}; b.keys.forEach(k => { if (!m[k]) return; b.v += m[k].pages; b.e += m[k].est; for (const [t, x] of Object.entries(m[k].books)) { const y = b.books[t] || (b.books[t] = { pages: 0, est: false, audio: false, id: x.id }); y.pages += x.pages; y.est = y.est || x.est; y.audio = y.audio || x.audio; } }); });
   lastBuckets = buckets;
   const max = Math.max(1, ...buckets.map(b => b.v));
   $("chartTitle").textContent = "Pages per " + unit + " · peak " + fmtN(max === 1 && !buckets.some(b => b.v) ? 0 : max);
@@ -809,12 +824,77 @@ function renderStats() {
   hideTip();
   const every = Math.ceil(buckets.length / (window.innerWidth < 600 ? 5 : 9));
   $("xl").innerHTML = buckets.map((b, i) => `<span>${i % every === 0 ? esc(b.lab) : ""}</span>`).join("");
-  $("finList").innerHTML = fin.length ? fin.map(b => `<li><span><b>${esc(b.title)}</b> <span class="muted">${esc(b.author || "")}</span></span><span class="num muted">${esc(short(b.end))}${b.rating ? " · " + esc(b.rating) + "/10" : ""}</span></li>`).join("") : `<li class="muted">No books finished in this time frame.</li>`;
+  $("finList").innerHTML = fin.length ? fin.map(b => `<li><span><b${openAttr(b.id)}>${esc(b.title)}</b> <span class="muted">${esc(b.author || "")}</span></span><span class="num muted">${esc(short(b.end))}${b.rating ? " · " + esc(b.rating) + "/10" : ""}</span></li>`).join("") : `<li class="muted">No books finished in this time frame.</li>`;
   // streak
   let s = 0, k = today(); if (!(m[k] && m[k].active)) k = addDays(k, -1);
   while (m[k] && m[k].active) { s++; k = addDays(k, -1); }
   $("streak").textContent = s ? `Current streak: ${s} day${s > 1 ? "s" : ""}` : "";
 }
+// ---------- one book's reading ----------
+function bookDays(b) {
+  const out = {}, es = entriesFor(b.id), audio = b.format === "audio";
+  if (es.length) {
+    let prev = audio ? 0 : (b.startPage || 0);
+    for (const e of es) { const v = audio ? (e.pct ?? e.page) : e.page; out[e.date] = { v: Math.max(0, v - prev), est: false }; prev = Math.max(prev, v); }
+  } else if (b.status === "finished" && b.start && b.end) {
+    const n = Math.max(1, daysBetween(b.start, b.end) + 1), per = (audio ? 100 : (b.pages || 0) - (b.startPage || 0)) / n;
+    for (let i = 0; i < n; i++) out[addDays(b.start, i)] = { v: per, est: true };
+  }
+  return out;
+}
+let bvBuckets = [], bvReturn = null, bvId = null;
+function openBook(id) {
+  const b0 = books[id]; if (!b0) return;
+  const b = { id, ...b0 }, audio = b.format === "audio", unit1 = audio ? "%" : "pages";
+  const days = bookDays(b), ks = Object.keys(days).sort();
+  const from = b.start || ks[0] || today();
+  const to = b.status === "finished" ? (b.end || ks[ks.length - 1] || from) : (ks[ks.length - 1] && ks[ks.length - 1] > today() ? ks[ks.length - 1] : b.status === "reading" ? today() : (ks[ks.length - 1] || from));
+  const n = Math.max(1, daysBetween(from, to) + 1);
+  const unit = n <= 60 ? "day" : n <= 300 ? "week" : "month";
+  const buckets = [];
+  if (unit === "day") for (let i = 0; i < n; i++) { const k = addDays(from, i); buckets.push({ lab: short(k), tip: nice(k), keys: [k] }); }
+  else if (unit === "week") for (let i = 0; i < n; i += 7) { const kk = []; for (let j = i; j < Math.min(n, i + 7); j++) kk.push(addDays(from, j)); buckets.push({ lab: short(kk[0]), tip: "Week of " + nice(kk[0]), keys: kk }); }
+  else { let cur = parse(from); cur = new Date(cur.getFullYear(), cur.getMonth(), 1); const end = parse(to); while (cur <= end) { const y = cur.getFullYear(), mo = cur.getMonth(), kk = []; for (let dd = 1; dd <= new Date(y, mo + 1, 0).getDate(); dd++) { const k = y + "-" + pad(mo + 1) + "-" + pad(dd); if (k >= from && k <= to) kk.push(k); } buckets.push({ lab: MON[mo] + " " + String(y).slice(2), tip: MON[mo] + " " + y, keys: kk }); cur = new Date(y, mo + 1, 1); } }
+  buckets.forEach(x => { x.v = 0; x.est = false; x.keys.forEach(k => { if (days[k]) { x.v += days[k].v; x.est = x.est || days[k].est; } }); });
+  bvBuckets = buckets;
+  const total = Object.values(days).reduce((a, x) => a + x.v, 0), active = Object.values(days).filter(x => x.v > 0 || !x.est).length;
+  const best = Object.entries(days).sort((a, c) => c[1].v - a[1].v)[0];
+  const max = Math.max(1, ...buckets.map(x => x.v));
+  const every = Math.ceil(buckets.length / (window.innerWidth < 600 ? 5 : 9));
+  const estAll = ks.length && Object.values(days).every(x => x.est);
+  const status = b.status === "finished" ? "Finished " + nice(b.end) : b.status === "paused" ? "Set aside" : "Reading now";
+  const fmtV = v => audio ? Math.round(v) + "%" : fmtN(Math.round(v)) + " pages";
+  $("bookView").innerHTML = `
+    <div class="bv-head"><div><h2 id="bvTitle">${esc(b.title)}</h2><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.author ? " · " : ""}${esc(status)}</div></div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span><button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div></div>
+    <div class="figs">
+      <div class="fig1"><span class="v">${audio ? Math.round(Math.min(100, total)) + "%" : fmtN(Math.round(total))}</span><span class="l">${audio ? "listened" : "pages read"}</span></div>
+      <div class="fig1"><span class="v">${n}</span><span class="l">${b.status === "finished" ? "days start to finish" : "days so far"}</span></div>
+      <div class="fig1"><span class="v">${audio ? (total / n).toFixed(1) + "%" : (total / n).toFixed(1)}</span><span class="l">${audio ? "per day" : "pages per day"}</span></div>
+      <div class="fig1"><span class="v">${estAll ? "—" : active}</span><span class="l">${estAll ? "no daily entries" : "days with reading"}</span></div>
+    </div>
+    <div class="chart" style="position:relative">
+      <div class="sec-head" style="margin-bottom:10px"><b>${audio ? "Listened" : "Pages"} per ${unit}${b.rating ? ` · rated ${esc(b.rating)}/10` : ""}</b><span class="status">${best && best[1].v > 0 && !estAll ? "Biggest day: " + esc(short(best[0])) + ", " + fmtV(best[1].v) : ""}</span></div>
+      <div class="bars" id="bvBars">${buckets.map((x, i) => `<div class="b${x.est ? " est" : ""}" data-i="${i}" tabindex="0" aria-label="${esc(x.tip)}: ${esc(fmtV(x.v))}"><i style="height:${(x.v / max * 100).toFixed(1)}%"></i></div>`).join("")}</div>
+      <div class="xl">${buckets.map((x, i) => `<span>${i % every === 0 ? esc(x.lab) : ""}</span>`).join("")}</div>
+      <p class="bv-note" id="bvNote">${estAll ? "No daily entries for this book, so its pages are spread evenly from start to finish." : "Hover or tap a bar for that " + unit + "."}</p>
+    </div>
+    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button></div>`;
+  bvReturn = document.activeElement; bvId = id;
+  $("bookView").hidden = false; $("bvBack").hidden = false; document.body.style.overflow = "hidden";
+  $("bvClose").focus();
+}
+function closeBook() { $("bookView").hidden = true; $("bvBack").hidden = true; document.body.style.overflow = ""; if (bvReturn && bvReturn.focus) try { bvReturn.focus(); } catch {} }
+$("bvBack").addEventListener("click", closeBook);
+$("bookView").addEventListener("click", e => {
+  if (e.target.id === "bvClose") { closeBook(); return; }
+  if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) { showTab("books"); try { history.replaceState(null, "", "#books"); } catch {} editing = id; renderEditor(); $("editor").scrollIntoView({ block: "start" }); } return; }
+  const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar);
+});
+function bvShow(el) { const x = bvBuckets[+el.dataset.i]; if (!x) return; const audio = $("bookView").querySelector(".chip.audio"); $("bvNote").textContent = x.tip + ": " + (audio ? Math.round(x.v) + "% listened" : fmtN(Math.round(x.v)) + " pages") + (x.est ? " (estimated)" : ""); }
+$("bookView").addEventListener("pointerover", e => { const bar = e.target.closest("#bvBars .b"); if (bar && e.pointerType === "mouse") bvShow(bar); });
+$("bookView").addEventListener("focusin", e => { const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bookView").hidden) closeBook(); });
 let lastBuckets = [];
 function hideTip() { $("tip").hidden = true; document.querySelectorAll(".bars .b.on").forEach(x => x.classList.remove("on")); }
 function showTip(el) {
@@ -823,20 +903,24 @@ function showTip(el) {
   if (!rows.length) { hideTip(); return; }
   document.querySelectorAll(".bars .b.on").forEach(x => x.classList.remove("on")); el.classList.add("on");
   const tip = $("tip");
-  tip.innerHTML = `<b>${esc(b.tip)}</b><span class="tt-total">${fmtN(b.v)} pages</span><ul>${rows.map(([t, x]) => `<li><span>${esc(t)}${x.audio ? ' <em class="tt-audio">audio</em>' : ""}</span><span class="num">${x.pages >= 0.5 ? fmtN(x.pages) + (x.est ? " est." : "") : (x.audio ? "listened" : "0")}</span></li>`).join("")}</ul>`;
+  tip.innerHTML = `<b>${esc(b.tip)}</b><span class="tt-total">${fmtN(b.v)} pages</span><ul>${rows.map(([t, x]) => `<li><span>${x.id && books[x.id] ? `<button type="button" class="tt-book" data-book="${esc(x.id)}">${esc(t)}</button>` : esc(t)}${x.audio ? ' <em class="tt-audio">audio</em>' : ""}</span><span class="num">${x.pages >= 0.5 ? fmtN(x.pages) + (x.est ? " est." : "") : (x.audio ? "listened" : "0")}</span></li>`).join("")}</ul><span class="tt-hint">Tap a title to see that book's reading.</span>`;
   tip.hidden = false;
   const box = $("chartBox").getBoundingClientRect(), r = el.getBoundingClientRect();
   const w = tip.offsetWidth;
   let left = r.left - box.left + r.width / 2 - w / 2;
   left = Math.max(8, Math.min(left, box.width - w - 8));
   tip.style.left = left + "px";
-  tip.style.top = ($("bars").offsetTop + 4) + "px";
+  tip.style.top = Math.max(0, $("bars").offsetTop - tip.offsetHeight - 6) + "px";
 }
 $("bars").addEventListener("pointerover", e => { const el = e.target.closest(".b"); if (el && e.pointerType === "mouse") showTip(el); });
-$("bars").addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideTip(); });
+let tipTimer = null;
+const tipLeave = e => { if (e.pointerType !== "mouse") return; clearTimeout(tipTimer); tipTimer = setTimeout(() => { if (!$("tip").matches(":hover") && !$("bars").matches(":hover")) hideTip(); }, 250); };
+$("bars").addEventListener("pointerleave", tipLeave);
+$("tip").addEventListener("pointerleave", tipLeave);
+$("tip").addEventListener("click", e => { const t = e.target.closest("[data-book]"); if (t) { hideTip(); openBook(t.dataset.book); } });
 $("bars").addEventListener("pointerup", e => { if (e.pointerType === "mouse") return; const el = e.target.closest(".b"); if (!el) return; if (el.classList.contains("on")) hideTip(); else showTip(el); });
 $("bars").addEventListener("focusin", e => { const el = e.target.closest(".b"); if (el) showTip(el); });
-$("bars").addEventListener("focusout", hideTip);
+$("bars").addEventListener("focusout", e => { if (!$("tip").contains(e.relatedTarget)) hideTip(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 document.querySelector(".ranges").addEventListener("click", e => {
   const b = e.target.closest(".rng"); if (!b) return;
@@ -890,7 +974,7 @@ function renderBooks() {
     const { days, read } = S.get(b.id);
     const ppd = days && read != null ? (read / days).toFixed(1) : "—";
     const fin = b.status === "finished" ? nice(b.end) : b.status === "paused" ? "Set aside" : "Reading";
-    return `<tr><td class="t"><b>${esc(b.title)}</b><br><span class="muted" style="font-size:13px">${esc(b.author || "")}${b.estimated ? " · imported" : ""}</span></td>
+    return `<tr><td class="t"><b${openAttr(b.id)}>${esc(b.title)}</b><br><span class="muted" style="font-size:13px">${esc(b.author || "")}${b.estimated ? " · imported" : ""}</span></td>
       <td><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></td><td>${esc(nice(b.start))}</td><td>${esc(fin)}</td>
       <td class="r">${b.pages ? fmtN(b.pages) : "—"}</td><td class="r">${b.rating ? esc(b.rating) : "—"}</td><td class="r">${days ?? "—"}</td><td class="r">${ppd}</td>
       <td><button class="btn small" data-edit="${esc(b.id)}">Edit</button></td></tr>`;
@@ -919,6 +1003,14 @@ function renderEditor() {
       <ul class="entries">${es.length ? es.map(e => `<li><span class="num">${esc(nice(e.date))}</span><span class="num">${b.format === "audio" ? esc(e.pct ?? e.page) + "%" : [e.readPage != null ? "p. " + esc(e.readPage) : e.pct != null ? "Kindle " + esc(e.pct) + "%" : (e.audioPct == null ? "p. " + esc(e.page) : ""), e.audioPct != null ? "audio " + esc(e.audioPct) + "%" : ""].filter(Boolean).join(" · ")}</span><button class="btn small danger" type="button" data-delog="${esc("log_" + b.id + "_" + e.date)}">Remove</button></li>`).join("") : `<li class="muted">${b.estimated ? "Imported from your 2025 sheet without daily entries; stats spread its pages evenly from start to finish." : "No entries yet."}</li>`}</ul>
     </div></form>`;
 }
+// any logged book title in the app opens its reading panel
+document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o && !o.closest("#bookView")) { e.preventDefault(); openBook(o.dataset.open); } });
+document.addEventListener("keydown", e => { const o = e.target.closest && e.target.closest("[data-open]"); if (o && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openBook(o.dataset.open); } });
+const openAttr = id => id && books[id] ? ` data-open="${esc(id)}" role="button" tabindex="0" title="See your reading of this book"` : "";
+function loggedFor(h) {
+  const n = normT(h.t);
+  return bookList().filter(b => b.hundredId === h.id || normT(b.title) === n).sort((a, c) => ((c.end || c.start || "") > (a.end || a.start || "") ? 1 : -1))[0];
+}
 $("bRanges").addEventListener("click", e => {
   const r = e.target.closest(".rng"); if (!r) return;
   bRange = r.dataset.r;
@@ -929,7 +1021,7 @@ $("bRanges").addEventListener("click", e => {
 });
 ["bFrom", "bTo", "bStatus", "bFormat", "bSort"].forEach(id => $(id).addEventListener("change", renderBooks));
 $("bSearch").addEventListener("input", renderBooks);
-$("bookRows").addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if (b) { editing = b.dataset.edit; $("editor").innerHTML = ""; renderEditor(); $("editor").scrollIntoView({ block: "nearest" }); } });
+$("bookRows").addEventListener("click", e => { if (e.target.closest("[data-open]")) return; const b = e.target.closest("[data-edit]"); if (b) { editing = b.dataset.edit; $("editor").innerHTML = ""; renderEditor(); $("editor").scrollIntoView({ block: "nearest" }); } });
 $("editor").addEventListener("click", e => {
   if (e.target.id === "edClose") { editing = null; renderEditor(); }
   else if (e.target.id === "edDel") $("delConfirm").hidden = false;
@@ -972,7 +1064,7 @@ function renderHundred() {
     const r = !!hstate.read[b.id], a = !!hstate.audio[b.id], on = reading.has(b.id);
     const why = custom && listDoc.reasons && listDoc.reasons[b.id];
     return `<li class="book${r || a ? " done" : ""}"><span class="n">${String(n).padStart(3, "0")}</span>
-        <span class="t2"><b>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span>
+        <span class="t2"><b${(() => { const lb = loggedFor(b); return lb ? openAttr(lb.id) : ""; })()}>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span>
         <span class="acts">
           <button class="tog read" data-k="read" data-id="${b.id}" aria-pressed="${r}" aria-label="Read: ${esc(b.t)}">${ICON.read}Read</button>
           <button class="tog audio" data-k="audio" data-id="${b.id}" aria-pressed="${a}" aria-label="Listened: ${esc(b.t)}">${ICON.audio}Listened</button>
