@@ -385,7 +385,7 @@ tr:last-child td { border-bottom: 0; }
         <a class="btn small" href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Open Goodreads export ↗</a>
         <span class="step-note">On iPhone, if the Goodreads app opens instead, go back and long-press the button, then choose Open in Safari. A computer works too.</span></li>
       <li><b>Tap Export Library</b> at the top of that page. It can take a minute; a link saying <i>Your export from…</i> appears under the button when it's ready.</li>
-      <li><b>Tap that link to download the file.</b> On iPhone it goes to Files → Downloads.</li>
+      <li><b>Tap that link to download the file.</b> On iPhone it goes to Files → Downloads; on Android, to Downloads.</li>
       <li><b>Come back here and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick the file named <i>goodreads_library_export</i>.
         <label class="btn small primary" for="imp-gr">Choose Goodreads file</label>
         <input id="imp-gr" type="file" accept=".csv,text/csv" hidden></li>
@@ -408,7 +408,7 @@ tr:last-child td { border-bottom: 0; }
       <li><b>Choose Kindle</b> from the list on that page, then tap <b>Submit Request</b>.</li>
       <li><b>Confirm by email.</b> Amazon sends you an email right away; tap the confirm link in it.</li>
       <li><b>Wait for the "your data is ready" email.</b> It usually takes a few days, sometimes longer. Keep logging in Pagewell as normal in the meantime.
-        <span class="step-note">When it arrives, tap <b>Download</b> in the email. You'll get a file called something like <i>Kindle.zip</i>; on iPhone it goes to Files → Downloads. No need to open it.</span></li>
+        <span class="step-note">When it arrives, tap <b>Download</b> in the email. You'll get a file called something like <i>Kindle.zip</i>; on iPhone it goes to Files → Downloads, and on Android to Downloads. No need to open it.</span></li>
       <li><b>Come back here and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick <i>Kindle.zip</i>.
         <label class="btn small primary" for="imp-kd">Choose Kindle file</label>
         <input id="imp-kd" type="file" accept=".zip,.csv,application/zip,text/csv" multiple hidden>
@@ -420,7 +420,7 @@ tr:last-child td { border-bottom: 0; }
       <li><b>Choose Audible</b> from the list on that page, then tap <b>Submit Request</b>.</li>
       <li><b>Confirm by email.</b> Amazon sends you an email right away; tap the confirm link in it.</li>
       <li><b>Wait for the "your data is ready" email.</b> It usually takes a few days, sometimes longer. Keep logging in Pagewell as normal in the meantime.
-        <span class="step-note">When it arrives, tap <b>Download</b> in the email. You'll get a file called something like <i>Audible.zip</i>; on iPhone it goes to Files → Downloads. No need to open it.</span></li>
+        <span class="step-note">When it arrives, tap <b>Download</b> in the email. You'll get a file called something like <i>Audible.zip</i>; on iPhone it goes to Files → Downloads, and on Android to Downloads. No need to open it.</span></li>
       <li><b>Come back here and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick <i>Audible.zip</i>.
         <label class="btn small primary" for="imp-au">Choose Audible file</label>
         <input id="imp-au" type="file" accept=".zip,.csv,application/zip,text/csv" multiple hidden>
@@ -685,7 +685,7 @@ async function findCover(title, author) {
   }
   return 0;
 }
-// ---------- iPhone app bridge (only active inside the Pagewell app) ----------
+// ---------- phone app bridge (only active inside the Pagewell iPhone and Android apps) ----------
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
 const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
 let lastReminderKey = "", lastWidgetKey = "";
@@ -743,7 +743,15 @@ window.pagewellNative = {
       if (!d.number_of_pages_median) $("aPages").focus();
     } catch { setStatus("Couldn't look that book up. Check your connection, or type the title."); }
   },
-  status(text) { setStatus(text); }
+  status(text) { setStatus(text); },
+  // Android back button: close what's open, then go back to Today, then leave the app
+  back() {
+    if (!$("bookView").hidden) { closeBook(); return; }
+    if (!$("settings").hidden) { closeSettings(); return; }
+    const onTab = TABS.find(x => !$("v-" + x).hidden) || "log";
+    if (onTab !== "log") { showTab("log"); try { history.replaceState(null, "", "#log"); } catch {} return; }
+    native({ type: "exit" });
+  }
 };
 // days between the last entry and this one that have no entry of their own
 function gapInfo(id, date) {

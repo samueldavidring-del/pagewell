@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Modal, StyleSheet, Text, Pressable, View, useColorScheme } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Linking, Modal, Platform, StyleSheet, Text, Pressable, View, useColorScheme } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import PagewellWidget from "./widgets/PagewellWidget";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -15,6 +15,8 @@ import WEB from "./web-bundle";
 // so sign-in and saved data work exactly as they do on the web.
 const SITE = "https://samueldavidring-del.github.io/pagewell/";
 const BG = { light: "#f4f6f8", dark: "#12161d" };
+const ANDROID = Platform.OS === "android";
+const SETTINGS_APP = ANDROID ? "your phone's Settings app (Apps → Pagewell)" : "the iPhone Settings app";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false })
@@ -29,14 +31,16 @@ function reminderText(books) {
 async function scheduleReminder({ on, time, books }) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (!on) return { ok: true, text: "Reminder off." };
+  // Android shows notifications in channels; it only asks for permission once a channel exists
+  if (ANDROID) await Notifications.setNotificationChannelAsync("reminders", { name: "Evening reminder", importance: Notifications.AndroidImportance.DEFAULT });
   let perm = await Notifications.getPermissionsAsync();
   if (!perm.granted && perm.canAskAgain !== false) perm = await Notifications.requestPermissionsAsync();
-  if (!perm.granted) return { ok: false, text: "Notifications are turned off for Pagewell. Turn them on in the iPhone Settings app, then try again." };
+  if (!perm.granted) return { ok: false, text: "Notifications are turned off for Pagewell. Turn them on in " + SETTINGS_APP + ", then try again." };
   const [h, m] = String(time || "20:30").split(":").map(Number);
   const hour = Number.isFinite(h) ? h : 20, minute = Number.isFinite(m) ? m : 30;
   await Notifications.scheduleNotificationAsync({
     content: { ...reminderText(books), data: { tab: "log" } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute }
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, ...(ANDROID ? { channelId: "reminders" } : {}) }
   });
   const shown = new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return { ok: true, text: "You'll get a reminder every day at " + shown + ". Tapping it opens the Today tab." };
@@ -81,7 +85,7 @@ function Scanner({ visible, onDone }) {
         ) : (
           <View style={styles.center}>
             <Text style={[styles.h, { color: "#fff" }]}>Camera access needed</Text>
-            <Text style={[styles.p, { color: "#ddd" }]}>Pagewell uses the camera only to read the barcode on a book. You can allow it in the iPhone Settings app under Pagewell.</Text>
+            <Text style={[styles.p, { color: "#ddd" }]}>Pagewell uses the camera only to read the barcode on a book. You can allow it in {ANDROID ? SETTINGS_APP : "the iPhone Settings app under Pagewell"}.</Text>
             {perm && perm.canAskAgain ? <Pressable style={styles.btn} onPress={requestPerm}><Text style={styles.btnText}>Allow camera</Text></Pressable> : null}
           </View>
         )}
@@ -115,6 +119,16 @@ function Main() {
     return () => sub.remove();
   }, [openTab]);
 
+  useEffect(() => {
+    if (!ANDROID) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!web.current || failed) return false;
+      run(`window.pagewellNative && window.pagewellNative.back ? window.pagewellNative.back() : window.ReactNativeWebView.postMessage('{"type":"exit"}')`);
+      return true;
+    });
+    return () => sub.remove();
+  }, [run, failed]);
+
   const onMessage = useCallback(async e => {
     let msg; try { msg = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (msg.type === "haptic") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -123,9 +137,14 @@ function Main() {
     else if (msg.type === "widget") {
       try {
         const entries = (msg.timeline || []).map(e => ({ date: new Date(e.date), props: e.props })).filter(e => !isNaN(e.date));
-        if (entries.length) PagewellWidget.updateTimeline(entries);
+        if (ANDROID) {
+          const now = new Date();
+          if (entries.length) PagewellWidget.updateSnapshot({ ...entries[0].props, updated: now.toLocaleDateString([], { weekday: "short" }) + " " + now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) });
+        }
+        else if (entries.length) PagewellWidget.updateTimeline(entries);
       } catch {}
     }
+    else if (msg.type === "exit") BackHandler.exitApp();
     else if (msg.type === "reminder") {
       try { const r = await scheduleReminder(msg); run(`window.pagewellNative && window.pagewellNative.reminderResult(${r.ok}, ${JSON.stringify(r.text)})`); }
       catch { run(`window.pagewellNative && window.pagewellNative.reminderResult(false, "Couldn't set the reminder. Try again.")`); }
@@ -133,7 +152,8 @@ function Main() {
   }, [run]);
 
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: BG[scheme] }]} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.fill, { backgroundColor: BG[scheme] }]} edges={ANDROID ? ["top", "left", "right", "bottom"] : ["top", "left", "right"]}>
+      <KeyboardAvoidingView style={styles.fill} behavior={ANDROID ? "padding" : undefined} enabled={ANDROID}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Scanner visible={scanning} onDone={isbn => { setScanning(false); if (isbn) run(`window.pagewellNative && window.pagewellNative.scanned(${JSON.stringify(isbn)})`); }} />
       {failed ? (
@@ -163,9 +183,14 @@ function Main() {
           }}
           onLoadEnd={() => { if (pendingTab.current) run(`window.pagewellNative && window.pagewellNative.openTab(${JSON.stringify(pendingTab.current)})`); }}
           onContentProcessDidTerminate={() => web.current && web.current.reload()}
+          onRenderProcessGone={() => web.current && web.current.reload()}
           onError={() => setFailed(true)}
+          overScrollMode="never"
+          textZoom={100}
+          setBuiltInZoomControls={false}
         />
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -8,7 +8,10 @@
     "start": "node scripts/bundle-web.js && expo start",
     "ios": "node scripts/bundle-web.js && expo run:ios",
     "build:ios": "eas build --platform ios --profile production --auto-submit",
-    "setup": "npm install && npx expo install react react-native react-native-webview react-native-safe-area-context expo-haptics expo-notifications expo-sharing expo-file-system expo-status-bar expo-splash-screen expo-camera expo-widgets @expo/ui expo-updates"
+    "setup": "npm install && npx expo install react react-native react-native-webview react-native-safe-area-context expo-haptics expo-notifications expo-sharing expo-file-system expo-status-bar expo-splash-screen expo-camera expo-widgets @expo/ui expo-updates expo-system-ui",
+    "android": "node scripts/bundle-web.js && expo run:android",
+    "build:android": "eas build --platform android --profile production",
+    "build:android-test": "eas build --platform android --profile preview"
   },
   "dependencies": {
     "@expo/ui": "~58.1.1",
@@ -20,6 +23,7 @@
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.23",
     "expo-widgets": "~58.0.32",
     "react": "19.3.0",

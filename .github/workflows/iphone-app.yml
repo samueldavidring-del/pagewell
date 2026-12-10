@@ -1,7 +1,8 @@
-# Ships the iPhone app whenever the app or the web app changes.
-#   Web-only or app-code changes  -> EAS Update (the app downloads it on next launch, no App Store review)
-#   Native changes (packages, app.json, widget, assets) -> new build, sent to TestFlight
-# Run it by hand from the Actions tab to force an update or a build.
+# Ships the iPhone and Android apps whenever the app or the web app changes.
+#   Web-only or app-code changes  -> EAS Update (the apps download it on next launch, no store review)
+#   Native changes (packages, app.json, widget, assets) -> new builds: iPhone to TestFlight,
+#     Android to Google Play internal testing (once the repository variable ANDROID_SUBMIT is "true")
+# Run it by hand from the Actions tab to force an update or a build, for one platform or both.
 name: iPhone app
 
 on:
@@ -18,6 +19,11 @@ on:
         type: choice
         options: [auto, update, build]
         default: auto
+      platform:
+        description: "Which app"
+        type: choice
+        options: [all, ios, android]
+        default: all
 
 permissions:
   contents: write
@@ -72,7 +78,7 @@ jobs:
         if: steps.token.outputs.ok == 'true'
         run: |
           node -e "const e=require('./app.json').expo; process.exit(e.extra && e.extra.eas && e.extra.eas.projectId ? 0 : 1)" || eas init --non-interactive --force
-          node -e "const e=require('./app.json').expo; process.exit(e.updates && e.updates.url ? 0 : 1)" || eas update:configure --platform ios --non-interactive
+          node -e "const e=require('./app.json').expo; process.exit(e.updates && e.updates.url ? 0 : 1)" || eas update:configure --platform all --non-interactive
 
       - name: Save pinned packages and project link
         id: save
@@ -107,11 +113,24 @@ jobs:
           echo "Shipping as: $mode"
 
       - name: Build and send to TestFlight
-        if: steps.token.outputs.ok == 'true' && steps.mode.outputs.mode == 'build'
+        if: steps.token.outputs.ok == 'true' && steps.mode.outputs.mode == 'build' && (github.event.inputs.platform || 'all') != 'android'
         run: eas build --platform ios --profile production --non-interactive --no-wait --auto-submit
+
+      - name: Build Android and send to Google Play internal testing
+        continue-on-error: true
+        if: steps.token.outputs.ok == 'true' && steps.mode.outputs.mode == 'build' && (github.event.inputs.platform || 'all') != 'ios'
+        env:
+          SUBMIT: ${{ vars.ANDROID_SUBMIT }}
+        run: |
+          if [ "$SUBMIT" = "true" ]; then
+            eas build --platform android --profile production --non-interactive --no-wait --auto-submit
+          else
+            eas build --platform android --profile production --non-interactive --no-wait
+          fi
 
       - name: Publish an update to the app
         if: steps.token.outputs.ok == 'true' && steps.mode.outputs.mode == 'update'
         env:
           MESSAGE: ${{ github.event.head_commit.message || 'Update from GitHub' }}
-        run: eas update --channel production --platform ios --environment production --message "$(echo "$MESSAGE" | head -n 1)" --non-interactive
+          PLATFORM: ${{ github.event.inputs.platform || 'all' }}
+        run: eas update --channel production --platform "$PLATFORM" --environment production --message "$(echo "$MESSAGE" | head -n 1)" --non-interactive
