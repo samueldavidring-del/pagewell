@@ -12,19 +12,23 @@ An Expo app that ships the Pagewell web app (`../index.html`) inside a native sh
 
 `scripts/bundle-web.js` copies `../index.html` into `web-bundle.js` on every install, so the app always carries the current web app.
 
+## Shipping (automatic)
+
+`.github/workflows/iphone-app.yml` runs on every push to `main` that touches `index.html` or `mobile/`:
+
+- **Web or app-code changes** → an EAS Update. The app downloads it on launch and uses it the next time it opens. No new build, no review.
+- **Native changes** (`package.json`, `app.json`, `eas.json`, `assets/`, `widgets/`) → a new build in Expo's cloud, sent to TestFlight.
+- From the **Actions** tab → *iPhone app* → *Run workflow*, you can force an update or a build.
+
+It needs one repository secret, `EXPO_TOKEN` (an Expo access token).
+
 ## First build (on a Mac, once)
 
 ```sh
 git clone https://github.com/samueldavidring-del/pagewell.git
 cd pagewell/mobile
-npm run setup                      # installs Expo SDK 58 and matching packages
-npx eas-cli@latest login           # your Expo account
-npx eas-cli@latest init            # creates the Expo project (answer Y)
+npm run setup
+npx eas-cli@latest login
+npx eas-cli@latest init
 npx eas-cli@latest build --platform ios --profile production --auto-submit
 ```
-
-The build command signs in to your Apple Developer account, creates the certificates, builds in Expo's cloud and uploads to App Store Connect / TestFlight.
-
-## Later builds
-
-From `pagewell/mobile`: `git pull`, then `npm install`, then `npm run build:ios`.
