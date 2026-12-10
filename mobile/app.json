@@ -59,7 +59,13 @@
       "policy": "fingerprint"
     },
     "updates": {
-      "checkAutomatically": "ON_LOAD"
+      "checkAutomatically": "ON_LOAD",
+      "url": "https://u.expo.dev/7a1b0410-cb82-4cfb-bedd-85e4fb7ad98b"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7a1b0410-cb82-4cfb-bedd-85e4fb7ad98b"
+      }
     }
   }
 }
