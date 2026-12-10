@@ -1,0 +1,97 @@
+# Pagewell — App Store listing
+
+Paste these into App Store Connect. Character counts were checked against Apple's limits.
+
+## App information
+| Field | Value |
+|---|---|
+| Name (30) | Pagewell: Reading Log |
+| Subtitle (30) | Track pages, streaks & books |
+| Primary category | Books |
+| Secondary category | Lifestyle |
+| Content rights | Yes, the app shows third-party content: book titles, page counts and covers from Open Library (openlibrary.org), which offers them for free use. |
+| Age rating | Answer "None" / "No" to every question → 4+ |
+
+## Version 1.0.0
+**Promotional text (170)**
+```
+Build a steady reading habit. Log where you are each day, see your pages add up, and get a reading list picked from the books you already love.
+```
+
+**Keywords (100 bytes, no spaces)**
+```
+tracker,habit,reader,library,audiobook,ebook,isbn,scanner,widget,classics,tbr,goal,journal,daily
+```
+No brand names (Goodreads, Kindle, Libby, Audible) in keywords: Apple rejects other companies' trademarks there. The description names them only to describe the importers.
+
+**Description (4,000)**
+```
+Pagewell is a reading log built around one idea: read a little, most days. Instead of timing your sessions, it shows how many pages you read and how many days you showed up, so you can see your consistency grow week by week.
+
+LOG IN SECONDS
+• Type the page you're on, or your Kindle or audiobook %, and Pagewell works out what you read today
+• Paper books, ebooks and audiobooks all count
+• Skipped a few days? Log where you are now. Keep it as one big day, or spread the pages over the days you missed
+• Scan the barcode on a paper book to add it with its title, author, page count and cover
+
+SEE YOUR READING
+• Pages and books for this week, this month, this year or any dates you choose
+• A daily chart that shows exactly which books you read on which days
+• A page for every book: how long it took, your pace, your biggest day and every entry
+• Filter and sort everything you've read by date, format, status, rating or pace
+
+STAY CONSISTENT
+• Home Screen and Lock Screen widgets with your pages this week, the days you read and your streak
+• An optional evening reminder that names the books you're reading
+
+BRING YOUR HISTORY
+• Import your library from a Goodreads export or your Libby timeline
+• Load the Kindle and Audible data you can request from Amazon to fill in the real days you read and listened
+• You see every book before it's saved, and importing twice never creates duplicates
+
+FIND WHAT TO READ NEXT
+• Answer five quick questions and get a list of 10, 20, 50 or 100 books chosen around your tastes and the books you've already read, with a reason for every pick
+• Or work through the Classic 100, a hundred books worth a lifetime
+• Search almost any book to start it, with page counts and covers filled in for you
+
+PRIVATE BY DESIGN
+• No ads, no tracking and no social feed
+• Your reading log is yours alone. Download a full backup or delete your account at any time from Settings
+
+Pagewell works on iPhone and on the web, and your log stays in sync between them.
+```
+
+| Field | Value |
+|---|---|
+| Support URL | https://samueldavidring-del.github.io/pagewell/support.html |
+| Marketing URL | https://samueldavidring-del.github.io/pagewell/ |
+| Privacy Policy URL | https://samueldavidring-del.github.io/pagewell/privacy.html |
+| Copyright | 2026 Sam Ring |
+
+## App Review information
+- Sign-in required: **Yes**. Demo account: *to be created* (email + password, with sample data).
+- Contact: Sam Ring · samueldavidring@gmail.com
+- Notes:
+```
+Pagewell is a reading log. A demo account with sample books and reading history is provided below.
+
+Things to try:
+• Today tab: type a page number for a book and tap Save. The tap feedback and progress bar update.
+• Stats tab: tap a bar in the chart, then tap a book title to open that book's reading chart.
+• All books tab: tap any title for its reading panel; "Import your reading history" shows the Goodreads, Libby, Kindle and Audible import walkthroughs.
+• Start a book (Today tab): "Scan barcode" opens the camera to read a book's ISBN barcode.
+• Settings (gear, top right): Evening reminder schedules a daily local notification; Download backup opens the share sheet; Delete your account permanently deletes the account and its data.
+• Widget: long-press the Home Screen, tap +, search "Pagewell".
+
+The camera is used only to read book barcodes. Notifications are local and only sent if the user turns on the reminder. Book search, covers and page counts come from Open Library (openlibrary.org).
+```
+
+## App privacy (privacy "nutrition label")
+- Do you collect data? **Yes**
+- **Contact Info → Email Address**: App Functionality · linked to the user · not used for tracking
+- **User Content → Other User Content** (reading log: books, progress, ratings, lists): App Functionality · linked · not tracking
+- **Identifiers → User ID** (account ID): App Functionality · linked · not tracking
+- Everything else (location, contacts, health, browsing, purchases, diagnostics, usage data): **not collected**
+- Tracking: **No**
+
+Book searches and cover/page lookups go straight to Open Library and are answered in real time; Pagewell doesn't keep them, so they're not "collected" under Apple's definition.
