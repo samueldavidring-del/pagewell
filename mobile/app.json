@@ -53,7 +53,9 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "runtimeVersion": {
       "policy": "fingerprint"
