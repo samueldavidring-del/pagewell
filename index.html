@@ -273,7 +273,7 @@ td .withcv { align-items: center; gap: 10px; }
   <div class="bv-head"><h2 id="setTitle">Settings</h2><button class="btn small" type="button" id="setClose">Close</button></div>
   <div class="backup" id="backup">
     <p class="muted" id="acct" hidden></p>
-    <p class="muted"><a href="privacy.html">Privacy policy</a></p>
+    <p class="muted"><a href="privacy.html">Privacy policy</a> · <a href="https://apps.apple.com/app/id6845225701?action=write-review" id="rateLink">Rate Pagewell on the App Store</a></p>
     <div id="nativeReminder" hidden>
       <h3>Evening reminder</h3>
       <label class="check"><input type="checkbox" id="rem-on"> Remind me to log my reading each evening</label>
@@ -688,6 +688,19 @@ async function findCover(title, author) {
 // ---------- iPhone app bridge (only active inside the Pagewell app) ----------
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
 const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
+const STORE_URL = "https://apps.apple.com/app/id6845225701";
+// Ask for an App Store rating at a good moment: right after finishing a book, once the person
+// has logged reading on at least 7 different days, and no more than once every 4 months.
+// iOS decides whether the prompt actually appears (at most 3 times a year).
+function maybeAskReview() {
+  if (!NATIVE) return;
+  const days = new Set(Object.values(logs).map(e => e.date)).size;
+  if (days < 7) return;
+  const last = settings.reviewAsked;
+  if (last && (Date.now() - new Date(last + "T12:00:00").valueOf()) < 120 * 864e5) return;
+  saveSettings({ ...settings, reviewAsked: today() });
+  setTimeout(() => native({ type: "review" }), 1200);
+}
 let lastReminderKey = "", lastWidgetKey = "";
 // numbers for the home-screen widget, plus scheduled entries for each coming midnight
 function syncWidget() {
@@ -849,6 +862,7 @@ $("current").addEventListener("click", e => {
     if (tot && position({ id, ...b }) < tot && entriesFor(id).length) write("log_" + id + "_" + end, { bookId: id, date: end, page: tot, ...(b.format !== "print" ? { pct: 100 } : {}), updated: Date.now() });
     write(id, nb);
     if (b.hundredId) markHundred(b.hundredId, b.format === "audio" ? "audio" : "read", true);
+    maybeAskReview();
     return;
   }
   const p = e.target.closest("[data-pause]");
@@ -1202,6 +1216,7 @@ $("editor").addEventListener("submit", e => {
   write(id, nb);
   if (nb.hundredId && nb.status === "finished" && b.status !== "finished") markHundred(nb.hundredId, nb.format === "audio" ? "audio" : "read", true);
   setStatus("Saved.");
+  if (nb.status === "finished" && b.status !== "finished") maybeAskReview();
 });
 
 // ---------- Hundred ----------
@@ -2316,6 +2331,12 @@ function startSync() {
 }
 
 // ---------- sign in ----------
+// Each account records where it was first used ("iphone" or "web"), so sign-ups can be counted by source.
+const SIGNUP_SOURCE = NATIVE ? "iphone" : "web";
+function tagSource(user) {
+  if (!user || (user.user_metadata && user.user_metadata.source)) return;
+  try { Promise.resolve(SB.auth.updateUser({ data: { source: SIGNUP_SOURCE } })).catch(() => {}); } catch {}
+}
 let signUpMode = false;
 function showAuth(on) {
   $("auth").hidden = !on;
@@ -2335,7 +2356,7 @@ $("auth").addEventListener("submit", async e => {
   $("auth-go").disabled = true; $("auth-msg").textContent = signUpMode ? "Creating your account…" : "Signing in…";
   try {
     if (signUpMode) {
-      const { data, error } = await SB.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      const { data, error } = await SB.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { source: SIGNUP_SOURCE } } });
       if (error) throw error;
       $("auth-msg").textContent = data.session ? "" : "Check your email and tap the confirmation link, then come back and sign in.";
       if (!data.session) { signUpMode = true; $("auth-switch").click(); }
@@ -2393,6 +2414,7 @@ async function onSession(session) {
   $("delAcct").hidden = false; $("delSignedOut").hidden = true;
   if (uid === session.user.id) return;
   uid = session.user.id; showAuth(false);
+  tagSource(session.user);
   $("acct").hidden = false;
   $("acct").innerHTML = "Signed in as " + esc(session.user.email) + ". <button class=\"btn small\" type=\"button\" id=\"signout\">Sign out</button>";
   $("signout").addEventListener("click", async () => { await SB.auth.signOut(); location.reload(); });

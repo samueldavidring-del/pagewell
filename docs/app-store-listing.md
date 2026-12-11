@@ -6,11 +6,30 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 | Field | Value |
 |---|---|
 | Name (30) | Pagewell: Reading Log |
-| Subtitle (30) | Track pages, streaks & books |
+| Subtitle (30) | Book Tracker, Pages & Streaks *(from 1.1; was "Track pages, streaks & books")* |
 | Primary category | Books |
 | Secondary category | Lifestyle |
 | Content rights | Yes, the app shows third-party content: book titles, page counts and covers from Open Library (openlibrary.org), which offers them for free use. |
 | Age rating | Answer "None" / "No" to every question → 4+ |
+
+## Version 1.1.0 (changes from 1.0)
+The name, subtitle and keywords can only change when a new version is submitted. Paste these into the 1.1 version page; everything not listed here stays as it was.
+
+**Subtitle (30)**: "book tracker" is a far more common search than "track books". The name already covers "reading log", so no word is spent twice.
+```
+Book Tracker, Pages & Streaks
+```
+
+**Keywords (100 bytes, no spaces)**: none of these repeat a word from the name or subtitle, which Apple already indexes.
+```
+tbr,goal,audiobook,habit,library,reader,journal,ebook,isbn,scanner,widget,classics,stats,diary,shelf
+```
+
+**What's New in This Version (4,000)**
+```
+• Rate Pagewell: after you finish a book, you may see a quick prompt to rate the app. You can also rate it any time from Settings.
+• Small fixes and improvements.
+```
 
 ## Version 1.0.0
 **Promotional text (170)**

@@ -8,6 +8,7 @@ import { WebView } from "react-native-webview";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import * as Sharing from "expo-sharing";
+import * as StoreReview from "expo-store-review";
 import { File, Paths } from "expo-file-system";
 import WEB from "./web-bundle";
 
@@ -120,6 +121,9 @@ function Main() {
     if (msg.type === "haptic") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     else if (msg.type === "share") shareFile(msg.filename, msg.content).catch(() => run(`window.pagewellNative && window.pagewellNative.status("Couldn't open the share sheet. Try Copy backup instead.")`));
     else if (msg.type === "scan") setScanning(true);
+    else if (msg.type === "review") {
+      try { if (await StoreReview.hasAction()) await StoreReview.requestReview(); } catch {}
+    }
     else if (msg.type === "widget") {
       try {
         const entries = (msg.timeline || []).map(e => ({ date: new Date(e.date), props: e.props })).filter(e => !isNaN(e.date));
