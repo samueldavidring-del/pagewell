@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pagewell</title>
+<title>Bookfellow</title>
 <meta name="theme-color" content="#24806a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pagewell">
+<meta name="apple-mobile-web-app-title" content="Bookfellow">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -134,7 +134,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 </style>
 <div class="wrap">
   <header>
-    <div class="topbar"><h1>Pagewell</h1>
+    <div class="topbar"><h1>Bookfellow</h1>
       <button class="cog" type="button" id="openSettings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
     <p class="lede">Your reading log. Record where you are each day, see how many pages and books you got through in any stretch, and work your way down the hundred.</p>
@@ -273,7 +273,7 @@ td .withcv { align-items: center; gap: 10px; }
   <div class="bv-head"><h2 id="setTitle">Settings</h2><button class="btn small" type="button" id="setClose">Close</button></div>
   <div class="backup" id="backup">
     <p class="muted" id="acct" hidden></p>
-    <p class="muted"><a href="privacy.html">Privacy policy</a> · <a href="https://apps.apple.com/app/id6845225701?action=write-review" id="rateLink">Rate Pagewell on the App Store</a></p>
+    <p class="muted"><a href="privacy.html">Privacy policy</a> · <a href="https://apps.apple.com/app/id6845225701?action=write-review" id="rateLink">Rate Bookfellow on the App Store</a></p>
     <div id="nativeReminder" hidden>
       <h3>Evening reminder</h3>
       <label class="check"><input type="checkbox" id="rem-on"> Remind me to log my reading each evening</label>
@@ -301,13 +301,13 @@ td .withcv { align-items: center; gap: 10px; }
     </div>
     <h3>Delete your account</h3>
     <div class="danger-zone" id="delAcct" hidden>
-      <p class="muted">This permanently deletes your Pagewell account and everything in it: books, daily entries, lists and settings. It can't be undone. Download a backup above first if you might want your data later.</p>
+      <p class="muted">This permanently deletes your Bookfellow account and everything in it: books, daily entries, lists and settings. It can't be undone. Download a backup above first if you might want your data later.</p>
       <label class="field">Type DELETE to confirm<input id="del-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <div class="backup-row"><button class="btn danger" type="button" id="del-go" disabled>Delete my account</button></div>
       <p class="status" id="del-msg" role="status"></p>
     </div>
     <p class="muted" id="delSignedOut">Sign in to delete your account.</p>
-    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Pagewell · web version 2026.12.10</p>
+    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Bookfellow · web version 2026.12.10</p>
   </div>
 </div>
 <div class="bv-back" id="bvBack" hidden></div>
@@ -397,7 +397,7 @@ tr:last-child td { border-bottom: 0; }
       <li><b>Tap Actions, then Export Timeline.</b></li>
       <li><b>Tap Spreadsheet.</b> Libby saves a file of your history.
         <span class="step-note">If your phone asks what to do with it, choose <b>Save to Files</b> and tap <b>Save</b>. It usually lands in the Downloads folder.</span></li>
-      <li><b>Come back to Pagewell and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick the file whose name starts with <i>libbytimeline</i>.
+      <li><b>Come back to Bookfellow and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick the file whose name starts with <i>libbytimeline</i>.
         <label class="btn small primary" for="imp-lb">Choose Libby file</label>
         <input id="imp-lb" type="file" accept=".csv,.json,text/csv,application/json" hidden>
         <span class="step-note">Still stuck? <a href="https://help.libbyapp.com/en-us/6207.htm" target="_blank" rel="noopener">Libby's help page on exporting</a>.</span></li>
@@ -407,24 +407,24 @@ tr:last-child td { border-bottom: 0; }
         <a class="btn small" href="https://www.amazon.com/gp/privacycentral/dsar/preview.html" target="_blank" rel="noopener">Open Amazon's data request page ↗</a></li>
       <li><b>Choose Kindle</b> from the list on that page, then tap <b>Submit Request</b>.</li>
       <li><b>Confirm by email.</b> Amazon sends you an email right away; tap the confirm link in it.</li>
-      <li><b>Wait for the "your data is ready" email.</b> It usually takes a few days, sometimes longer. Keep logging in Pagewell as normal in the meantime.
+      <li><b>Wait for the "your data is ready" email.</b> It usually takes a few days, sometimes longer. Keep logging in Bookfellow as normal in the meantime.
         <span class="step-note">When it arrives, tap <b>Download</b> in the email. You'll get a file called something like <i>Kindle.zip</i>; on iPhone it goes to Files → Downloads. No need to open it.</span></li>
       <li><b>Come back here and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick <i>Kindle.zip</i>.
         <label class="btn small primary" for="imp-kd">Choose Kindle file</label>
         <input id="imp-kd" type="file" accept=".zip,.csv,application/zip,text/csv" multiple hidden>
-        <span class="step-note">Pagewell reads the file on your device and only saves the books you tick. Your Amazon account details stay with Amazon.</span></li>
+        <span class="step-note">Bookfellow reads the file on your device and only saves the books you tick. Your Amazon account details stay with Amazon.</span></li>
     </ol>
     <ol class="steps" id="steps-au" hidden>
       <li><b>Ask Amazon for your Audible data.</b> Sign in if it asks.
         <a class="btn small" href="https://www.amazon.com/gp/privacycentral/dsar/preview.html" target="_blank" rel="noopener">Open Amazon's data request page ↗</a></li>
       <li><b>Choose Audible</b> from the list on that page, then tap <b>Submit Request</b>.</li>
       <li><b>Confirm by email.</b> Amazon sends you an email right away; tap the confirm link in it.</li>
-      <li><b>Wait for the "your data is ready" email.</b> It usually takes a few days, sometimes longer. Keep logging in Pagewell as normal in the meantime.
+      <li><b>Wait for the "your data is ready" email.</b> It usually takes a few days, sometimes longer. Keep logging in Bookfellow as normal in the meantime.
         <span class="step-note">When it arrives, tap <b>Download</b> in the email. You'll get a file called something like <i>Audible.zip</i>; on iPhone it goes to Files → Downloads. No need to open it.</span></li>
       <li><b>Come back here and tap the button below.</b> Tap <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick <i>Audible.zip</i>.
         <label class="btn small primary" for="imp-au">Choose Audible file</label>
         <input id="imp-au" type="file" accept=".zip,.csv,application/zip,text/csv" multiple hidden>
-        <span class="step-note">Pagewell reads the file on your device and only saves the books you tick. Your Amazon account details stay with Amazon.</span></li>
+        <span class="step-note">Bookfellow reads the file on your device and only saves the books you tick. Your Amazon account details stay with Amazon.</span></li>
     </ol>
     <div id="imp-preview"></div>
   </div>
@@ -685,7 +685,7 @@ async function findCover(title, author) {
   }
   return 0;
 }
-// ---------- iPhone app bridge (only active inside the Pagewell app) ----------
+// ---------- iPhone app bridge (only active inside the Bookfellow app) ----------
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
 const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
 const STORE_URL = "https://apps.apple.com/app/id6845225701";
@@ -1708,7 +1708,7 @@ function renderWizard() {
   const non = ["memoir", "biography", "history", "science", "business", "psychology", "philosophy", "sports", "society", "travel", "nature"];
   $("wizard").innerHTML = `
     <h2>Build your reading list</h2>
-    <p class="muted">${nBooks ? `Five quick questions. Pagewell also looks at the ${nBooks} books in your log, so nothing you've read shows up and picks lean toward what you like.` : `Five quick questions. Import your Goodreads or Libby history first (All books tab) and the picks get smarter.`}</p>
+    <p class="muted">${nBooks ? `Five quick questions. Bookfellow also looks at the ${nBooks} books in your log, so nothing you've read shows up and picks lean toward what you like.` : `Five quick questions. Import your Goodreads or Libby history first (All books tab) and the picks get smarter.`}</p>
     <div class="q"><b>1. How many books?</b>${chipRow("size", [[10, "10"], [20, "20"], [50, "50"], [100, "100"]])}</div>
     <div class="q"><b>2. What are you in the mood for?</b> <span class="muted">Pick any, or none.</span>
       <span class="qsub">Fiction</span>${chipRow("tags", fic.map(t => [t, TAG_LABEL[t]]), true)}
@@ -2138,7 +2138,7 @@ function renderImp() {
   const msg = $("imp-msg") ? $("imp-msg").textContent : "";
   const onList = new Set(activeList().map(b => b.id));
   box.innerHTML = `
-    <p class="status"><strong>${impItems.length}</strong> books found${dupes ? ` · ${dupes} already in Pagewell (left unticked)` : ""}${upd ? ` · ${upd} already in Pagewell will get the reading days you didn't log (your own entries stay as they are)` : ""}.
+    <p class="status"><strong>${impItems.length}</strong> books found${dupes ? ` · ${dupes} already in Bookfellow (left unticked)` : ""}${upd ? ` · ${upd} already in Bookfellow will get the reading days you didn't log (your own entries stay as they are)` : ""}.
       ${src === "libby" ? "Libby only knows what you borrowed, so untick anything you didn't finish." : ""}
       ${src === "kindle" || src === "audible" ? "Days come from " + (src === "kindle" ? "Kindle" : "Audible") + "'s own record of when you " + (src === "kindle" ? "read" : "listened") + ". Books with no finish recorded are left unticked; tick any you did finish." : ""}
       Dates marked ≈ are estimated.</p>
@@ -2153,7 +2153,7 @@ function renderImp() {
       <label class="imp-row${it.dupe && !it.updateId && !it.fillId ? " dupe" : ""}">
         <input type="checkbox" data-i="${i}" ${it.pick ? "checked" : ""}>
         <span class="imp-main"><strong>${esc(it.title)}</strong> <span class="muted">${esc(it.author)}</span>
-          <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + (it.nofinish ? (it.format === "audio" ? "last listened " : "last read ") : "") + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.days && it.days.length ? " · " + it.days.length + (it.format === "audio" ? " listening" : " reading") + (it.days.length === 1 ? " day" : " days") : ""}${it.nofinish ? " · no finish recorded; tick it if you finished" : ""}${it.updateId ? " · already in Pagewell: adds its exact days" : it.fillId ? " · already in Pagewell: fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : it.dupe ? " · already in Pagewell" : ""}</span></span>
+          <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + (it.nofinish ? (it.format === "audio" ? "last listened " : "last read ") : "") + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.days && it.days.length ? " · " + it.days.length + (it.format === "audio" ? " listening" : " reading") + (it.days.length === 1 ? " day" : " days") : ""}${it.nofinish ? " · no finish recorded; tick it if you finished" : ""}${it.updateId ? " · already in Bookfellow: adds its exact days" : it.fillId ? " · already in Bookfellow: fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : it.dupe ? " · already in Bookfellow" : ""}</span></span>
         <select data-f="${i}" aria-label="Format">${["print", "kindle", "audio"].map(f => `<option value="${f}" ${it.format === f ? "selected" : ""}>${FMT[f]}</option>`).join("")}</select>
         <input class="imp-pages num" data-p="${i}" inputmode="numeric" placeholder="pages" aria-label="Pages" value="${it.pages > 0 ? it.pages : ""}" title="${it.pagesSource === "guess" ? "Estimated" : "Page count"}" ${it.pagesSource === "guess" ? 'data-guess="1"' : ""} ${it.format === "audio" ? "hidden" : ""}>
       </label>`).join("")}</div>`;
@@ -2227,10 +2227,10 @@ function backupDocs() {
   return { app: "pagewell", version: 1, exported: new Date().toISOString(), docs };
 }
 $("bk-dl").addEventListener("click", () => {
-  if (NATIVE) { native({ type: "share", filename: "pagewell-backup-" + today() + ".json", content: JSON.stringify(backupDocs()) }); return; }
+  if (NATIVE) { native({ type: "share", filename: "bookfellow-backup-" + today() + ".json", content: JSON.stringify(backupDocs()) }); return; }
   const blob = new Blob([JSON.stringify(backupDocs())], { type: "application/json" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "pagewell-backup-" + today() + ".json";
+  a.href = URL.createObjectURL(blob); a.download = "bookfellow-backup-" + today() + ".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
@@ -2320,7 +2320,7 @@ function startSync() {
         lsSet(hstate);
         if (Object.keys(hstate.read).length > Object.keys(prog.read || {}).length || Object.keys(hstate.audio).length > Object.keys(prog.audio || {}).length) persistH();
       } else if (Object.keys(hstate.read).length || Object.keys(hstate.audio).length) persistH();
-      setStatus(Object.keys(nb).length ? "Your log is saved to your Pagewell account and follows you to any device." : "Signed in. Your log is empty. Start a book below, or import your history from the All books tab.");
+      setStatus(Object.keys(nb).length ? "Your log is saved to your Bookfellow account and follows you to any device." : "Signed in. Your log is empty. Start a book below, or import your history from the All books tab.");
     } else if (prog && !hDirty && !hInFlight && (prog.updated || 0) >= hStamp) {
       hstate = { read: { ...(prog.read || {}) }, audio: { ...(prog.audio || {}) } }; hStamp = prog.updated || 0; lsSet(hstate);
     }
@@ -2403,7 +2403,7 @@ $("del-go").addEventListener("click", async () => {
     if (error) throw error;
     try { localStorage.clear(); } catch {}
     await SB.auth.signOut();
-    document.body.innerHTML = '<main class="wrap" style="padding:48px 20px;max-width:560px;margin:auto;font-family:system-ui,sans-serif"><h1>Your account has been deleted</h1><p>Your Pagewell account and all of its reading data are gone. Thanks for reading with us.</p><p><a href="./">Back to Pagewell</a></p></main>';
+    document.body.innerHTML = '<main class="wrap" style="padding:48px 20px;max-width:560px;margin:auto;font-family:system-ui,sans-serif"><h1>Your account has been deleted</h1><p>Your Bookfellow account and all of its reading data are gone. Thanks for reading with us.</p><p><a href="./">Back to Bookfellow</a></p></main>';
   } catch (err) { $("del-go").disabled = false; $("del-msg").textContent = "Couldn't delete your account: " + ((err && err.message) || "unknown error") + ". Nothing was deleted."; }
 });
 async function onSession(session) {
@@ -2427,9 +2427,9 @@ async function onSession(session) {
 async function restoreFrom(text) {
   if (!col) { setStatus("Sign in first, then restore."); return; }
   let parsed;
-  try { parsed = JSON.parse(text); } catch { setStatus("That isn't a Pagewell backup (couldn't read it)."); return; }
+  try { parsed = JSON.parse(text); } catch { setStatus("That isn't a Bookfellow backup (couldn't read it)."); return; }
   const list = Array.isArray(parsed) ? parsed : parsed && parsed.docs;
-  if (!Array.isArray(list)) { setStatus("That isn't a Pagewell backup."); return; }
+  if (!Array.isArray(list)) { setStatus("That isn't a Bookfellow backup."); return; }
   const rows = list.filter(r => r && typeof r.id === "string" && r.data && typeof r.data === "object" &&
     (r.id === "progress" || r.id === "list" || r.id === "settings" || r.id.startsWith("book_") || r.id.startsWith("log_")) && r.id.length < 200);
   if (!rows.length) { setStatus("No books or entries found in that backup."); return; }

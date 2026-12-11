@@ -1,6 +1,6 @@
-# Pagewell for iPhone
+# Bookfellow for iPhone
 
-An Expo app that ships the Pagewell web app (`../index.html`) inside a native shell, adding:
+An Expo app that ships the Bookfellow web app (`../index.html`) inside a native shell, adding:
 
 - **Evening reminder:** a daily local notification at a time you choose (Settings in the app), naming the books you're reading. Tapping it opens Today.
 - **Native share sheet** for Download backup.

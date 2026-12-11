@@ -12,7 +12,7 @@ import * as StoreReview from "expo-store-review";
 import { File, Paths } from "expo-file-system";
 import WEB from "./web-bundle";
 
-// The web app ships inside the app; it runs as if it were served from the Pagewell site,
+// The web app ships inside the app; it runs as if it were served from the Bookfellow site,
 // so sign-in and saved data work exactly as they do on the web.
 const SITE = "https://samueldavidring-del.github.io/pagewell/";
 const BG = { light: "#f4f6f8", dark: "#12161d" };
@@ -22,7 +22,7 @@ Notifications.setNotificationHandler({
 });
 
 function reminderText(books) {
-  if (!books || !books.length) return { title: "Did you read today?", body: "Log today's reading in Pagewell." };
+  if (!books || !books.length) return { title: "Did you read today?", body: "Log today's reading in Bookfellow." };
   if (books.length === 1) return { title: "Where are you in " + books[0] + "?", body: "Tap to log today's reading." };
   return { title: "Log today's reading", body: books.slice(0, 3).join(" · ") + (books.length > 3 ? " and more" : "") };
 }
@@ -32,7 +32,7 @@ async function scheduleReminder({ on, time, books }) {
   if (!on) return { ok: true, text: "Reminder off." };
   let perm = await Notifications.getPermissionsAsync();
   if (!perm.granted && perm.canAskAgain !== false) perm = await Notifications.requestPermissionsAsync();
-  if (!perm.granted) return { ok: false, text: "Notifications are turned off for Pagewell. Turn them on in the iPhone Settings app, then try again." };
+  if (!perm.granted) return { ok: false, text: "Notifications are turned off for Bookfellow. Turn them on in the iPhone Settings app, then try again." };
   const [h, m] = String(time || "20:30").split(":").map(Number);
   const hour = Number.isFinite(h) ? h : 20, minute = Number.isFinite(m) ? m : 30;
   await Notifications.scheduleNotificationAsync({
@@ -44,12 +44,12 @@ async function scheduleReminder({ on, time, books }) {
 }
 
 async function shareFile(filename, content) {
-  const safe = String(filename || "pagewell-backup.json").replace(/[^\w.-]+/g, "-");
+  const safe = String(filename || "bookfellow-backup.json").replace(/[^\w.-]+/g, "-");
   const file = new File(Paths.cache, safe);
   if (file.exists) file.delete();
   file.create();
   file.write(String(content || ""));
-  await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json", dialogTitle: "Save your Pagewell backup" });
+  await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json", dialogTitle: "Save your Bookfellow backup" });
 }
 
 const isAppPage = url => {
@@ -82,7 +82,7 @@ function Scanner({ visible, onDone }) {
         ) : (
           <View style={styles.center}>
             <Text style={[styles.h, { color: "#fff" }]}>Camera access needed</Text>
-            <Text style={[styles.p, { color: "#ddd" }]}>Pagewell uses the camera only to read the barcode on a book. You can allow it in the iPhone Settings app under Pagewell.</Text>
+            <Text style={[styles.p, { color: "#ddd" }]}>Bookfellow uses the camera only to read the barcode on a book. You can allow it in the iPhone Settings app under Bookfellow.</Text>
             {perm && perm.canAskAgain ? <Pressable style={styles.btn} onPress={requestPerm}><Text style={styles.btnText}>Allow camera</Text></Pressable> : null}
           </View>
         )}
@@ -142,7 +142,7 @@ function Main() {
       <Scanner visible={scanning} onDone={isbn => { setScanning(false); if (isbn) run(`window.pagewellNative && window.pagewellNative.scanned(${JSON.stringify(isbn)})`); }} />
       {failed ? (
         <View style={styles.center}>
-          <Text style={[styles.h, { color: scheme === "dark" ? "#eef0f3" : "#1c2026" }]}>Pagewell couldn't start</Text>
+          <Text style={[styles.h, { color: scheme === "dark" ? "#eef0f3" : "#1c2026" }]}>Bookfellow couldn't start</Text>
           <Text style={styles.p}>Check your connection, then try again.</Text>
           <Pressable style={styles.btn} onPress={() => { setFailed(false); }}><Text style={styles.btnText}>Try again</Text></Pressable>
         </View>

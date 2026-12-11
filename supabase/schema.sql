@@ -1,4 +1,4 @@
--- Pagewell: one table holds books, daily entries and Hundred Shelf progress.
+-- Bookfellow: one table holds books, daily entries and Hundred Shelf progress.
 -- Each row belongs to one signed-in user, and row-level security keeps it private to them.
 create table if not exists public.docs (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,

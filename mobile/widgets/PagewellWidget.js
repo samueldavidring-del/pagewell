@@ -3,7 +3,7 @@ import { containerBackground, font, foregroundStyle } from "@expo/ui/swift-ui/mo
 import { createWidget } from "expo-widgets";
 import { PlatformColor } from "react-native";
 
-// Pagewell's widget: reading volume and consistency at a glance.
+// Bookfellow's widget: reading volume and consistency at a glance.
 // Props are sent by the app whenever your log changes (see App.js), with entries scheduled for each midnight.
 const PagewellWidget = (props, environment) => {
   "widget";
@@ -31,7 +31,7 @@ const PagewellWidget = (props, environment) => {
   if (family === "accessoryRectangular") {
     return (
       <VStack alignment="leading" spacing={1}>
-        <Text modifiers={[font({ size: 13, weight: "semibold" })]}>Pagewell</Text>
+        <Text modifiers={[font({ size: 13, weight: "semibold" })]}>Bookfellow</Text>
         <Text modifiers={[font({ size: 13 })]}>{pagesText} pages this week</Text>
         <Text modifiers={[font({ size: 12 })]}>Read {days} of {of} days · {streakText}</Text>
       </VStack>

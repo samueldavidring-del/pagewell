@@ -1,4 +1,4 @@
--- Pagewell: lets a signed-in person delete their own account and all of their data.
+-- Bookfellow: lets a signed-in person delete their own account and all of their data.
 -- Run once in Supabase's SQL Editor.
 create or replace function public.delete_my_account()
 returns void

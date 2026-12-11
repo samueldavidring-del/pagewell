@@ -1,4 +1,4 @@
-# Pagewell
+# Bookfellow
 
 A personal reading tracker: daily page logs for print books, Kindle and audiobook %,
 pages and books for any time frame, and the Hundred Shelf (100 classics to read or listen to).
@@ -16,4 +16,4 @@ Open the site in Safari → Share → Add to Home Screen.
 
 ## Moving data
 In the old version, use Backup → Download backup (or Copy backup).
-In Pagewell, sign in, then use Restore at the bottom of the page.
+In Bookfellow, sign in, then use Restore at the bottom of the page.

@@ -1,6 +1,6 @@
 {
-  "name": "Pagewell",
-  "short_name": "Pagewell",
+  "name": "Bookfellow",
+  "short_name": "Bookfellow",
   "description": "Track your reading — pages, books, and the Hundred Shelf.",
   "start_url": "./",
   "display": "standalone",

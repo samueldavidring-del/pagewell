@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Pagewell",
+    "name": "Bookfellow",
     "slug": "pagewell",
     "scheme": "pagewell",
     "version": "1.1.0",
@@ -28,7 +28,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Pagewell uses the camera to read the barcode on a book, so you don't have to type its details.",
+          "cameraPermission": "Bookfellow uses the camera to read the barcode on a book, so you don't have to type its details.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -39,7 +39,7 @@
           "widgets": [
             {
               "name": "PagewellWidget",
-              "displayName": "Pagewell",
+              "displayName": "Bookfellow",
               "description": "Pages this week, days you read, and your streak.",
               "ios": {
                 "supportedFamilies": [

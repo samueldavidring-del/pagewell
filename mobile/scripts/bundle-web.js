@@ -1,5 +1,5 @@
 // Copies the web app (../index.html) into the iPhone app as a JS module,
-// so Pagewell opens instantly and its screens ship inside the app.
+// so Bookfellow opens instantly and its screens ship inside the app.
 const fs = require("fs");
 const path = require("path");
 const src = path.join(__dirname, "..", "..", "index.html");

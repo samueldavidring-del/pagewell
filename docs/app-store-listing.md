@@ -1,12 +1,12 @@
-# Pagewell — App Store listing
+# Bookfellow — App Store listing
 
 Paste these into App Store Connect. Character counts were checked against Apple's limits.
 
 ## App information
 | Field | Value |
 |---|---|
-| Name (30) | Pagewell: Reading Log |
-| Subtitle (30) | Book Tracker, Pages & Streaks *(from 1.1; was "Track pages, streaks & books")* |
+| Name (30) | Bookfellow: Reading Companion *(from 1.1; was "Pagewell: Reading Log")* |
+| Subtitle (30) | Book Tracker, Stats & Streaks *(from 1.1; was "Track pages, streaks & books")* |
 | Primary category | Books |
 | Secondary category | Lifestyle |
 | Content rights | Yes, the app shows third-party content: book titles, page counts and covers from Open Library (openlibrary.org), which offers them for free use. |
@@ -15,19 +15,30 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 ## Version 1.1.0 (changes from 1.0)
 The name, subtitle and keywords can only change when a new version is submitted. Paste these into the 1.1 version page; everything not listed here stays as it was.
 
-**Subtitle (30)**: "book tracker" is a far more common search than "track books". The name already covers "reading log", so no word is spent twice.
+**Name (30)**: Pagewell is renamed Bookfellow, because another reading app ("Pagewell: Reading Tracker") already used the name. Change it under App Information; Apple confirms there that the name is free.
 ```
-Book Tracker, Pages & Streaks
+Bookfellow: Reading Companion
 ```
 
-**Keywords (100 bytes, no spaces)**: none of these repeat a word from the name or subtitle, which Apple already indexes.
+**Subtitle (30)**: "book tracker" is a far more common search than "track books", and "stats" puts the charts up front. No word repeats the name.
 ```
-tbr,goal,audiobook,habit,library,reader,journal,ebook,isbn,scanner,widget,classics,stats,diary,shelf
+Book Tracker, Stats & Streaks
+```
+
+**Keywords (100 bytes, no spaces)**: none of these repeat a word from the name or subtitle, which Apple already indexes. "log" and "pages" came back in because the name no longer says "reading log". (97 bytes)
+```
+log,pages,tbr,goal,audiobook,habit,library,reader,journal,ebook,isbn,scanner,widget,classic,shelf
+```
+
+**Promotional text (170)**: can be changed any time, without a new version.
+```
+Pagewell is now Bookfellow. Same app, same account, same reading log. Read a little most days, and watch your pages, streaks and books add up.
 ```
 
 **What's New in This Version (4,000)**
 ```
-• Rate Pagewell: after you finish a book, you may see a quick prompt to rate the app. You can also rate it any time from Settings.
+• Pagewell is now Bookfellow. Same app, same account, and your reading log is exactly where you left it.
+• Rate Bookfellow: after you finish a book, you may see a quick prompt to rate the app. You can also rate it any time from Settings.
 • Small fixes and improvements.
 ```
 
@@ -45,10 +56,10 @@ No brand names (Goodreads, Kindle, Libby, Audible) in keywords: Apple rejects ot
 
 **Description (4,000)**
 ```
-Pagewell is a reading log built around one idea: read a little, most days. Instead of timing your sessions, it shows how many pages you read and how many days you showed up, so you can see your consistency grow week by week.
+Bookfellow is a reading log built around one idea: read a little, most days. Instead of timing your sessions, it shows how many pages you read and how many days you showed up, so you can see your consistency grow week by week.
 
 LOG IN SECONDS
-• Type the page you're on, or your Kindle or audiobook %, and Pagewell works out what you read today
+• Type the page you're on, or your Kindle or audiobook %, and Bookfellow works out what you read today
 • Paper books, ebooks and audiobooks all count
 • Skipped a few days? Log where you are now. Keep it as one big day, or spread the pages over the days you missed
 • Scan the barcode on a paper book to add it with its title, author, page count and cover
@@ -77,7 +88,7 @@ PRIVATE BY DESIGN
 • No ads, no tracking and no social feed
 • Your reading log is yours alone. Download a full backup or delete your account at any time from Settings
 
-Pagewell works on iPhone and on the web, and your log stays in sync between them.
+Bookfellow works on iPhone and on the web, and your log stays in sync between them.
 ```
 
 | Field | Value |
@@ -92,7 +103,7 @@ Pagewell works on iPhone and on the web, and your log stays in sync between them
 - Contact: Sam Ring · samueldavidring@gmail.com
 - Notes:
 ```
-Pagewell is a reading log. A demo account with sample books and reading history is provided below.
+Bookfellow is a reading log. A demo account with sample books and reading history is provided below.
 
 Things to try:
 • Today tab: type a page number for a book and tap Save. The tap feedback and progress bar update.
@@ -100,7 +111,7 @@ Things to try:
 • All books tab: tap any title for its reading panel; "Import your reading history" shows the Goodreads, Libby, Kindle and Audible import walkthroughs.
 • Start a book (Today tab): "Scan barcode" opens the camera to read a book's ISBN barcode.
 • Settings (gear, top right): Evening reminder schedules a daily local notification; Download backup opens the share sheet; Delete your account permanently deletes the account and its data.
-• Widget: long-press the Home Screen, tap +, search "Pagewell".
+• Widget: long-press the Home Screen, tap +, search "Bookfellow".
 
 The camera is used only to read book barcodes. Notifications are local and only sent if the user turns on the reminder. Book search, covers and page counts come from Open Library (openlibrary.org).
 ```
@@ -113,4 +124,4 @@ The camera is used only to read book barcodes. Notifications are local and only 
 - Everything else (location, contacts, health, browsing, purchases, diagnostics, usage data): **not collected**
 - Tracking: **No**
 
-Book searches and cover/page lookups go straight to Open Library and are answered in real time; Pagewell doesn't keep them, so they're not "collected" under Apple's definition.
+Book searches and cover/page lookups go straight to Open Library and are answered in real time; Bookfellow doesn't keep them, so they're not "collected" under Apple's definition.
