@@ -189,7 +189,7 @@ function Main() {
             if (/^(https?|mailto):/i.test(req.url)) Linking.openURL(req.url).catch(() => {});
             return false;
           }}
-          onLoadEnd={() => { if (pending.current) run(pending.current); }}
+          onLoadEnd={() => { if (pending.current) { run(pending.current); pending.current = null; } }}
           onContentProcessDidTerminate={() => web.current && web.current.reload()}
           onError={() => setFailed(true)}
         />

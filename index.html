@@ -884,6 +884,8 @@ $("current").addEventListener("submit", e => {
   write("log_" + id + "_" + date, entry);
   if (settings.spread) spreadGap(id, date);
   if (NATIVE) native({ type: "haptic", kind: "success" });
+  // saved: put the keyboard away (otherwise the re-render puts focus straight back in the box)
+  if (document.activeElement && e.target.contains(document.activeElement)) document.activeElement.blur();
   if (page >= total({ id, ...b }) && total({ id, ...b }) > 0) { const row = document.querySelector(`[data-finrow="${CSS.escape(id)}"]`); if (row) row.hidden = false; }
 });
 $("current").addEventListener("click", e => {
