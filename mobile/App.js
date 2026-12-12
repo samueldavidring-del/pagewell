@@ -9,6 +9,8 @@ import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import * as Sharing from "expo-sharing";
 import * as StoreReview from "expo-store-review";
+import * as QuickActions from "expo-quick-actions";
+import { useQuickActionCallback } from "expo-quick-actions/hooks";
 import { File, Paths } from "expo-file-system";
 import WEB from "./web-bundle";
 
@@ -41,6 +43,17 @@ async function scheduleReminder({ on, time, books }) {
   });
   const shown = new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   return { ok: true, text: "You'll get a reminder every day at " + shown + ". Tapping it opens the Today tab." };
+}
+
+// Long-press the app icon: one action per book being read (up to 4), then "Start a book" if there's room.
+const ICON = { audio: "symbol:headphones", kindle: "symbol:ipad", print: "symbol:book" };
+function setQuickActions(books) {
+  const items = (books || []).slice(0, 4).map(b => ({
+    id: "book-" + b.id, title: String(b.title || "Your book"), subtitle: b.sub || "Log today's reading",
+    icon: ICON[b.format] || ICON.print, params: { book: String(b.id) }
+  }));
+  if (items.length < 4) items.push({ id: "start", title: "Start a book", icon: "symbol:plus", params: { start: true } });
+  return QuickActions.setItems(items);
 }
 
 async function shareFile(filename, content) {
@@ -101,13 +114,23 @@ function Main() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [failed, setFailed] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const pendingTab = useRef(null);
+  // the last call into the web app, repeated when the page finishes loading (it may not be ready yet)
+  const pending = useRef(null);
 
   const run = useCallback(js => { if (web.current) web.current.injectJavaScript(js + "; true;"); }, []);
-  const openTab = useCallback(tab => {
-    pendingTab.current = tab;
-    run(`window.pagewellNative && window.pagewellNative.openTab(${JSON.stringify(tab)})`);
+  const callWeb = useCallback((method, arg) => {
+    const js = `window.pagewellNative && window.pagewellNative.${method}(${arg === undefined ? "" : JSON.stringify(arg)})`;
+    pending.current = js;
+    run(js);
   }, [run]);
+  const openTab = useCallback(tab => callWeb("openTab", tab), [callWeb]);
+
+  // quick actions: tapping a book opens its log entry; "Start a book" opens the add form
+  useQuickActionCallback(useCallback(a => {
+    const p = (a && a.params) || {};
+    if (p.book) callWeb("logBook", String(p.book));
+    else if (p.start) callWeb("startBook");
+  }, [callWeb]));
 
   // tapping the evening reminder opens the Today tab, whether the app was closed or not
   useEffect(() => {
@@ -124,6 +147,7 @@ function Main() {
     else if (msg.type === "review") {
       try { if (await StoreReview.hasAction()) await StoreReview.requestReview(); } catch {}
     }
+    else if (msg.type === "quickActions") setQuickActions(msg.books).catch(() => {});
     else if (msg.type === "widget") {
       try {
         const entries = (msg.timeline || []).map(e => ({ date: new Date(e.date), props: e.props })).filter(e => !isNaN(e.date));
@@ -165,7 +189,7 @@ function Main() {
             if (/^(https?|mailto):/i.test(req.url)) Linking.openURL(req.url).catch(() => {});
             return false;
           }}
-          onLoadEnd={() => { if (pendingTab.current) run(`window.pagewellNative && window.pagewellNative.openTab(${JSON.stringify(pendingTab.current)})`); }}
+          onLoadEnd={() => { if (pending.current) run(pending.current); }}
           onContentProcessDidTerminate={() => web.current && web.current.reload()}
           onError={() => setFailed(true)}
         />

@@ -736,8 +736,47 @@ function syncReminder() {
   lastReminderKey = key;
   native({ type: "reminder", on: !!r.on, time: r.time || "20:30", books: reading });
 }
+// Home-screen quick actions (long-press the app icon): the books you're reading, most recently
+// logged first, up to 4. The app adds "Start a book" when there's a free slot.
+let lastQuickKey = "", pendingQuick = null;
+function syncQuickActions() {
+  if (!NATIVE) return;
+  const list = bookList().filter(b => b.status === "reading")
+    .map(b => ({ b, last: (entriesFor(b.id).slice(-1)[0] || {}).date || b.start || "" }))
+    .sort((a, c) => c.last.localeCompare(a.last)).slice(0, 4)
+    .map(({ b }) => {
+      const pos = position(b), tot = total(b);
+      const sub = b.format === "audio" ? Math.round(Math.min(100, pos)) + "% listened" : tot ? "Page " + fmtN(pos) + " of " + fmtN(tot) : "Log today's reading";
+      return { id: b.id, title: b.title, sub, format: b.format };
+    });
+  const key = JSON.stringify(list);
+  if (key === lastQuickKey) return;
+  lastQuickKey = key;
+  native({ type: "quickActions", books: list });
+}
+// run a quick action once the book cards exist (on a cold launch the log is still loading)
+function runPendingQuick() {
+  if (!pendingQuick) return;
+  const q = pendingQuick;
+  if (q.start) {
+    pendingQuick = null;
+    showTab("log"); try { history.replaceState(null, "", "#log"); } catch {}
+    $("addForm").scrollIntoView({ block: "center" }); $("aTitle").focus();
+    return;
+  }
+  const inp = $("in-" + q.book);
+  if (!inp) { // not loaded yet (tried again after the next sync), or no longer being read
+    if (books[q.book] && books[q.book].status !== "reading") pendingQuick = null;
+    return;
+  }
+  pendingQuick = null;
+  showTab("log"); try { history.replaceState(null, "", "#log"); } catch {}
+  inp.closest(".card").scrollIntoView({ block: "center" }); inp.focus();
+}
 window.pagewellNative = {
   // called by the app
+  logBook(id) { pendingQuick = { book: String(id) }; showTab("log"); runPendingQuick(); },
+  startBook() { pendingQuick = { start: true }; runPendingQuick(); },
   reminderResult(ok, text) { if ($("rem-msg")) $("rem-msg").textContent = text; if (!ok && $("rem-on")) { $("rem-on").checked = false; saveSettings({ ...settings, reminder: { ...(settings.reminder || {}), on: false } }); } },
   openTab(t) { showTab(t); try { history.replaceState(null, "", "#" + t); } catch {} },
   async scanned(isbn) {
@@ -2327,6 +2366,8 @@ function startSync() {
     renderAll();
     syncReminder();
     syncWidget();
+    syncQuickActions();
+    runPendingQuick();
   }, () => setStatus("Couldn't reach your saved log. Check your connection and reload."));
 }
 
