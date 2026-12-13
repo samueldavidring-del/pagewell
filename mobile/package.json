@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.js",
   "scripts": {
-    "postinstall": "node scripts/bundle-web.js",
+    "postinstall": "patch-package && node scripts/bundle-web.js",
     "start": "node scripts/bundle-web.js && expo start",
     "ios": "node scripts/bundle-web.js && expo run:ios",
     "build:ios": "eas build --platform ios --profile production --auto-submit",
@@ -28,5 +28,8 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-webview": "14.0.1"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
   }
 }

@@ -1,0 +1,60 @@
+diff --git a/node_modules/expo-quick-actions/ios/AppDelegate.swift b/node_modules/expo-quick-actions/ios/AppDelegate.swift
+index 37558e0..b11e640 100644
+--- a/node_modules/expo-quick-actions/ios/AppDelegate.swift
++++ b/node_modules/expo-quick-actions/ios/AppDelegate.swift
+@@ -17,6 +17,11 @@ public class ExpoQuickActionsAppDelegate: ExpoAppDelegateSubscriber {
+   }
+ 
+   public func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
++    // Under the scene life cycle, a quick action that cold-starts the app is forwarded here
++    // before JavaScript is listening. Keep it so JS can collect it with takeInitial().
++    if !quickActionsObserving {
++      pendingAction = shortcutItem
++    }
+     NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)
+     completionHandler(true)
+   }
+diff --git a/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift b/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift
+index 252da49..b4c9aa2 100644
+--- a/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift
++++ b/node_modules/expo-quick-actions/ios/ExpoQuickActionsModule.swift
+@@ -72,6 +72,8 @@ func toActionObject(item: UIApplicationShortcutItem?) -> ActionObject? {
+ }
+ 
+ var initialAction: UIApplicationShortcutItem?
++var pendingAction: UIApplicationShortcutItem?
++var quickActionsObserving = false
+ 
+ public class ExpoQuickActionsModule: Module {
+     
+@@ -96,6 +98,14 @@ public class ExpoQuickActionsModule: Module {
+             }
+         }.runOnQueue(.main)
+         
++        // The action that launched the app, collected once (nil afterwards).
++        Function("takeInitial") { () -> [String: Any]? in
++            let item = pendingAction ?? initialAction
++            pendingAction = nil
++            initialAction = nil
++            return toActionObject(item: item)?.toDictionary()
++        }
++
+         AsyncFunction("isSupported") { () -> Bool in
+             return true
+         }
+@@ -103,6 +113,7 @@ public class ExpoQuickActionsModule: Module {
+         Events(onQuickAction)
+         
+         OnStartObserving {
++            quickActionsObserving = true
+             NotificationCenter.default.addObserver(
+                 self,
+                 selector: #selector(self.quickActionListener),
+@@ -112,6 +123,7 @@ public class ExpoQuickActionsModule: Module {
+         }
+         
+         OnStopObserving {
++            quickActionsObserving = false
+             NotificationCenter.default.removeObserver(
+                 self,
+                 name: Notification.Name(onQuickAction),

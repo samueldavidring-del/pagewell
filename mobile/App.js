@@ -10,7 +10,6 @@ import * as Notifications from "expo-notifications";
 import * as Sharing from "expo-sharing";
 import * as StoreReview from "expo-store-review";
 import * as QuickActions from "expo-quick-actions";
-import { useQuickActionCallback } from "expo-quick-actions/hooks";
 import { File, Paths } from "expo-file-system";
 import WEB from "./web-bundle";
 
@@ -114,23 +113,31 @@ function Main() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [failed, setFailed] = useState(false);
   const [scanning, setScanning] = useState(false);
-  // the last call into the web app, repeated when the page finishes loading (it may not be ready yet)
+  // a call into the web app made before the page has loaded waits here until it has
   const pending = useRef(null);
+  const loaded = useRef(false);
 
   const run = useCallback(js => { if (web.current) web.current.injectJavaScript(js + "; true;"); }, []);
   const callWeb = useCallback((method, arg) => {
     const js = `window.pagewellNative && window.pagewellNative.${method}(${arg === undefined ? "" : JSON.stringify(arg)})`;
-    pending.current = js;
-    run(js);
+    if (loaded.current) run(js); else pending.current = js;
   }, [run]);
   const openTab = useCallback(tab => callWeb("openTab", tab), [callWeb]);
 
   // quick actions: tapping a book opens its log entry; "Start a book" opens the add form
-  useQuickActionCallback(useCallback(a => {
+  const onQuickAction = useCallback(a => {
     const p = (a && a.params) || {};
     if (p.book) callWeb("logBook", String(p.book));
     else if (p.start) callWeb("startBook");
-  }, [callWeb]));
+  }, [callWeb]);
+  useEffect(() => {
+    const sub = QuickActions.addListener(onQuickAction);
+    // an action that cold-started the app arrived before this listener existed; collect it once
+    let first = null;
+    try { first = globalThis.expo?.modules?.ExpoQuickActions?.takeInitial?.() ?? null; } catch {}
+    if (first) onQuickAction(first);
+    return () => sub.remove();
+  }, [onQuickAction]);
 
   // tapping the evening reminder opens the Today tab, whether the app was closed or not
   useEffect(() => {
@@ -189,7 +196,8 @@ function Main() {
             if (/^(https?|mailto):/i.test(req.url)) Linking.openURL(req.url).catch(() => {});
             return false;
           }}
-          onLoadEnd={() => { if (pending.current) { run(pending.current); pending.current = null; } }}
+          onLoadStart={() => { loaded.current = false; }}
+          onLoadEnd={() => { loaded.current = true; if (pending.current) { run(pending.current); pending.current = null; } }}
           onContentProcessDidTerminate={() => web.current && web.current.reload()}
           onError={() => setFailed(true)}
         />
