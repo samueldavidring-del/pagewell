@@ -354,10 +354,18 @@ td .withcv { align-items: center; gap: 10px; }
 .bookview h2 { margin: 0; font-size: 1.3rem; }
 .bookview .bars { height: 160px; }
 .bv-note { font-size: 13px; color: var(--muted); min-height: 1.3em; }
+.bv-why { font-size: 13px; color: var(--read); margin-top: 4px; }
+.blurb { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; }
+.blurb-x { margin: 0; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.blurb-x.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.blurb-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--muted); }
+.blurb-foot a { color: inherit; }
+.blurb-foot span { margin-left: auto; }
+.blurb-more { font: inherit; font-size: 14px; font-weight: 600; color: var(--read); background: none; border: 0; padding: 8px 8px 8px 0; cursor: pointer; }
 .bv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 600px) { .bookview { top: auto; bottom: 0; transform: translateX(-50%); border-radius: 16px 16px 0 0; max-height: 88dvh; width: 100vw; } }
-[data-open] { cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
-[data-open]:hover, [data-open]:focus-visible { text-decoration-color: currentColor; }
+[data-open], [data-peek] { cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
+[data-open]:hover, [data-open]:focus-visible, [data-peek]:hover, [data-peek]:focus-visible { text-decoration-color: currentColor; }
 .tbl-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
@@ -490,7 +498,7 @@ li.done .t2 b { color: var(--muted); }
 <section class="view" id="v-hundred" role="tabpanel" hidden>
   <div class="listbar" id="listbar"></div>
   <div class="card wizard" id="wizard" hidden></div>
-  <p class="lede" id="hlede">One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.</p>
+  <p class="lede" id="hlede">One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap a title to see what it's about, <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.</p>
   <div class="ledger" id="hledger" aria-live="polite">
     <div class="meter m-read"><span class="lab">Read</span><span class="n2" id="c-read">0<small>/100</small></span><div class="bar"><i id="b-read"></i></div></div>
     <div class="meter m-audio"><span class="lab">Listened</span><span class="n2" id="c-audio">0<small>/100</small></span><div class="bar"><i id="b-audio"></i></div></div>
@@ -684,6 +692,146 @@ async function findCover(title, author) {
     } catch { return undefined; }
   }
   return 0;
+}
+// ---------- book descriptions (Open Library) ----------
+const BLURB_KEY = "pagewell-blurbs-v1", BLURB_KEEP = 200;
+let blurbCache = (() => { try { return JSON.parse(localStorage.getItem(BLURB_KEY) || "{}"); } catch { return {}; } })();
+const blurbBusy = new Map();
+// our own words for the list books where Open Library's description is missing, thin or for another edition
+const OWN_BLURBS = {
+  "notes-from-underground-fyodor-dostoevsky": "A bitter, brilliant former civil servant in St. Petersburg pours out his quarrel with reason, progress and himself, then recalls the humiliating episodes that shaped him. Short, darkly funny and unsettling, it is often called one of the first existentialist novels.",
+  "the-golden-compass-philip-pullman": "Lyra Belacqua lives among the scholars of an Oxford much like ours, except that every person's soul walks beside them as an animal called a daemon. When children start disappearing, she heads for the far North with a strange truth-telling instrument, armored bears and witches. The first book of His Dark Materials.",
+  "rosemary-s-baby-ira-levin": "Rosemary and Guy Woodhouse land a coveted apartment in an old New York building with an unsavory history and some very attentive neighbors. When Rosemary becomes pregnant, she starts to suspect that everyone around her wants something. A slow-tightening classic of paranoid horror.",
+  "einstein-his-life-and-universe-walter-isaacson": "Walter Isaacson's biography follows Albert Einstein from a rebellious patent clerk who couldn't get a teaching job to the most famous scientist in the world. Drawing on his letters, it explains his ideas in plain language and shows how his science grew out of the same independence that shaped his life and politics.",
+  "the-hidden-life-of-trees-peter-wohlleben": "Forester Peter Wohlleben shares what he has learned from decades in the woods: how trees communicate, support their neighbors, raise their young and respond to danger through roots, scent and fungi. An affectionate look at the forest as a community that may change how you take a walk.",
+  "sophie-s-world-jostein-gaarder": "Fourteen-year-old Sophie finds two questions in her mailbox: Who are you? Where does the world come from? So begins a secret correspondence course with a mysterious philosopher, from the ancient Greeks to the present, while something odd is going on in Sophie's own world. A mystery and a history of philosophy in one.",
+  "the-three-body-problem-liu-cixin": "During China's Cultural Revolution, a secret military project sends signals into space. Decades later, scientists are dying, and a researcher investigating why is drawn into a strange virtual reality game set on a world with three suns. The first book in a landmark science fiction trilogy of big ideas.",
+  "the-three-musketeers-alexandre-dumas": "Young d'Artagnan comes to Paris with little more than a sword and a temper, and manages to schedule duels with three musketeers on the same day. Athos, Porthos and Aramis become his friends instead, and together they face the schemes of Cardinal Richelieu and the dangerous Milady. A headlong classic adventure.",
+  "a-tale-of-two-cities-charles-dickens": "Freed after eighteen years in the Bastille, Doctor Manette is reunited in London with the daughter he never knew. But as revolution breaks out in France, his family and two very different men who love her are pulled back toward Paris and its terrors. Dickens's fast-moving novel of sacrifice and second chances.",
+  "the-little-prince-antoine-de-saint-exupery": "A pilot stranded in the desert meets a small boy who has come from a tiny planet, where he left behind a single, difficult rose. As the prince describes the odd grown-ups he met on his travels, a simple children's story becomes a gentle reflection on friendship, love and what really matters.",
+  "white-noise-don-delillo": "Jack Gladney teaches Hitler studies at a small American college and lives with his wife and their blended family amid a constant hum of television, shopping and worry. Then a chemical spill sends a toxic cloud over town and brings his fear of death into the open. A sharp, strange comedy of modern life.",
+  "the-hitchhiker-s-guide-to-the-galaxy-douglas-adams": "Arthur Dent is having a bad Thursday: his house is about to be knocked down, and then Earth is too, to make way for a hyperspace bypass. Rescued by his friend Ford Prefect, he sets off through the galaxy with a two-headed president, a depressed robot and a very useful guidebook. Gloriously silly science fiction.",
+  "mistborn-the-final-empire-brandon-sanderson": "Ash falls from the sky, mist rules the night and the immortal Lord Ruler has reigned for a thousand years. Vin, a street thief, discovers that she can draw magical powers from metals, and is recruited by a charismatic crew leader planning the ultimate heist: bringing down the empire. The first Mistborn book.",
+  "the-once-and-future-king-t-h-white": "A boy nicknamed the Wart is tutored by the wizard Merlyn, who turns him into a fish, a hawk and an ant to teach him about the world. He grows up to be King Arthur, who tries to replace might with justice. By turns funny, learned and heartbreaking, this is the classic modern telling of Camelot.",
+  "the-last-lion-winston-spencer-churchill-william-manchester": "A monumental biography of Winston Churchill, following him from a neglected Victorian childhood through war, journalism and politics, and the long years of being dismissed for his warnings about Hitler. Manchester brings both the man and his vanishing world vividly to life.",
+  "hiroshima-john-hersey": "On August 6, 1945, six ordinary people in Hiroshima were going about their morning when the atomic bomb fell. Reporter John Hersey follows what each of them saw and did in the hours and weeks that followed. Told in calm, plain prose, it is one of the most influential pieces of journalism ever written.",
+  "the-old-patagonian-express-paul-theroux": "Paul Theroux boards a commuter train near Boston and keeps going, riding the rails through Mexico, Central America and the Andes toward the far south of Argentina. Along the way come bad trains, odd companions and an evening reading to Jorge Luis Borges. A sharp-eyed, often grumpy travel classic.",
+  "crime-and-punishment-fyodor-dostoevsky": "Raskolnikov, a poor former student in St. Petersburg, convinces himself that an extraordinary person has the right to commit murder for a greater good. Then he acts on it. What follows is a gripping psychological duel with a patient investigator, and with his own conscience.",
+  "the-odyssey-homer": "The Trojan War is over, but Odysseus still isn't home. He must get past a Cyclops, a sorceress, the Sirens and an angry sea god, while in Ithaca his wife Penelope holds off a houseful of suitors and their son searches for news of him. The original epic of adventure and homecoming.",
+  "beowulf-anonymous": "A monster named Grendel is terrorizing the great hall of the Danish king, and the young warrior Beowulf crosses the sea to fight him. This Old English epic follows its hero through battles with three fearsome enemies, and reflects on courage, loyalty and how we are remembered.",
+  "nickel-and-dimed-barbara-ehrenreich": "Could you live on the wages of an entry-level job? Journalist Barbara Ehrenreich tries to find out, working as a waitress, a house cleaner and a store clerk and living on what she earns. Her funny, angry firsthand report from the late 1990s shows how hard it is to get by.",
+  "the-stranger-albert-camus": "Meursault, a detached young clerk in French Algiers, drifts through his mother's funeral, a new love affair and a friend's quarrel without feeling what people expect him to feel. Then a senseless act of violence on a blazing beach puts him on trial. A short, stark novel about honesty, indifference and the search for meaning.",
+  "man-s-search-for-meaning-viktor-frankl": "Psychiatrist Viktor Frankl describes what he endured and observed as a prisoner in Nazi concentration camps, and what helped some people hold on. From it he builds his case that our deepest drive is the search for meaning, and that we can choose our attitude even when everything else is taken away.",
+  "nineteen-eighty-four-george-orwell": "In a state where Big Brother watches everyone and the past is rewritten daily, Winston Smith's job is to alter old newspapers to match the Party's latest version of the truth. Quietly, dangerously, he begins to keep a diary and to want something more. The novel that gave us Newspeak, doublethink and the Thought Police.",
+  "love-in-the-time-of-cholera-gabriel-garcia-marquez": "As a young man, Florentino Ariza falls hopelessly in love with Fermina Daza, who marries a respected doctor instead. More than fifty years later, he gets a chance to declare himself again. A lush, funny and clear-eyed story about love in all its forms, set in a Caribbean port city.",
+  "a-man-called-ove-fredrik-backman": "Ove is the neighborhood grump: strict routines, firm principles and a short fuse. When a lively young family moves in next door and flattens his mailbox, his carefully ordered, lonely life starts to come undone in ways he didn't plan. A warm, funny novel about grief, community and unlikely friendship.",
+  "kafka-on-the-shore-haruki-murakami": "Fifteen-year-old Kafka runs away from home and takes refuge in a quiet private library. Meanwhile Nakata, an old man who can talk to cats, sets off on a journey he can't explain. Their stories draw together in a dreamlike novel of riddles, music, fate and fish falling from the sky.",
+  "twenty-thousand-leagues-under-the-seas-jules-verne": "Sent to hunt a mysterious sea monster, Professor Aronnax and two companions discover it is really a submarine, the Nautilus, and become the guests and prisoners of its brilliant, secretive Captain Nemo. A classic undersea adventure through coral forests, sunken ruins and polar ice.",
+  "around-the-world-in-eighty-days-jules-verne": "The precise and unflappable Phileas Fogg bets his fortune that he can circle the globe in eighty days. With his resourceful valet Passepartout beside him and a determined detective on his trail, he races by steamer, train and elephant to make it back to London in time.",
+  "doctor-zhivago-boris-pasternak": "Yuri Zhivago, a doctor and poet, tries to hold on to his family, his work and his love for Lara as war and revolution sweep Russia. A sweeping novel about private lives caught in the machinery of history.",
+  "the-name-of-the-rose-umberto-eco": "In 1327, the sharp-eyed friar William of Baskerville arrives at a wealthy Italian abbey with his young novice, just as monks begin to die in strange ways. The trail leads toward a labyrinthine library and its closely guarded secrets. Part murder mystery, part medieval puzzle box.",
+  "the-unbearable-lightness-of-being-milan-kundera": "In Prague around the 1968 Soviet invasion, a surgeon who won't be tied down, the wife who loves him, his artist mistress and her earnest lover try to work out what they owe one another. A novel of ideas about love, chance, politics and whether our choices carry any weight.",
+  "the-body-snatchers-jack-finney": "In a small California town, people start insisting that their relatives aren't really their relatives, even though they look and sound exactly the same. Dr. Miles Bennell assumes it's a passing delusion, until he finds evidence that it isn't. A fast, paranoid science fiction classic.",
+  "jonathan-strange-mr-norrell-susanna-clarke": "In an alternate England during the Napoleonic Wars, magic is something gentlemen only study, until the reclusive Mr Norrell proves he can actually do it. Then the daring Jonathan Strange becomes his pupil, and their rivalry begins. A witty, footnoted epic of magicians, war and dangerous fairy bargains.",
+  "the-lies-of-locke-lamora-scott-lynch": "In the canal city of Camorr, Locke Lamora and his Gentleman Bastards are con artists who secretly rob the rich while pretending to be small-time thieves. In the middle of their boldest swindle, a mysterious figure starts a war in the underworld and drags them in. A clever, dark and funny fantasy heist.",
+  "harry-potter-and-the-sorcerer-s-stone-j-k-rowling": "Harry Potter has spent ten miserable years in a cupboard under the stairs when a letter reveals that he is a wizard. At Hogwarts School he finds friends, lessons in magic, a talent for flying, and a dangerous secret hidden inside the castle. The first book in the series.",
+  "the-girl-with-the-dragon-tattoo-stieg-larsson": "Disgraced journalist Mikael Blomkvist is hired by an aging industrialist to find out what happened to his niece, who vanished from the family's island decades ago. Helping him is Lisbeth Salander, a brilliant and fiercely private hacker. A dark Swedish thriller that includes scenes of sexual violence.",
+  "11-22-63-stephen-king": "High school teacher Jake Epping learns that the back of a local diner holds a doorway to 1958, and takes on a mission: stay in the past long enough to stop the assassination of John F. Kennedy. But the past doesn't want to be changed, and Jake starts to build a life there.",
+  "book-lovers-emily-henry": "Nora Stephens is a sharp New York literary agent, the kind of woman who gets dumped in small-town romances. Talked into a month in North Carolina with her sister, she keeps running into Charlie, a brooding editor she already dislikes. A smart, funny romance about books, sisters and rewriting your own story.",
+  "the-autobiography-of-malcolm-x-malcolm-x-alex-haley": "Told to journalist Alex Haley, this is Malcolm X's account of his life: a childhood marked by loss, years of hustling and prison, his rise as a voice of the Nation of Islam, and the changes in his thinking that followed. A landmark American story of anger, faith and reinvention.",
+  "greenlights-matthew-mcconaughey": "Drawing on decades of diaries, actor Matthew McConaughey tells stories from his Texas childhood, his travels and his film career, along with the lessons he took from them. His theme is learning when to push, when to wait and how to turn life's red lights green. Part memoir, part offbeat life advice.",
+  "golf-in-the-kingdom-michael-murphy": "On his way to India, a young traveler stops to play a Scottish links course and meets Shivas Irons, a golf professional who is also a mystic. One round and one long night change how he sees the game and himself. A cult favorite about golf as a path to self-knowledge.",
+  "empire-of-pain-patrick-radden-keefe": "An investigative history of three generations of the Sackler family, known for their giving to museums and universities, and of Purdue Pharma, the company behind OxyContin. Patrick Radden Keefe traces how the fortune was made, how the painkiller was marketed and how the family responded as the opioid crisis grew.",
+  "an-immense-world-ed-yong": "Every animal lives inside its own bubble of sensation. Science writer Ed Yong explores what it's like to smell as a dog does, to see ultraviolet, to navigate by echoes or to feel electric and magnetic fields. A tour of hidden worlds that surround us, and a fresh way to see our own.",
+  "high-output-management-andrew-s-grove": "Former Intel CEO Andy Grove explains management as a practical craft, starting with a simple breakfast-factory example. He covers how to measure output, run meetings, hold one-on-ones, make decisions and motivate people. A short, concrete guide that is still a favorite among founders and new managers.",
+  "the-hundred-year-old-man-who-climbed-out-of-the-window-and-disappeared-jonas-jonasson": "On his hundredth birthday, Allan Karlsson skips the party by climbing out of his nursing home window in his slippers. A stolen suitcase soon has criminals and police chasing him across Sweden, while flashbacks reveal his unlikely brushes with the biggest events of the twentieth century. A deadpan comic adventure."
+};
+function ownBlurb(title) { const b = H_BY_NORM[normT(title)]; return b && OWN_BLURBS[b.id] ? { x: OWN_BLURBS[b.id], own: true } : null; }
+const mainTitle = t => String(t || "").split(/:\s| \(/)[0];
+// Open Library text is written by many hands: strip markup, links, source credits and "also contained in" lists.
+function cleanBlurb(d) {
+  let s = Array.isArray(d) ? d[0] : d;
+  if (s && typeof s === "object") s = s.value;
+  s = String(s || "").replace(/\r/g, "");
+  s = s.split(/\n\s*-{3,}|(?:^|\n)[ \t*#_]*(?:(?:also )?contained in|contains|see also|preceded by|followed by|other editions)\b[^\n]{0,20}:?[ \t*_]*(?:\n|$)/i)[0];
+  s = s.replace(/<(?:br|\/p)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  s = s.replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, "")
+    .replace(/\(?\s*\[?\b(?:source|from)\b:?\s*(?:\[[^\]]*\])?(?:\([^)]*\)|\[\d+\]|https?:\/\/\S+)+\s*\]?\)?/gi, "")
+    .replace(/!?\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/\s?\[\d+\]/g, "").replace(/https?:\/\/\S+/g, "")
+    .replace(/\\([[\]*_()])/g, "$1").replace(/\*{1,3}|(^|\s)_{1,2}(?=\S)|(\S)_{1,2}(?=\s|$)/gm, "$1$2").replace(/^#+\s*/gm, "");
+  s = s.replace(/\s*[-–—(]*\s*(?:(?:from )?(?:the )?(?:publisher(?:'s)?(?: description)?|(?:back |front )?(?:cover|jacket)(?: flap| copy)?|container|amazon(?:\.com)?|goodreads|wikipedia))\.?\)?\s*$/i, (m) => /[-–—(]/.test(m) ? "" : m);
+  s = s.replace(/\s*\(?\b(?:source|from)\b:?\s*\)?\s*$/i, "").replace(/\n\s*\\?[-–—]+\s*[^\n.]{0,40}(?:jacket|cover|publisher|flap)[^\n]{0,20}$/i, "").replace(/\\(?=[-\W])/g, "");
+  s = s.replace(/\[\d+\]/g, "").replace(/\s*[-–—]+\s*book jacket\.?\s*$/i, "").replace(/\s*(?:\n\s*followed by:[^\n]*)?\s*\(source:[^)]*\)\s*$/i, "");
+  s = s.replace(/[ \t\u00a0]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{2,}/g, "\n\n").replace(/[\s"]*-{2,}[\s"]*$/, "").trim();
+  if (s[0] === '"' && (s.match(/"/g) || []).length % 2) s = s.slice(1).trim();
+  if (s.length > 1500) { const cut = s.slice(0, 1500), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"), cut.lastIndexOf("? "), cut.lastIndexOf("! ")); s = end > 600 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, "") + "…"; }
+  return s;
+}
+function looksEnglish(s) {
+  const w = s.toLowerCase().match(/[a-zà-ÿ']+/g) || [];
+  return w.length > 0 && w.filter(x => /^(the|and|of|a|an|to|in|is|his|her|with|for|that|by|on|who)$/.test(x)).length / w.length > 0.12;
+}
+function pickBlurb(docs, title, author) {
+  const bare = t => normT(mainTitle(t)).replace(/^(the|a|an) /, ""), want = bare(title), ln = normT(lastName(author));
+  let best = null;
+  (docs || []).forEach((d, i) => {
+    // translated books are often filed under the author's and title's original-language names
+    if (ln && ![...(d.author_name || []), ...(d.author_alternative_name || [])].some(a => normT(a).includes(ln))) return;
+    const t = String(d.title || "");
+    if (/\/|adapt(?:ed|ation)|abridged|graphic novel|study guide|sparknotes|cliffs ?notes|young readers|untold|other stories|other works|box(?:ed)? set|\bbook [2-9]\b/i.test(t)) return;
+    const text = cleanBlurb(d.description);
+    if (text.length < 60 || !looksEnglish(text)) return;
+    const got = bare(t);
+    // otherwise it's a different book by the same author, often a sequel whose description gives this one away
+    const foreign = /[^\u0000-\u024f\u2000-\u206f]/.test(t);
+    if (got !== want && !(" " + got + " ").includes(" " + want + " ") && !normT(text.slice(0, foreign ? 400 : 60).replace(/:/g, " ")).includes(want)) return;
+    if (got !== want && /picks up (?:right |just )?where|sequel to|continu(?:es|ing) the stor/i.test(text)) return;
+    let s = -i;
+    if (got === want) s += 10;
+    if (/graphic novel|abridged|adapt(?:ed|ation) (?:of|for|by)|simplified|simpler version|retelling|study guide|compilation of|text searchable|headwords|e?bundle|box(?:ed)? set|sequel to/i.test(text)) s -= 12;
+    if (text.length < 120) s -= 2;
+    if (!best || s > best.s) best = { s, text, key: d.key };
+  });
+  return best && { x: best.text, k: best.key };
+}
+// -> { x: text, k: work key }, null when there isn't one, undefined when the lookup failed
+function findBlurb(title, author) {
+  const k = ckey(title, author), own = ownBlurb(title);
+  if (own) return Promise.resolve(own);
+  if (k in blurbCache) return Promise.resolve(blurbCache[k] || null);
+  if (blurbBusy.has(k)) return blurbBusy.get(k);
+  const job = (async () => {
+    const t = mainTitle(title), a = String(author || "").split(/,|&| and /)[0].trim();
+    const tries = ["title=" + encodeURIComponent(t) + (a ? "&author=" + encodeURIComponent(a) : ""), "q=" + encodeURIComponent((t + " " + a).trim())];
+    let hit = null;
+    for (const q of tries) {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+      try {
+        const r = await fetch("https://openlibrary.org/search.json?" + q + "&fields=key,title,author_name,author_alternative_name,description&limit=8", { signal: ctl.signal });
+        if (!r.ok) return undefined;
+        hit = pickBlurb((await r.json()).docs, title, author);
+      } catch { return undefined; } finally { clearTimeout(timer); }
+      if (hit) break;
+    }
+    blurbCache[k] = hit || 0;
+    const ks = Object.keys(blurbCache); ks.slice(0, Math.max(0, ks.length - BLURB_KEEP)).forEach(x => delete blurbCache[x]);
+    try { localStorage.setItem(BLURB_KEY, JSON.stringify(blurbCache)); } catch {}
+    return hit;
+  })().finally(() => blurbBusy.delete(k));
+  blurbBusy.set(k, job);
+  return job;
+}
+const blurbBox = () => `<section class="blurb" id="bvBlurb" aria-label="About this book"><b>About this book</b><p class="blurb-x muted" id="bvBlurbText">Looking up a description…</p></section>`;
+async function fillBlurb(title, author) {
+  const box = $("bvBlurb"); if (!box) return;
+  const hit = await findBlurb(title, author);
+  if (!box.isConnected) return; // another book was opened meanwhile
+  const p = box.querySelector(".blurb-x");
+  if (!hit) { p.textContent = hit === null ? "No description available for this one yet." : "Couldn't load a description. Check your connection and try again."; return; }
+  p.textContent = hit.x; p.classList.remove("muted"); p.classList.add("clamp");
+  const src = /^\/works\/OL\d+W$/.test(hit.k || "") ? `<a href="https://openlibrary.org${hit.k}" target="_blank" rel="noopener">Open Library</a>` : "Open Library";
+  box.insertAdjacentHTML("beforeend", `<div class="blurb-foot"><button type="button" class="blurb-more" id="bvMore" aria-expanded="false" aria-controls="bvBlurbText">Read more</button>${hit.own ? "" : `<span>From ${src}</span>`}</div>`);
+  if (p.scrollHeight <= p.clientHeight + 2) { if (hit.own) box.querySelector(".blurb-foot").remove(); else $("bvMore").hidden = true; }
 }
 // ---------- iPhone app bridge (only active inside the Pagewell app) ----------
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
@@ -1077,6 +1225,7 @@ function openBook(id) {
   $("bookView").innerHTML = `
     <div class="bv-head"><div class="withcv">${coverHTML(b.title, b.author, "l", b.id)}<span><h2 id="bvTitle">${esc(b.title)}</h2><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.author ? " · " : ""}${esc(status)}</div></span></div>
       <div style="display:flex;gap:8px;align-items:center"><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span><button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div></div>
+    ${blurbBox()}
     <div class="figs">
       <div class="fig1"><span class="v">${audio ? Math.round(Math.min(100, total)) + "%" : fmtN(Math.round(total))}</span><span class="l">${audio ? "listened" : "pages read"}</span></div>
       <div class="fig1"><span class="v">${n}</span><span class="l">${b.status === "finished" ? "days start to finish" : "days so far"}</span></div>
@@ -1090,9 +1239,26 @@ function openBook(id) {
       <p class="bv-note" id="bvNote">${estAll ? "No daily entries for this book, so its pages are spread evenly from start to finish." : "Hover or tap a bar for that " + unit + "."}</p>
     </div>
     <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button></div>`;
-  bvReturn = document.activeElement; bvId = id;
+  bvId = id; showBookView(b.title, b.author);
+}
+function showBookView(title, author) {
+  bvReturn = document.activeElement;
   $("bookView").hidden = false; $("bvBack").hidden = false; document.body.style.overflow = "hidden";
+  $("bookView").scrollTop = 0;
   $("bvClose").focus();
+  fillBlurb(title, author);
+}
+// a book on the list that isn't in the log yet: what it is, why it was picked, and a way to start it
+function openPreview(hid) {
+  const h = H_BY_ID[hid]; if (!h) return;
+  const why = isCustom() && listDoc.reasons && listDoc.reasons[hid];
+  bvId = null; bvBuckets = [];
+  $("bookView").innerHTML = `
+    <div class="bv-head"><div class="withcv">${coverHTML(h.t, h.a, "l")}<span><h2 id="bvTitle">${esc(h.t)}</h2><div class="muted" style="font-size:14px">${esc(h.a)} · ${esc(h.y)}${h.pages ? ` · ${h.pages} pages` : ""}</div>${why ? `<div class="bv-why">${esc(why)}</div>` : ""}</span></div>
+      <button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div>
+    ${blurbBox()}
+    <div class="bv-actions"><button class="btn primary" type="button" id="bvStart" data-hid="${esc(hid)}">Start this book</button></div>`;
+  showBookView(h.t, h.a);
 }
 function openSettings() { $("settings").hidden = false; $("setBack").hidden = false; document.body.style.overflow = "hidden"; $("setClose").focus(); }
 function closeSettings() { $("settings").hidden = true; $("setBack").hidden = true; document.body.style.overflow = ""; $("openSettings").focus(); }
@@ -1104,6 +1270,8 @@ function closeBook() { $("bookView").hidden = true; $("bvBack").hidden = true; d
 $("bvBack").addEventListener("click", closeBook);
 $("bookView").addEventListener("click", e => {
   if (e.target.id === "bvClose") { closeBook(); return; }
+  if (e.target.id === "bvMore") { const open = $("bvBlurbText").classList.toggle("clamp"); e.target.textContent = open ? "Read more" : "Show less"; e.target.setAttribute("aria-expanded", String(!open)); return; }
+  if (e.target.id === "bvStart") { const h = H_BY_ID[e.target.dataset.hid]; closeBook(); startFromList(h); return; }
   if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) { showTab("books"); try { history.replaceState(null, "", "#books"); } catch {} editing = id; renderEditor(); $("editor").scrollIntoView({ block: "start" }); } return; }
   const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar);
 });
@@ -1222,6 +1390,8 @@ function renderEditor() {
 // any logged book title in the app opens its reading panel
 document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o && !o.closest("#bookView")) { e.preventDefault(); openBook(o.dataset.open); } });
 document.addEventListener("keydown", e => { const o = e.target.closest && e.target.closest("[data-open]"); if (o && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openBook(o.dataset.open); } });
+document.addEventListener("click", e => { const o = e.target.closest("[data-peek]"); if (o) openPreview(o.dataset.peek); });
+document.addEventListener("keydown", e => { const o = e.target.closest && e.target.closest("[data-peek]"); if (o && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPreview(o.dataset.peek); } });
 const openAttr = id => id && books[id] ? ` data-open="${esc(id)}" role="button" tabindex="0" title="See your reading of this book"` : "";
 function loggedFor(h) {
   const n = normT(h.t);
@@ -1275,13 +1445,13 @@ function renderHundred() {
   const reading = new Set(bookList().filter(b => b.status === "reading" && b.hundredId).map(b => b.hundredId));
   const L = activeList(), total = L.length, custom = isCustom();
   $("hlede").innerHTML = custom
-    ? `Your personal list of ${total}, picked from your answers and your reading history. Finishing one in your log checks it off here automatically. Tap <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`
-    : `One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`;
+    ? `Your personal list of ${total}, picked from your answers and your reading history. Finishing one in your log checks it off here automatically. Tap a title to see what it's about, <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`
+    : `One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap a title to see what it's about, <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`;
   const row = (b, n) => {
     const r = !!hstate.read[b.id], a = !!hstate.audio[b.id], on = reading.has(b.id);
     const why = custom && listDoc.reasons && listDoc.reasons[b.id];
     return `<li class="book${r || a ? " done" : ""}"><span class="n">${String(n).padStart(3, "0")}</span>
-        <span class="t2 withcv">${coverHTML(b.t, b.a, "s")}<span><b${(() => { const lb = loggedFor(b); return lb ? openAttr(lb.id) : ""; })()}>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span></span>
+        <span class="t2 withcv">${coverHTML(b.t, b.a, "s")}<span><b${(() => { const lb = loggedFor(b); return lb ? openAttr(lb.id) : ` data-peek="${esc(b.id)}" role="button" tabindex="0" title="See what this book is about"`; })()}>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span></span>
         <span class="acts">
           <button class="tog read" data-k="read" data-id="${b.id}" aria-pressed="${r}" aria-label="Read: ${esc(b.t)}">${ICON.read}Read</button>
           <button class="tog audio" data-k="audio" data-id="${b.id}" aria-pressed="${a}" aria-label="Listened: ${esc(b.t)}">${ICON.audio}Listened</button>
@@ -1306,6 +1476,13 @@ function renderHundred() {
   const cr = L.filter(b => hstate.read[b.id]).length, ca = L.filter(b => hstate.audio[b.id]).length, ce = L.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
   [["read", cr], ["audio", ca], ["any", ce]].forEach(([k, v]) => { $("c-" + k).innerHTML = `${v}<small>/${total}</small>`; $("b-" + k).style.width = (total ? v / total * 100 : 0) + "%"; });
 }
+function startFromList(h) {
+  if (!h) return;
+  if (bookList().some(b => b.status === "reading" && b.hundredId === h.id)) { showTab("log"); return; }
+  $("aTitle").value = h.t; $("aAuthor").value = h.a; $("aPages").value = h.pages || ""; showTab("log");
+  $("addForm").scrollIntoView({ block: "start" }); $("aPages").focus();
+  setStatus(`Choose a format and page count for ${h.t}, then add it.`);
+}
 $("v-hundred").addEventListener("click", async e => {
   const chip = e.target.closest(".hcontrols .fchip");
   if (chip) { hfilter = chip.dataset.f; document.querySelectorAll(".hcontrols .fchip").forEach(c => c.setAttribute("aria-pressed", String(c === chip))); renderHundred(); return; }
@@ -1313,11 +1490,7 @@ $("v-hundred").addEventListener("click", async e => {
   if (tog) { markHundred(tog.dataset.id, tog.dataset.k, !hstate[tog.dataset.k][tog.dataset.id]); renderHundred(); return; }
   const st = e.target.closest("[data-start]");
   if (st) {
-    const h = H_BY_ID[st.dataset.start]; if (!h) return;
-    if (bookList().some(b => b.status === "reading" && b.hundredId === h.id)) { showTab("log"); return; }
-    $("aTitle").value = h.t; $("aAuthor").value = h.a; $("aPages").value = h.pages || ""; showTab("log");
-    $("addForm").scrollIntoView({ block: "start" }); $("aPages").focus();
-    setStatus(`Choose a format and page count for ${h.t}, then add it.`);
+    startFromList(H_BY_ID[st.dataset.start]);
     return;
   }
   const cp = e.target.closest("[data-copy]");
