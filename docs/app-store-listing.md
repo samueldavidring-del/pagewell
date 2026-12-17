@@ -27,7 +27,9 @@ tbr,goal,audiobook,habit,library,reader,journal,ebook,isbn,scanner,widget,classi
 
 **What's New in This Version (4,000)**
 ```
+• Quick actions: press and hold the Pagewell icon to jump straight to a book you're reading, or start a new one.
 • Rate Pagewell: after you finish a book, you may see a quick prompt to rate the app. You can also rate it any time from Settings.
+• The keyboard now closes after you save a day's reading.
 • Small fixes and improvements.
 ```
 
