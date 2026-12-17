@@ -82,9 +82,9 @@ Pagewell works on iPhone and on the web, and your log stays in sync between them
 
 | Field | Value |
 |---|---|
-| Support URL | https://samueldavidring-del.github.io/pagewell/support.html |
-| Marketing URL | https://samueldavidring-del.github.io/pagewell/ |
-| Privacy Policy URL | https://samueldavidring-del.github.io/pagewell/privacy.html |
+| Support URL | https://pagewellapp.com/support.html |
+| Marketing URL | https://pagewellapp.com/ |
+| Privacy Policy URL | https://pagewellapp.com/privacy.html |
 | Copyright | 2026 Sam Ring |
 
 ## App Review information
