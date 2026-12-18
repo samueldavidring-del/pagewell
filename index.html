@@ -191,6 +191,12 @@ td .withcv { align-items: center; gap: 10px; }
 .prog-bar { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
 .prog-bar i { display: block; height: 100%; background: var(--ink); }
 .prog-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.mins { font-size: 13px; color: var(--muted); margin: 0; }
+.mins b { color: var(--audio); }
+.mins:empty { display: none; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.len { display: flex; gap: 8px; }
+.len input { min-width: 0; width: 100%; }
 .logrow { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
 .logrow .field { flex: 1 1 140px; max-width: 220px; }
 .logged { font-size: 13px; color: var(--read); font-weight: 600; }
@@ -220,6 +226,7 @@ td .withcv { align-items: center; gap: 10px; }
       <label class="field">Format<select id="aFormat"><option value="print">Paperback / hardcover</option><option value="kindle">Kindle</option><option value="audio">Audiobook</option></select></label>
       <label class="field" id="aPagesWrap">Pages in the book<input id="aPages" type="number" min="1" inputmode="numeric"></label>
       <label class="field" id="aStartPageWrap">Already on page<input id="aStartPage" type="number" min="0" inputmode="numeric" value="0"></label>
+      <div class="field" id="aLenWrap" hidden><span>Audiobook length (optional)</span><span class="len"><input id="aLenH" type="number" min="0" inputmode="numeric" placeholder="hours" aria-label="Audiobook length, hours"><input id="aLenM" type="number" min="0" max="59" inputmode="numeric" placeholder="min" aria-label="Audiobook length, minutes"></span></div>
       <label class="field">Started on<input id="aStart" type="date"></label>
     </div>
     <p class="hint" id="aHint">For Kindle books, enter the print page count (it's on the book's Amazon page). Daily you'll type the % from your Kindle and it's converted to pages.</p>
@@ -266,7 +273,11 @@ td .withcv { align-items: center; gap: 10px; }
 .legend i.est { background: repeating-linear-gradient(135deg, var(--read) 0 3px, var(--read-soft) 3px 6px); }
 .fin { list-style: none; margin: 0; padding: 0; }
 .fin li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
-@media (max-width: 600px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars { height: 140px; } }
+.figs.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chart.aud .bars .b i { background: var(--audio); }
+.chart.aud .bars .b.est i, .chart.aud .legend i.est { background: repeating-linear-gradient(135deg, var(--audio) 0 3px, var(--audio-soft) 3px 6px); }
+.chart.aud .legend i { background: var(--audio); }
+@media (max-width: 600px) { .figs, .figs.six { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars { height: 140px; } }
 </style>
 <div class="bv-back" id="setBack" hidden></div>
 <div class="bookview settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
@@ -307,7 +318,7 @@ td .withcv { align-items: center; gap: 10px; }
       <p class="status" id="del-msg" role="status"></p>
     </div>
     <p class="muted" id="delSignedOut">Sign in to delete your account.</p>
-    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Pagewell · web version 2026.12.10</p>
+    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Pagewell · web version 2026.12.17</p>
   </div>
 </div>
 <div class="bv-back" id="bvBack" hidden></div>
@@ -327,24 +338,31 @@ td .withcv { align-items: center; gap: 10px; }
     <label class="field">From<input type="date" id="cFrom"></label>
     <label class="field">To<input type="date" id="cTo"></label>
   </div>
-  <div class="figs">
+  <div class="figs" id="statFigs">
     <div class="fig1"><span class="v" id="sPages">0</span><span class="l">pages read</span></div>
     <div class="fig1"><span class="v" id="sBooks">0</span><span class="l">books finished</span></div>
     <div class="fig1"><span class="v" id="sPace">0</span><span class="l">pages per day</span></div>
     <div class="fig1"><span class="v" id="sDays">0</span><span class="l" id="sDaysL">days with reading</span></div>
+    <div class="fig1" id="figMin" hidden><span class="v" id="sMin">0</span><span class="l">listened</span></div>
+    <div class="fig1" id="figMinDay" hidden><span class="v" id="sMinDay">0</span><span class="l">listening per day</span></div>
   </div>
   <div class="chart" id="chartBox">
     <div class="tip" id="tip" role="status" hidden></div>
+    <div class="ranges" id="chartMode" role="group" aria-label="Chart shows" style="margin-bottom:10px" hidden>
+      <button class="rng" type="button" data-m="pages" aria-pressed="true">Pages</button>
+      <button class="rng" type="button" data-m="min" aria-pressed="false">Listening time</button>
+    </div>
     <div class="sec-head" style="margin-bottom:10px"><b id="chartTitle">Pages per day</b><span class="status" id="streak"></span></div>
     <div class="bars" id="bars"></div>
     <div class="xl" id="xl"></div>
-    <div class="legend"><span><i></i>Logged pages</span><span><i class="est"></i>Estimated (book finished without daily entries, spread evenly)</span><span>Hover or tap a bar to see which books.</span></div>
+    <div class="legend"><span><i></i>Logged</span><span><i class="est"></i>Estimated (book finished without daily entries, spread evenly)</span><span>Hover or tap a bar to see which books.</span></div>
   </div>
   <div>
     <h2 style="font-size:1.15rem;margin-bottom:6px">Finished in this time frame</h2>
     <ul class="fin" id="finList"></ul>
   </div>
-  <p class="hint">Audiobooks count toward books finished but not toward pages.</p>
+  <p class="hint">Audiobooks count toward books finished and listening time, but not toward pages. If you listen to a book you're also reading, that part counts as both.</p>
+  <p class="hint" id="minHint" hidden></p>
 </section>
 
 <style>
@@ -612,13 +630,77 @@ const bookList = () => Object.entries(books).map(([id, b]) => ({ id, ...b }));
 function entriesFor(id) { return Object.values(logs).filter(e => e.bookId === id).sort((a, b) => a.date < b.date ? -1 : 1); }
 function position(b) { const es = entriesFor(b.id); return es.length ? es[es.length - 1].page : (b.startPage || 0); }
 function total(b) { return b.format === "audio" ? 100 : (b.pages || 0); }
-// day -> {pages, est}
+// ---- audiobook minutes ----
+// Minutes are worked out from the % listened and the audiobook's length, never stored per day, so
+// correcting a length corrects every past day too. Without a length, it's estimated from the page count:
+// about 275 words a page, read aloud at about 155 words a minute.
+const MIN_PER_PAGE = 1.8;
+function audioLen(b) {
+  if (b.audioMin > 0) return { min: b.audioMin, est: false };
+  const n = normT(b.title), cat = H_BY_NORM[n];
+  const pages = b.pages || (cat && cat.pages && (!b.author || lastName(cat.a) === lastName(b.author)) ? cat.pages : 0) || pagesCache[n + "|" + lastName(b.author)] || 0;
+  return pages > 0 ? { min: pages * MIN_PER_PAGE, est: true } : null;
+}
+const fmtMin = m => { m = Math.round(m); return m < 60 ? m + " min" : fmtN(Math.floor(m / 60)) + "h" + (m % 60 ? " " + m % 60 + "m" : ""); };
+const aboutMin = (m, est) => (est ? "~" : "") + fmtMin(m);
+// day -> { m: minutes, est: spread evenly because there are no daily entries }, or null if the length is unknown.
+// For a book that's both read and heard, only listening that moves past where you'd already read counts.
+function audioDays(b, es = entriesFor(b.id)) {
+  const L = audioLen(b), out = {}; if (!L) return null;
+  const per = L.min / 100, pc = v => Math.max(0, Math.min(100, v || 0));
+  if (b.format === "audio") {
+    let prev = pc(b.startPage);
+    if (es.length) for (const e of es) { const v = pc(e.pct ?? e.page); out[e.date] = { m: Math.max(0, v - prev) * per, est: false }; prev = Math.max(prev, v); }
+    else if (b.status === "finished" && b.start && b.end) {
+      const n = Math.max(1, daysBetween(b.start, b.end) + 1);
+      for (let i = 0; i < n; i++) out[addDays(b.start, i)] = { m: (100 - prev) * per / n, est: true };
+    }
+    return out;
+  }
+  if (!b.pages) return out;
+  let pos = pc((b.startPage || 0) / b.pages * 100);
+  for (const e of es) {
+    if (e.audioPct != null) {
+      const a = pc(e.audioPct), read = e.readPage != null ? pc(e.readPage / b.pages * 100) : e.pct;
+      // read and listened on the same day: whichever is less far along came first
+      const from = read != null && read < a ? Math.max(pos, read) : pos;
+      out[e.date] = { m: Math.max(0, a - from) * per, est: false };
+      pos = Math.max(pos, a);
+    }
+    pos = Math.max(pos, pc(e.page / b.pages * 100));
+  }
+  return out;
+}
+const lenTried = new Set(); let lenBusy = false;
+// audiobooks with no length and no known page count: look the page count up once, one book at a time
+async function findLengths() {
+  if (lenBusy) return; lenBusy = true;
+  let found = false;
+  try {
+    for (;;) {
+      const b = bookList().find(x => x.format === "audio" && !lenTried.has(x.id) && !audioLen(x)); if (!b) break;
+      lenTried.add(b.id);
+      const it = { title: b.title, author: b.author }; await lookupPages(it);
+      if (it.pagesSource !== "guess") found = true;
+    }
+  } finally { lenBusy = false; }
+  if (found) renderAll();
+}
+function readLen(pre) { const h = parseInt($(pre + "H").value, 10) || 0, m = parseInt($(pre + "M").value, 10) || 0; return Math.max(0, h * 60 + m); }
+
+// day -> {pages, est, min, minEst}
 function dailyPages() {
   const m = {};
-  const slot = d => (m[d] || (m[d] = { pages: 0, est: 0, active: false, books: {} }));
+  const slot = d => (m[d] || (m[d] = { pages: 0, est: 0, min: 0, minEst: 0, active: false, books: {} }));
   const add = (d, p, est, title, id) => { const x = slot(d); x.pages += p; if (est) x.est += p; x.active = true; const k = x.books[title] || (x.books[title] = { pages: 0, est: false, audio: false, id }); k.pages += p; if (est) k.est = true; };
   for (const b of bookList()) {
     const es = entriesFor(b.id);
+    for (const [d, v] of Object.entries(audioDays(b, es) || {})) {
+      if (!v.m) continue;
+      const x = slot(d), k = x.books[b.title] || (x.books[b.title] = { pages: 0, est: false, audio: false, id: b.id });
+      x.min += v.m; if (v.est) x.minEst += v.m;
+      k.min = (k.min || 0) + v.m; k.audio = true; k.minAbout = k.minAbout || v.est || audioLen(b).est;
+    }
     if (es.length) {
       let prev = b.startPage || 0;
       for (const e of es) {
@@ -960,6 +1042,7 @@ function spreadGap(id, date) {
     const d = addDays(g.prev.date, k), page = Math.round(g.prev.page + (g.cur.page - g.prev.page) * k / g.n);
     const e = { bookId: id, date: d, page, spread: true, updated: Date.now() };
     if (b.format === "audio") e.pct = page;
+    else if (g.cur.audioPct != null && g.cur.readPage == null && g.cur.pct == null && b.pages) e.audioPct = Math.round(page / b.pages * 1000) / 10;
     write("log_" + id + "_" + d, e);
   }
   return g.n - 1;
@@ -984,8 +1067,10 @@ function renderLog() {
     const val = today_e ? (isPct ? (today_e.pct ?? "") : (today_e.readPage ?? (today_e.audioPct == null ? today_e.page : ""))) : "";
     const aval = today_e && today_e.audioPct != null ? today_e.audioPct : "";
     const lastAudio = es.filter(e => e.audioPct != null && e.date <= date).slice(-1)[0];
-    const progTxt = b.format === "audio" ? `${Math.round(pct)}% listened` : `Page ${fmtN(pos)} of ${fmtN(tot)} · ${Math.round(pct)}%`;
-    const loggedTxt = today_e ? (b.format === "audio" ? `Logged ${today_e.pct}% for ${short(date)}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, today_e.page - prevPos))} pages${today_e.audioPct != null ? " (incl. audio)" : ""}`) : "";
+    const len = audioLen(b), hears = b.format === "audio" || lastAudio;
+    const mins = today_e && ((audioDays(b, es) || {})[date] || {}).m, minTxt = mins >= 0.5 ? " · " + aboutMin(mins, len.est) : "";
+    const progTxt = b.format === "audio" ? `${Math.round(pct)}% listened${len ? ` · ${aboutMin(len.min * pct / 100, len.est)} of ${fmtMin(len.min)}` : ""}` : `Page ${fmtN(pos)} of ${fmtN(tot)} · ${Math.round(pct)}%`;
+    const loggedTxt = today_e ? (b.format === "audio" ? `Logged ${today_e.pct}% for ${short(date)}${minTxt}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, today_e.page - prevPos))} pages${today_e.audioPct != null ? " (incl. audio)" : ""}${minTxt}`) : "";
     return `<article class="card" data-id="${esc(b.id)}">
       <div class="card-top"><div class="withcv">${coverHTML(b.title, b.author, "m", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.start ? " · since " + esc(short(b.start)) : ""}</div></span></div><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></div>
       <div class="prog"><div class="prog-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="prog-line"><span class="num">${esc(progTxt)}</span><span class="logged">${esc(loggedTxt)}</span></div></div>
@@ -997,6 +1082,8 @@ function renderLog() {
         <button class="btn primary" type="submit">Save</button>
         <button class="btn" type="button" data-finish="${esc(b.id)}">Finished it</button>
       </form>
+      <p class="mins" id="mn-${esc(b.id)}" aria-live="polite"></p>
+      ${hears && !(len && !len.est) ? `<p class="mins">${len ? `Minutes are estimated from a ~${fmtMin(len.min)} audiobook.` : "Minutes need the audiobook's length."} <button class="linkbtn" type="button" data-len="${esc(b.id)}">${len ? "Set the real length" : "Add it"}</button></p>` : ""}
       <div class="finish" data-finrow="${esc(b.id)}" hidden>
         <label class="field">Finished on<input type="date" value="${esc(date)}" id="fd-${esc(b.id)}"></label>
         <label class="field">Rating (1–10)<input type="number" min="1" max="10" inputmode="numeric" id="fr-${esc(b.id)}"></label>
@@ -1007,15 +1094,12 @@ function renderLog() {
   }).join("");
 }
 $("logDate").addEventListener("change", renderLog);
-$("current").addEventListener("submit", e => {
-  e.preventDefault();
-  const id = e.target.dataset.log; const b = books[id]; if (!b) return;
-  const inp = $("in-" + id), au = $("au-" + id);
+// what's typed on a book's card, as a daily entry (null if both boxes are empty)
+function entryFrom(id, date) {
+  const b = books[id], inp = $("in-" + id), au = $("au-" + id); if (!b || !inp) return null;
   const raw = parseFloat(inp.value), araw = au ? parseFloat(au.value) : NaN;
   const hasMain = isFinite(raw) && raw >= 0, hasAudio = isFinite(araw) && araw >= 0;
-  if (!hasMain && !hasAudio) { inp.focus(); setStatus("Enter where you are in the book, the audiobook, or both."); return; }
-  delete inp.dataset.dirty; if (au) delete au.dataset.dirty;
-  const date = $("logDate").value || today();
+  if (!hasMain && !hasAudio) return null;
   let page = 0, pct = null, readPage = null, audioPct = null;
   if (hasMain) {
     if (b.format === "print") { readPage = Math.min(Math.round(raw), b.pages || Infinity); page = readPage; }
@@ -1029,6 +1113,27 @@ $("current").addEventListener("submit", e => {
   if (pct !== null) entry.pct = pct;
   if (readPage !== null) entry.readPage = readPage;
   if (audioPct !== null) entry.audioPct = audioPct;
+  return entry;
+}
+// while a % is being typed, show how many minutes it comes to
+function previewMins(id) {
+  const out = $("mn-" + id), b = books[id]; if (!out || !b) return;
+  const date = $("logDate").value || today(), e = entryFrom(id, date), full = { id, ...b }, L = audioLen(full);
+  const typed = ["in-", "au-"].some(p => $(p + id) && $(p + id).dataset.dirty);
+  const es = e ? [...entriesFor(id).filter(x => x.date !== date), e].sort((x, y) => x.date < y.date ? -1 : 1) : [];
+  const m = typed && e && L ? ((audioDays(full, es) || {})[date] || {}).m || 0 : 0;
+  out.innerHTML = m >= 0.5 ? `That's <b>${esc(aboutMin(m, L.est))}</b> of listening for ${esc(short(date))}.` : "";
+}
+$("current").addEventListener("input", e => { const f = e.target.closest("[data-log]"); if (f) { e.target.dataset.dirty = "1"; previewMins(f.dataset.log); } });
+$("current").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = e.target.dataset.log; const b = books[id]; if (!b) return;
+  const inp = $("in-" + id), au = $("au-" + id);
+  const date = $("logDate").value || today();
+  const entry = entryFrom(id, date);
+  if (!entry) { inp.focus(); setStatus("Enter where you are in the book, the audiobook, or both."); return; }
+  const page = entry.page;
+  delete inp.dataset.dirty; if (au) delete au.dataset.dirty;
   write("log_" + id + "_" + date, entry);
   if (settings.spread) spreadGap(id, date);
   if (NATIVE) native({ type: "haptic", kind: "success" });
@@ -1037,6 +1142,7 @@ $("current").addEventListener("submit", e => {
   if (page >= total({ id, ...b }) && total({ id, ...b }) > 0) { const row = document.querySelector(`[data-finrow="${CSS.escape(id)}"]`); if (row) row.hidden = false; }
 });
 $("current").addEventListener("click", e => {
+  const ln = e.target.closest("[data-len]"); if (ln) { editBook(ln.dataset.len, "eLenH"); return; }
   const sp = e.target.closest("[data-spread]");
   if (sp) { const n = spreadGap(sp.dataset.spread, $("logDate").value || today()); if (n) setStatus("Spread across " + (n + 1) + " days. You can remove any of those entries from the book's Edit screen."); return; }
   const f = e.target.closest("[data-finish]"); if (f) { const row = document.querySelector(`[data-finrow="${CSS.escape(f.dataset.finish)}"]`); if (row) row.hidden = !row.hidden; return; }
@@ -1048,7 +1154,11 @@ $("current").addEventListener("click", e => {
     if (r >= 1 && r <= 10) nb.rating = r;
     // make sure the last position reaches the end
     const tot = total({ id, ...b });
-    if (tot && position({ id, ...b }) < tot && entriesFor(id).length) write("log_" + id + "_" + end, { bookId: id, date: end, page: tot, ...(b.format !== "print" ? { pct: 100 } : {}), updated: Date.now() });
+    if (tot && position({ id, ...b }) < tot && entriesFor(id).length) {
+      const same = logs["log_" + id + "_" + end] || {}, last = entriesFor(id).slice(-1)[0];
+      const heard = b.format !== "audio" && last.audioPct != null && last.readPage == null && last.pct == null;
+      write("log_" + id + "_" + end, { ...same, bookId: id, date: end, page: tot, ...(heard ? { audioPct: 100 } : b.format !== "print" ? { pct: 100 } : { readPage: tot }), updated: Date.now() });
+    }
     write(id, nb);
     if (b.hundredId) markHundred(b.hundredId, b.format === "audio" ? "audio" : "read", true);
     maybeAskReview();
@@ -1061,8 +1171,9 @@ $("current").addEventListener("click", e => {
 function syncAddForm() {
   const f = $("aFormat").value;
   $("aPagesWrap").hidden = f === "audio";
+  $("aLenWrap").hidden = f !== "audio";
   $("aStartPageWrap").firstChild.textContent = f === "print" ? "Already on page" : "Already at (%)";
-  $("aHint").textContent = f === "kindle" ? "Enter the print page count (it's on the book's Amazon page). Each day you'll type the % your Kindle shows, and it's converted to pages." : f === "audio" ? "Each day you'll log the % listened. Audiobooks count toward books finished, not pages." : "Each day you'll type the page you're on. If you also listen to it on audio, there's a box for the audiobook % too.";
+  $("aHint").textContent = f === "kindle" ? "Enter the print page count (it's on the book's Amazon page). Each day you'll type the % your Kindle shows, and it's converted to pages." : f === "audio" ? "Each day you'll log the % listened, and Pagewell works out the minutes. Your audiobook app shows the length. Leave it blank and Pagewell estimates it from the page count." : "Each day you'll type the page you're on. If you also listen to it on audio, there's a box for the audiobook % too.";
 }
 $("aFormat").addEventListener("change", syncAddForm);
 // ---------- book search (catalog + Open Library) ----------
@@ -1137,13 +1248,18 @@ $("addForm").addEventListener("submit", e => {
   const b = { title, author: $("aAuthor").value.trim(), format: fmt, status: "reading", start: $("aStart").value || today(), startPage, created: Date.now() };
   const cid = coverCache[ckey(title, b.author)]; if (cid) b.coverId = cid;
   if (fmt !== "audio") b.pages = pages;
+  else {
+    const len = readLen("aLen");
+    if (len) b.audioMin = len;
+    else if (pages > 0) pagesCache[normT(title) + "|" + lastName(b.author)] = pages; // picked from search: a basis for the estimate
+  }
   if (h) b.hundredId = h.id;
   write(id, b);
   $("addForm").reset(); $("aStart").value = today(); $("aStartPage").value = 0; syncAddForm();
 });
 
 // ---------- Stats ----------
-let range = "month";
+let range = "month", chartMode = "pages";
 function rangeDates() { return rangeFor(range, $("cFrom").value, $("cTo").value); }
 function rangeFor(range, cFrom, cTo) {
   const t = today(), d = new Date();
@@ -1161,8 +1277,19 @@ function renderStats() {
   $("statTitle").textContent = range === "custom" ? `${nice(from)} to ${nice(to)}` : `${LABELS[range]} · ${nice(from)} to ${nice(to)}`;
   const m = dailyPages();
   const n = daysBetween(from, to) + 1;
-  let pages = 0, active = 0;
-  for (let i = 0; i < n; i++) { const k = addDays(from, i); if (m[k]) { pages += m[k].pages; if (m[k].active) active++; } }
+  let pages = 0, active = 0, mins = 0, about = false;
+  for (let i = 0; i < n; i++) { const k = addDays(from, i); if (m[k]) { pages += m[k].pages; mins += m[k].min; if (Object.values(m[k].books).some(x => x.min && x.minAbout)) about = true; if (m[k].active) active++; } }
+  const heardAny = Object.values(m).some(x => x.min > 0), noLen = bookList().filter(b => b.format === "audio" && !audioLen(b)).length;
+  if (!heardAny) chartMode = "pages";
+  const aud = chartMode === "min";
+  $("figMin").hidden = $("figMinDay").hidden = $("chartMode").hidden = !heardAny;
+  $("statFigs").classList.toggle("six", heardAny); $("chartBox").classList.toggle("aud", aud);
+  document.querySelectorAll("#chartMode .rng").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.m === chartMode)));
+  $("sMin").textContent = aboutMin(mins, about); $("sMinDay").textContent = aboutMin(n ? mins / n : 0, about);
+  const hints = [];
+  if (heardAny) hints.push("Listening time is the audiobook's length times the % you logged, at normal speed." + (about ? " ~ means a length was estimated from the page count. Open a book's Edit screen to set the real one." : ""));
+  if (noLen) hints.push(`${noLen} audiobook${noLen === 1 ? " isn't" : "s aren't"} in your listening time because the length isn't known. Add it from the book's Edit screen.`);
+  $("minHint").textContent = hints.join(" "); $("minHint").hidden = !hints.length;
   const fin = bookList().filter(b => b.status === "finished" && b.end && b.end >= from && b.end <= to).sort((a, b) => a.end < b.end ? -1 : 1);
   $("sPages").textContent = fmtN(pages);
   $("sBooks").textContent = fin.length;
@@ -1174,11 +1301,12 @@ function renderStats() {
   if (unit === "day") for (let i = 0; i < n; i++) { const k = addDays(from, i); buckets.push({ lab: short(k), tip: nice(k), keys: [k] }); }
   else if (unit === "week") { for (let i = 0; i < n; i += 7) { const ks = []; for (let j = i; j < Math.min(n, i + 7); j++) ks.push(addDays(from, j)); buckets.push({ lab: short(ks[0]), tip: "Week of " + nice(ks[0]), keys: ks }); } }
   else { let cur = parse(from); cur = new Date(cur.getFullYear(), cur.getMonth(), 1); const end = parse(to); while (cur <= end) { const y = cur.getFullYear(), mo = cur.getMonth(); const ks = []; const last = new Date(y, mo + 1, 0).getDate(); for (let dd = 1; dd <= last; dd++) { const k = y + "-" + pad(mo + 1) + "-" + pad(dd); if (k >= from && k <= to) ks.push(k); } buckets.push({ lab: MON[mo] + (n > 400 ? " " + String(y).slice(2) : ""), tip: MON[mo] + " " + y, keys: ks }); cur = new Date(y, mo + 1, 1); } }
-  buckets.forEach(b => { b.v = 0; b.e = 0; b.books = {}; b.keys.forEach(k => { if (!m[k]) return; b.v += m[k].pages; b.e += m[k].est; for (const [t, x] of Object.entries(m[k].books)) { const y = b.books[t] || (b.books[t] = { pages: 0, est: false, audio: false, id: x.id }); y.pages += x.pages; y.est = y.est || x.est; y.audio = y.audio || x.audio; } }); });
+  buckets.forEach(b => { b.v = 0; b.e = 0; b.p = 0; b.m = 0; b.books = {}; b.keys.forEach(k => { if (!m[k]) return; b.p += m[k].pages; b.m += m[k].min; b.v += aud ? m[k].min : m[k].pages; b.e += aud ? m[k].minEst : m[k].est; for (const [t, x] of Object.entries(m[k].books)) { const y = b.books[t] || (b.books[t] = { pages: 0, est: false, audio: false, id: x.id }); y.pages += x.pages; y.est = y.est || x.est; y.audio = y.audio || x.audio; if (x.min) { y.min = (y.min || 0) + x.min; y.minAbout = y.minAbout || x.minAbout; } } }); });
   lastBuckets = buckets;
   const max = Math.max(1, ...buckets.map(b => b.v));
-  $("chartTitle").textContent = "Pages per " + unit + " · peak " + fmtN(max === 1 && !buckets.some(b => b.v) ? 0 : max);
-  $("bars").innerHTML = buckets.map((b, i) => `<div class="b${b.e > b.v / 2 ? " est" : ""}" data-i="${i}" tabindex="${Object.keys(b.books).length ? 0 : -1}" aria-label="${esc(b.tip)}: ${fmtN(b.v)} pages"><i style="height:${(b.v / max * 100).toFixed(1)}%"></i></div>`).join("");
+  const peak = max === 1 && !buckets.some(b => b.v) ? 0 : max, fmtB = v => aud ? fmtMin(v) : fmtN(v);
+  $("chartTitle").textContent = (aud ? "Listening" : "Pages") + " per " + unit + " · peak " + fmtB(peak);
+  $("bars").innerHTML = buckets.map((b, i) => `<div class="b${b.e > b.v / 2 ? " est" : ""}" data-i="${i}" tabindex="${Object.keys(b.books).length ? 0 : -1}" aria-label="${esc(b.tip)}: ${aud ? fmtMin(b.v) + " listened" : fmtN(b.v) + " pages"}"><i style="height:${(b.v / max * 100).toFixed(1)}%"></i></div>`).join("");
   hideTip();
   const every = Math.ceil(buckets.length / (window.innerWidth < 600 ? 5 : 9));
   $("xl").innerHTML = buckets.map((b, i) => `<span>${i % every === 0 ? esc(b.lab) : ""}</span>`).join("");
@@ -1204,6 +1332,7 @@ let bvBuckets = [], bvReturn = null, bvId = null;
 function openBook(id) {
   const b0 = books[id]; if (!b0) return;
   const b = { id, ...b0 }, audio = b.format === "audio", unit1 = audio ? "%" : "pages";
+  const md = audioDays(b) || {}, len = audioLen(b), heard = Object.values(md).reduce((a, x) => a + x.m, 0);
   const days = bookDays(b), ks = Object.keys(days).sort();
   const from = b.start || ks[0] || today();
   const to = b.status === "finished" ? (b.end || ks[ks.length - 1] || from) : (ks[ks.length - 1] && ks[ks.length - 1] > today() ? ks[ks.length - 1] : b.status === "reading" ? today() : (ks[ks.length - 1] || from));
@@ -1213,7 +1342,7 @@ function openBook(id) {
   if (unit === "day") for (let i = 0; i < n; i++) { const k = addDays(from, i); buckets.push({ lab: short(k), tip: nice(k), keys: [k] }); }
   else if (unit === "week") for (let i = 0; i < n; i += 7) { const kk = []; for (let j = i; j < Math.min(n, i + 7); j++) kk.push(addDays(from, j)); buckets.push({ lab: short(kk[0]), tip: "Week of " + nice(kk[0]), keys: kk }); }
   else { let cur = parse(from); cur = new Date(cur.getFullYear(), cur.getMonth(), 1); const end = parse(to); while (cur <= end) { const y = cur.getFullYear(), mo = cur.getMonth(), kk = []; for (let dd = 1; dd <= new Date(y, mo + 1, 0).getDate(); dd++) { const k = y + "-" + pad(mo + 1) + "-" + pad(dd); if (k >= from && k <= to) kk.push(k); } buckets.push({ lab: MON[mo] + " " + String(y).slice(2), tip: MON[mo] + " " + y, keys: kk }); cur = new Date(y, mo + 1, 1); } }
-  buckets.forEach(x => { x.v = 0; x.est = false; x.keys.forEach(k => { if (days[k]) { x.v += days[k].v; x.est = x.est || days[k].est; } }); });
+  buckets.forEach(x => { x.v = 0; x.m = 0; x.about = len && len.est; x.est = false; x.keys.forEach(k => { if (md[k]) x.m += md[k].m; if (days[k]) { x.v += days[k].v; x.est = x.est || days[k].est; } }); });
   bvBuckets = buckets;
   const total = Object.values(days).reduce((a, x) => a + x.v, 0), active = Object.values(days).filter(x => x.v > 0 || !x.est).length;
   const best = Object.entries(days).sort((a, c) => c[1].v - a[1].v)[0];
@@ -1227,7 +1356,7 @@ function openBook(id) {
       <div style="display:flex;gap:8px;align-items:center"><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span><button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div></div>
     ${blurbBox()}
     <div class="figs">
-      <div class="fig1"><span class="v">${audio ? Math.round(Math.min(100, total)) + "%" : fmtN(Math.round(total))}</span><span class="l">${audio ? "listened" : "pages read"}</span></div>
+      <div class="fig1"><span class="v">${audio ? Math.round(Math.min(100, total)) + "%" : fmtN(Math.round(total))}</span><span class="l">${audio ? "listened" : "pages read"}${heard >= 0.5 ? " · " + aboutMin(heard, len.est) + (audio ? "" : " on audio") : ""}</span></div>
       <div class="fig1"><span class="v">${n}</span><span class="l">${b.status === "finished" ? "days start to finish" : "days so far"}</span></div>
       <div class="fig1"><span class="v">${audio ? (total / n).toFixed(1) + "%" : (total / n).toFixed(1)}</span><span class="l">${audio ? "per day" : "pages per day"}</span></div>
       <div class="fig1"><span class="v">${estAll ? "—" : active}</span><span class="l">${estAll ? "no daily entries" : "days with reading"}</span></div>
@@ -1266,16 +1395,21 @@ $("openSettings").addEventListener("click", openSettings);
 $("setClose").addEventListener("click", closeSettings);
 $("setBack").addEventListener("click", closeSettings);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("settings").hidden) closeSettings(); });
+function editBook(id, focusId) {
+  showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
+  editing = id; $("editor").innerHTML = ""; renderEditor(); $("editor").scrollIntoView({ block: "start" });
+  if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
+}
 function closeBook() { $("bookView").hidden = true; $("bvBack").hidden = true; document.body.style.overflow = ""; if (bvReturn && bvReturn.focus) try { bvReturn.focus(); } catch {} }
 $("bvBack").addEventListener("click", closeBook);
 $("bookView").addEventListener("click", e => {
   if (e.target.id === "bvClose") { closeBook(); return; }
   if (e.target.id === "bvMore") { const open = $("bvBlurbText").classList.toggle("clamp"); e.target.textContent = open ? "Read more" : "Show less"; e.target.setAttribute("aria-expanded", String(!open)); return; }
   if (e.target.id === "bvStart") { const h = H_BY_ID[e.target.dataset.hid]; closeBook(); startFromList(h); return; }
-  if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) { showTab("books"); try { history.replaceState(null, "", "#books"); } catch {} editing = id; renderEditor(); $("editor").scrollIntoView({ block: "start" }); } return; }
+  if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) editBook(id); return; }
   const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar);
 });
-function bvShow(el) { const x = bvBuckets[+el.dataset.i]; if (!x) return; const audio = $("bookView").querySelector(".chip.audio"); $("bvNote").textContent = x.tip + ": " + (audio ? Math.round(x.v) + "% listened" : fmtN(Math.round(x.v)) + " pages") + (x.est ? " (estimated)" : ""); }
+function bvShow(el) { const x = bvBuckets[+el.dataset.i]; if (!x) return; const audio = $("bookView").querySelector(".chip.audio"); $("bvNote").textContent = x.tip + ": " + (audio ? Math.round(x.v) + "% listened" : fmtN(Math.round(x.v)) + " pages") + (x.m >= 0.5 ? " · " + aboutMin(x.m, x.about) + (audio ? "" : " on audio") : "") + (x.est ? " (estimated)" : ""); }
 $("bookView").addEventListener("pointerover", e => { const bar = e.target.closest("#bvBars .b"); if (bar && e.pointerType === "mouse") bvShow(bar); });
 $("bookView").addEventListener("focusin", e => { const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bookView").hidden) closeBook(); });
@@ -1283,11 +1417,11 @@ let lastBuckets = [];
 function hideTip() { $("tip").hidden = true; document.querySelectorAll(".bars .b.on").forEach(x => x.classList.remove("on")); }
 function showTip(el) {
   const b = lastBuckets[+el.dataset.i]; if (!b) return;
-  const rows = Object.entries(b.books).sort((x, y) => y[1].pages - x[1].pages);
+  const rows = Object.entries(b.books).sort((x, y) => chartMode === "min" ? (y[1].min || 0) - (x[1].min || 0) : y[1].pages - x[1].pages);
   if (!rows.length) { hideTip(); return; }
   document.querySelectorAll(".bars .b.on").forEach(x => x.classList.remove("on")); el.classList.add("on");
   const tip = $("tip");
-  tip.innerHTML = `<b>${esc(b.tip)}</b><span class="tt-total">${fmtN(b.v)} pages</span><ul>${rows.map(([t, x]) => `<li><span>${x.id && books[x.id] ? `<button type="button" class="tt-book" data-book="${esc(x.id)}">${esc(t)}</button>` : esc(t)}${x.audio ? ' <em class="tt-audio">audio</em>' : ""}</span><span class="num">${x.pages >= 0.5 ? fmtN(x.pages) + (x.est ? " est." : "") : (x.audio ? "listened" : "0")}</span></li>`).join("")}</ul><span class="tt-hint">Tap a title to see that book's reading.</span>`;
+  tip.innerHTML = `<b>${esc(b.tip)}</b><span class="tt-total">${[b.p >= 0.5 || !b.m ? fmtN(b.p) + " pages" : "", b.m >= 0.5 ? fmtMin(b.m) + " listened" : ""].filter(Boolean).join(" · ")}</span><ul>${rows.map(([t, x]) => `<li><span>${x.id && books[x.id] ? `<button type="button" class="tt-book" data-book="${esc(x.id)}">${esc(t)}</button>` : esc(t)}${x.audio ? ' <em class="tt-audio">audio</em>' : ""}</span><span class="num">${[x.pages >= 0.5 ? fmtN(x.pages) + (x.min ? " p." : "") + (x.est ? " est." : "") : "", x.min >= 0.5 ? aboutMin(x.min, x.minAbout) : ""].filter(Boolean).join(" · ") || (x.audio ? "listened" : "0")}</span></li>`).join("")}</ul><span class="tt-hint">Tap a title to see that book's reading.</span>`;
   tip.hidden = false;
   const box = $("chartBox").getBoundingClientRect(), r = el.getBoundingClientRect();
   const w = tip.offsetWidth;
@@ -1314,6 +1448,7 @@ document.querySelector(".ranges").addEventListener("click", e => {
   if (range === "custom" && !$("cFrom").value) { $("cFrom").value = addDays(today(), -29); $("cTo").value = today(); }
   renderStats();
 });
+$("chartMode").addEventListener("click", e => { const b = e.target.closest(".rng"); if (b) { chartMode = b.dataset.m; renderStats(); } });
 $("cFrom").addEventListener("change", renderStats); $("cTo").addEventListener("change", renderStats);
 
 // ---------- All books ----------
@@ -1369,6 +1504,7 @@ function renderEditor() {
   const b = editing && books[editing] ? { id: editing, ...books[editing] } : null;
   if (!b) { $("editor").innerHTML = ""; return; }
   const es = entriesFor(b.id).slice().reverse();
+  const len = audioLen(b), hasLen = b.audioMin > 0, estM = len ? Math.round(len.min) : 0;
   $("editor").innerHTML = `<form class="editor" id="edForm">
     <div class="sec-head"><h2 style="font-size:1.15rem">Edit ${esc(b.title)}</h2><button class="btn small" type="button" id="edClose">Close</button></div>
     <div class="grid2">
@@ -1376,6 +1512,7 @@ function renderEditor() {
       <label class="field">Author<input id="eAuthor" value="${esc(b.author || "")}"></label>
       <label class="field">Format<select id="eFormat">${Object.entries(FMT).map(([k, v]) => `<option value="${k}"${b.format === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="field">Pages<input id="ePages" type="number" min="1" value="${esc(b.pages || "")}"></label>
+      <div class="field"><span>Audiobook length</span><span class="len"><input id="eLenH" type="number" min="0" inputmode="numeric" aria-label="Audiobook length, hours" placeholder="${len && !hasLen ? "~" + Math.floor(estM / 60) + " h" : "hours"}" value="${hasLen ? Math.floor(b.audioMin / 60) : ""}"><input id="eLenM" type="number" min="0" max="59" inputmode="numeric" aria-label="Audiobook length, minutes" placeholder="${len && !hasLen ? estM % 60 + " min" : "min"}" value="${hasLen ? b.audioMin % 60 : ""}"></span></div>
       <label class="field">Status<select id="eStatus">${[["reading", "Reading"], ["finished", "Finished"], ["paused", "Set aside"]].map(([k, v]) => `<option value="${k}"${b.status === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="field">Rating (1–10)<input id="eRating" type="number" min="1" max="10" value="${esc(b.rating || "")}"></label>
       <label class="field">Started<input id="eStart" type="date" value="${esc(b.start || "")}"></label>
@@ -1421,6 +1558,7 @@ $("editor").addEventListener("submit", e => {
   $("editor").querySelectorAll("[data-dirty]").forEach(el => delete el.dataset.dirty);
   const nb = { ...b, title: $("eTitle").value.trim() || b.title, author: $("eAuthor").value.trim(), format: $("eFormat").value, status: $("eStatus").value, start: $("eStart").value || b.start };
   const p = parseInt($("ePages").value, 10); if (p > 0) nb.pages = p;
+  const len = readLen("eLen"); if (len) nb.audioMin = len; else delete nb.audioMin;
   const r = parseInt($("eRating").value, 10); if (r >= 1 && r <= 10) nb.rating = r; else delete nb.rating;
   const end = $("eEnd").value; if (end) nb.end = end; else delete nb.end;
   if (nb.status === "finished" && !nb.end) nb.end = today();
@@ -1517,7 +1655,7 @@ function keep(box, fn) {
   if (fid) { const el = document.getElementById(fid); if (el && box.contains(el)) el.focus({ preventScroll: true }); }
 }
 ["current", "editor"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; }));
-function renderAll() { keep($("current"), renderLog); renderStats(); keep($("editor"), renderBooks); renderHundred(); }
+function renderAll() { keep($("current"), renderLog); $("current").querySelectorAll("[data-log]").forEach(f => previewMins(f.dataset.log)); findLengths(); renderStats(); keep($("editor"), renderBooks); renderHundred(); }
 
 // ---------- catalog: [title, author, year, pages, tags] ----------
 // Tags: literary scifi fantasy mystery thriller horror romance historical humor adventure dystopia war drama
@@ -2228,6 +2366,7 @@ async function fromAudible(files) {
     g.days[d] = (g.days[d] || 0) + ms;
     const len = +r.book_length_milliseconds, pos = +r.end_position_milliseconds;
     if (len > 0 && pos >= 0) g.pct[d] = Math.max(g.pct[d] || 0, Math.min(100, pos / len * 100));
+    if (len > 0) g.len = Math.max(g.len || 0, len);
     if (d > latest) latest = d;
   }
   const out = [];
@@ -2238,6 +2377,7 @@ async function fromAudible(files) {
     const maxPct = Math.max(0, ...Object.values(g.pct));
     const finished = L.finished || maxPct >= 95;
     const it = { src: "audible", key: "au" + slug(asin).slice(0, 20), title: cleanTitle(L.title || g.name), author: String(L.authors || "").split(/,\s*/).slice(0, 2).join(" & "), format: "audio", pages: 0, estimated: false };
+    if (g.len >= 60000) it.audioMin = Math.round(g.len / 60000);
     let end = "";
     if (finished) { end = real.find(d => (g.pct[d] || 0) >= 95) || real[real.length - 1]; }
     const run = lastRun(real, end, 45);
@@ -2392,12 +2532,14 @@ async function doImport() {
     if (it.updateId) {
       const ub = { ...it.updateBook, start: it.start, end: it.end, format: it.format === "audio" ? "audio" : it.updateBook.format, importedFrom: it.updateBook.importedFrom || it.src };
       delete ub.estimated; if (it.format !== "audio" && !(ub.pages > 0)) ub.pages = it.pages;
+      if (it.audioMin && !ub.audioMin) ub.audioMin = it.audioMin;
       rows.push({ id: it.updateId, data: ub }); logRows.push(...importLogs(it.updateId, { ...it, pages: ub.pages }));
       return;
     }
     const b = { title: it.title, author: it.author, format: it.format, status: it.status, start: it.start, startPage: 0, created: now + n, importedFrom: it.src };
     if (it.end && it.status === "finished") b.end = it.end;
     if (it.format !== "audio") b.pages = it.pages;
+    if (it.audioMin) b.audioMin = it.audioMin;
     if (it.rating) b.rating = it.rating;
     if (it.estimated) b.estimated = true;
     if (it.pagesSource) b.pagesSource = it.pagesSource;
