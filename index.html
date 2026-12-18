@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pagewell">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-itunes-app" content="app-id=6845225701">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
@@ -119,6 +120,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .imp-pages { width: 70px; }
 .imp-pages[data-guess] { border-style: dashed; color: var(--muted); }
 @media (max-width: 560px) { .imp-row { grid-template-columns: auto 1fr; } .imp-row select { grid-column: 2; justify-self: start; } .imp-pages { grid-column: 2; } }
+.getapp { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; font-size: 14px; }
+.getapp img { border-radius: 9px; flex: none; }
+.getapp p { margin: 0; flex: 1; min-width: 0; line-height: 1.35; }
+.getapp .muted { display: block; font-size: 13px; }
+.getapp .btn { flex: none; }
+a.btn { text-decoration: none; color: var(--ink); }
+a.btn.primary { color: var(--bg); }
+@media (max-width: 600px) { .getapp .muted { display: none; } }
+.getapp-x { flex: none; width: 36px; height: 36px; margin-right: -6px; border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 8px; }
 .backup-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -138,6 +148,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <button class="cog" type="button" id="openSettings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
     <p class="lede">Your reading log. Record where you are each day, see how many pages and books you got through in any stretch, and work your way down the hundred.</p>
+    <div class="getapp" id="getApp" hidden>
+      <img src="icons/icon-192.png" width="40" height="40" alt="">
+      <p><b>Pagewell for iPhone</b><span class="muted">Widgets, reminders and a barcode scanner. Same account, same log.</span></p>
+      <a class="btn primary small" href="https://apps.apple.com/app/id6845225701" target="_blank" rel="noopener">Get the app</a>
+      <button class="getapp-x" type="button" id="getAppX" aria-label="Hide this">×</button>
+    </div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" data-tab="log" aria-selected="true">Today</button>
@@ -285,6 +301,16 @@ td .withcv { align-items: center; gap: 10px; }
   <div class="backup" id="backup">
     <p class="muted" id="acct" hidden></p>
     <p class="muted"><a href="privacy.html">Privacy policy</a> · <a href="https://apps.apple.com/app/id6845225701?action=write-review" id="rateLink">Rate Pagewell on the App Store</a></p>
+    <div id="linkWeb" hidden>
+      <h3>Pagewell on the web</h3>
+      <p class="muted">Use your log on a computer or tablet. Sign in at <b>pagewellapp.com</b> with this same account and everything stays in sync.</p>
+      <div class="backup-row"><a class="btn" href="https://pagewellapp.com/">Open pagewellapp.com</a><button class="btn" type="button" id="webCopy">Copy link</button></div>
+    </div>
+    <div id="linkApp" hidden>
+      <h3>Pagewell for iPhone</h3>
+      <p class="muted">Adds Home Screen widgets, an evening reminder and a barcode scanner. Sign in with this same account and everything stays in sync.</p>
+      <div class="backup-row"><a class="btn" href="https://apps.apple.com/app/id6845225701" target="_blank" rel="noopener">Get it on the App Store</a></div>
+    </div>
     <div id="nativeReminder" hidden>
       <h3>Evening reminder</h3>
       <label class="check"><input type="checkbox" id="rem-on"> Remind me to log my reading each evening</label>
@@ -940,6 +966,22 @@ async function fillBlurb(title, author) {
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
 const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
 const STORE_URL = "https://apps.apple.com/app/id6845225701";
+// The website points to the iPhone app, and the app points to the website.
+(() => {
+  $("linkWeb").hidden = !NATIVE; $("linkApp").hidden = NATIVE;
+  $("webCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("https://pagewellapp.com/"); $("webCopy").textContent = "Copied"; }
+    catch { $("webCopy").textContent = "Couldn't copy"; }
+    setTimeout(() => { $("webCopy").textContent = "Copy link"; }, 2000);
+  });
+  const ua = navigator.userAgent, KEY = "pagewell-getapp-hidden";
+  // Safari on iPhone already shows Apple's own banner (the apple-itunes-app tag above); Android has no app yet
+  const homeScreen = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const appleBanner = /iPhone|iPod/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA|DuckDuckGo/.test(ua) && !homeScreen;
+  let closed = false; try { closed = localStorage.getItem(KEY) === "1"; } catch {}
+  $("getApp").hidden = NATIVE || closed || appleBanner || /Android/.test(ua);
+  $("getAppX").addEventListener("click", () => { $("getApp").hidden = true; try { localStorage.setItem(KEY, "1"); } catch {} });
+})();
 // Ask for an App Store rating at a good moment: right after finishing a book, once the person
 // has logged reading on at least 7 different days, and no more than once every 4 months.
 // iOS decides whether the prompt actually appears (at most 3 times a year).
