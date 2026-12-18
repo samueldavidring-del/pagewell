@@ -637,7 +637,8 @@ function total(b) { return b.format === "audio" ? 100 : (b.pages || 0); }
 const MIN_PER_PAGE = 1.8;
 function audioLen(b) {
   if (b.audioMin > 0) return { min: b.audioMin, est: false };
-  const n = normT(b.title), cat = H_BY_NORM[n];
+  const n = normT(b.title), cat = H_BY_NORM[n], hc = lenCache[lenKey(b)];
+  if (hc && hc.min > 0) return { min: hc.min, est: false, found: true }; // looked up on Hardcover
   const pages = b.pages || (cat && cat.pages && (!b.author || lastName(cat.a) === lastName(b.author)) ? cat.pages : 0) || pagesCache[n + "|" + lastName(b.author)] || 0;
   return pages > 0 ? { min: pages * MIN_PER_PAGE, est: true } : null;
 }
@@ -672,11 +673,31 @@ function audioDays(b, es = entriesFor(b.id)) {
   return out;
 }
 const lenTried = new Set(); let lenBusy = false;
+// lengths from Hardcover, through the audiobook-length function: key -> { min (0 = not found), at }
+const LEN_KEY = "pagewell-lengths-v1";
+const lenKey = b => normT(b.title) + "|" + lastName(b.author);
+let lenCache = (() => { try { return JSON.parse(localStorage.getItem(LEN_KEY) || "{}"); } catch { return {}; } })();
+let lenOff = false; // the function isn't set up, or the lookup limit is reached: use estimates until the next launch
+const needsLen = b => { if (b.audioMin > 0) return false; const c = lenCache[lenKey(b)]; return !c || (!c.min && Date.now() - c.at > 14 * 864e5); };
+async function fetchLengths() {
+  let found = false;
+  while (!lenOff && col && SB) {
+    const b = bookList().find(x => needsLen(x) && (x.format === "audio" || entriesFor(x.id).some(e => e.audioPct != null))); if (!b) break;
+    let r; try { r = await SB.functions.invoke("audiobook-length", { body: { title: b.title, author: b.author || "" } }); } catch (error) { r = { error }; }
+    if (r.error || !r.data) { lenOff = true; break; }
+    lenCache[lenKey(b)] = { min: r.data.minutes || 0, at: Date.now() };
+    try { localStorage.setItem(LEN_KEY, JSON.stringify(lenCache)); } catch {}
+    if (r.data.minutes) found = true;
+    if (!r.data.cached) await new Promise(ok => setTimeout(ok, 2100)); // Hardcover allows 60 requests a minute; a lookup takes two
+  }
+  return found;
+}
 // audiobooks with no length and no known page count: look the page count up once, one book at a time
 async function findLengths() {
   if (lenBusy) return; lenBusy = true;
   let found = false;
   try {
+    found = await fetchLengths();
     for (;;) {
       const b = bookList().find(x => x.format === "audio" && !lenTried.has(x.id) && !audioLen(x)); if (!b) break;
       lenTried.add(b.id);
@@ -1083,7 +1104,7 @@ function renderLog() {
         <button class="btn" type="button" data-finish="${esc(b.id)}">Finished it</button>
       </form>
       <p class="mins" id="mn-${esc(b.id)}" aria-live="polite"></p>
-      ${hears && !(len && !len.est) ? `<p class="mins">${len ? `Minutes are estimated from a ~${fmtMin(len.min)} audiobook.` : "Minutes need the audiobook's length."} <button class="linkbtn" type="button" data-len="${esc(b.id)}">${len ? "Set the real length" : "Add it"}</button></p>` : ""}
+      ${hears && !(b.audioMin > 0) ? `<p class="mins">${len && len.found ? `Length found on Hardcover: ${fmtMin(len.min)}.` : len ? `Minutes are estimated from a ~${fmtMin(len.min)} audiobook.` : "Minutes need the audiobook's length."} <button class="linkbtn" type="button" data-len="${esc(b.id)}">${len && len.found ? "Change it" : len ? "Set the real length" : "Add it"}</button></p>` : ""}
       <div class="finish" data-finrow="${esc(b.id)}" hidden>
         <label class="field">Finished on<input type="date" value="${esc(date)}" id="fd-${esc(b.id)}"></label>
         <label class="field">Rating (1–10)<input type="number" min="1" max="10" inputmode="numeric" id="fr-${esc(b.id)}"></label>
@@ -1173,7 +1194,7 @@ function syncAddForm() {
   $("aPagesWrap").hidden = f === "audio";
   $("aLenWrap").hidden = f !== "audio";
   $("aStartPageWrap").firstChild.textContent = f === "print" ? "Already on page" : "Already at (%)";
-  $("aHint").textContent = f === "kindle" ? "Enter the print page count (it's on the book's Amazon page). Each day you'll type the % your Kindle shows, and it's converted to pages." : f === "audio" ? "Each day you'll log the % listened, and Pagewell works out the minutes. Your audiobook app shows the length. Leave it blank and Pagewell estimates it from the page count." : "Each day you'll type the page you're on. If you also listen to it on audio, there's a box for the audiobook % too.";
+  $("aHint").textContent = f === "kindle" ? "Enter the print page count (it's on the book's Amazon page). Each day you'll type the % your Kindle shows, and it's converted to pages." : f === "audio" ? "Each day you'll log the % listened, and Pagewell works out the minutes. Your audiobook app shows the length. Leave it blank and Pagewell looks it up, or estimates it from the page count." : "Each day you'll type the page you're on. If you also listen to it on audio, there's a box for the audiobook % too.";
 }
 $("aFormat").addEventListener("change", syncAddForm);
 // ---------- book search (catalog + Open Library) ----------
@@ -1512,7 +1533,7 @@ function renderEditor() {
       <label class="field">Author<input id="eAuthor" value="${esc(b.author || "")}"></label>
       <label class="field">Format<select id="eFormat">${Object.entries(FMT).map(([k, v]) => `<option value="${k}"${b.format === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="field">Pages<input id="ePages" type="number" min="1" value="${esc(b.pages || "")}"></label>
-      <div class="field"><span>Audiobook length</span><span class="len"><input id="eLenH" type="number" min="0" inputmode="numeric" aria-label="Audiobook length, hours" placeholder="${len && !hasLen ? "~" + Math.floor(estM / 60) + " h" : "hours"}" value="${hasLen ? Math.floor(b.audioMin / 60) : ""}"><input id="eLenM" type="number" min="0" max="59" inputmode="numeric" aria-label="Audiobook length, minutes" placeholder="${len && !hasLen ? estM % 60 + " min" : "min"}" value="${hasLen ? b.audioMin % 60 : ""}"></span></div>
+      <div class="field"><span>Audiobook length</span><span class="len"><input id="eLenH" type="number" min="0" inputmode="numeric" aria-label="Audiobook length, hours" placeholder="${len && !hasLen ? (len.est ? "~" : "") + Math.floor(estM / 60) + " h" : "hours"}" value="${hasLen ? Math.floor(b.audioMin / 60) : ""}"><input id="eLenM" type="number" min="0" max="59" inputmode="numeric" aria-label="Audiobook length, minutes" placeholder="${len && !hasLen ? estM % 60 + " min" : "min"}" value="${hasLen ? b.audioMin % 60 : ""}"></span></div>
       <label class="field">Status<select id="eStatus">${[["reading", "Reading"], ["finished", "Finished"], ["paused", "Set aside"]].map(([k, v]) => `<option value="${k}"${b.status === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="field">Rating (1–10)<input id="eRating" type="number" min="1" max="10" value="${esc(b.rating || "")}"></label>
       <label class="field">Started<input id="eStart" type="date" value="${esc(b.start || "")}"></label>
