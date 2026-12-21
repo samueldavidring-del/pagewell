@@ -2690,5 +2690,17 @@ else {
 }
 }
 </script>
+<!-- Cloudflare Web Analytics: website only, never inside the iPhone app -->
+<script>
+(function () {
+  if (location.hostname !== "pagewellapp.com" || window.ReactNativeWebView || window.PAGEWELL_APP) return;
+  var s = document.createElement("script");
+  s.type = "module";
+  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", '{"token": "6c16677e3d7540b88295ca5c3c424adc"}');
+  document.body.appendChild(s);
+})();
+</script>
+<!-- End Cloudflare Web Analytics -->
 </body>
 </html>
