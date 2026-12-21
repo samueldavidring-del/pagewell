@@ -12,6 +12,15 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 | Content rights | Yes, the app shows third-party content: book titles, page counts and covers from Open Library (openlibrary.org), which offers them for free use. |
 | Age rating | Answer "None" / "No" to every question → 4+ |
 
+## Version 1.2.0
+**What's New in This Version (4,000)**
+```
+• Listening time: log an audiobook's % and Pagewell works out the minutes. See your total listening time in Stats, switch the chart between pages and listening, and see the time on each book's page.
+• Real audiobook lengths: Pagewell looks up how long an audiobook is (thanks to Hardcover), uses the length from your Audible import, or lets you type it in. Otherwise it estimates from the page count.
+• Pagewell on the web: Settings now links to pagewellapp.com, where your log stays in sync.
+• Fixed: finishing a book no longer clears the audiobook % you logged that day.
+```
+
 ## Version 1.1.0 (changes from 1.0)
 The name, subtitle and keywords can only change when a new version is submitted. Paste these into the 1.1 version page; everything not listed here stays as it was.
 
