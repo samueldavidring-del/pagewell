@@ -2699,6 +2699,20 @@ else {
   s.src = "https://static.cloudflareinsights.com/beacon.min.js";
   s.setAttribute("data-cf-beacon", '{"token": "6c16677e3d7540b88295ca5c3c424adc"}');
   document.body.appendChild(s);
+
+  // "Get the iPhone app" banner, website only
+  try { if (localStorage.getItem("pw-app-banner-closed") === "1") return; } catch (e) {}
+  var b = document.createElement("div");
+  b.id = "appBanner";
+  b.style.cssText = "display:flex;align-items:center;gap:10px;justify-content:space-between;margin:12px auto 0;max-width:960px;padding:10px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:10px;font-size:15px;box-sizing:border-box;width:calc(100% - 24px)";
+  b.innerHTML = '<span><b>Pagewell is on the App Store.</b> Get the iPhone app for reminders and widgets.</span>' +
+    '<span style="display:flex;gap:6px;flex-shrink:0"><a class="btn small primary" href="https://apps.apple.com/app/apple-store/id6845225701?pt=128548692&ct=website&mt=8">Get the app</a>' +
+    '<button class="btn small" type="button" aria-label="Dismiss">\u2715</button></span>';
+  b.querySelector("button").onclick = function () {
+    b.remove();
+    try { localStorage.setItem("pw-app-banner-closed", "1"); } catch (e) {}
+  };
+  document.body.insertBefore(b, document.body.firstChild);
 })();
 </script>
 <!-- End Cloudflare Web Analytics -->
