@@ -92,7 +92,7 @@ Pagewell works on iPhone and on the web, and your log stays in sync between them
 
 ## App Review information
 - Sign-in required: **Yes**. Demo account: *to be created* (email + password, with sample data).
-- Contact: Sam Ring · samueldavidring@gmail.com
+- Contact: Sam Ring · feedback@pagewellapp.com
 - Notes:
 ```
 Pagewell is a reading log. A demo account with sample books and reading history is provided below.
