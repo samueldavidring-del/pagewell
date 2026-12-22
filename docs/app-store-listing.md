@@ -15,6 +15,10 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 ## Version 1.2.0
 **What's New in This Version (4,000)**
 ```
+• Goals: aim for books, pages, listening hours or reading days, by the week, month, year or your own dates. See how close you are and what it takes to get there.
+• Finish a book and Pagewell celebrates with you.
+• Count audiobooks toward pages: a new setting turns 50% of a 500-page audiobook into 250 pages.
+• Buy a book from its page through Bookshop.org, which supports independent bookstores. Pagewell earns a commission.
 • Listening time: log an audiobook's % and Pagewell works out the minutes. See your total listening time in Stats, switch the chart between pages and listening, and see the time on each book's page.
 • Real audiobook lengths: Pagewell looks up how long an audiobook is (thanks to Hardcover), uses the length from your Audible import, or lets you type it in. Otherwise it estimates from the page count.
 • Pagewell on the web: Settings now links to pagewellapp.com, where your log stays in sync.
@@ -101,7 +105,7 @@ Pagewell works on iPhone and on the web, and your log stays in sync between them
 
 ## App Review information
 - Sign-in required: **Yes**. Demo account: *to be created* (email + password, with sample data).
-- Contact: Sam Ring · samueldavidring@gmail.com
+- Contact: Sam Ring · feedback@pagewellapp.com
 - Notes:
 ```
 Pagewell is a reading log. A demo account with sample books and reading history is provided below.
