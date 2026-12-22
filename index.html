@@ -161,6 +161,8 @@ a.btn.primary { color: var(--bg); }
 .who button[aria-pressed="true"] { border-color: var(--read); background: var(--read-soft); color: var(--read); }
 [data-color] { --kid: #1f6f5c; } [data-color="blue"] { --kid: #2f62b0; } [data-color="orange"] { --kid: #b05a10; } [data-color="pink"] { --kid: #b0356f; } [data-color="purple"] { --kid: #6b48b0; } [data-color="red"] { --kid: #b3322b; }
 [data-color] > i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--kid); }
+:root[data-helper] :is([data-parent], #goalNew, [data-goal], [data-edit], #bvEdit, #bvReopen, [data-finish], [data-finrow], [data-spread], [data-len]) { display: none !important; }
+[data-parent] { display: contents; }
 :root[data-kid] [data-own], :root:not([data-kid]) [data-kid-only] { display: none !important; }
 .pics { list-style: none; margin: 0; padding: 0; }
 .pics li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); }
@@ -389,7 +391,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
       <label class="field" style="max-width:200px">Time<input type="time" id="rem-time" value="20:30"></label>
       <p class="muted" id="rem-msg">The reminder names the books you're reading, and tapping it opens the Today tab.</p>
     </div>
-    <p class="muted" id="setFor" data-kid-only></p>
+    <div data-parent><p class="muted" id="setFor" data-kid-only></p>
     <div data-kid-only><h3>Minutes read</h3><label class="check"><input type="checkbox" id="set-minutes"> Keep track of minutes read, for school reading logs</label></div>
     <h3>Skipped days</h3>
     <label class="check"><input type="checkbox" id="set-spread"> When I log after skipping days, spread the pages evenly across those days</label>
@@ -412,6 +414,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
     <textarea class="restore" id="rs-text" placeholder="…or paste a backup here" aria-label="Paste a backup"></textarea>
     <div class="backup-row">
       <button class="btn primary" type="button" id="rs-go">Restore pasted backup</button>
+    </div>
     </div>
     <h3 data-own>Delete your account</h3>
     <div data-own class="danger-zone" id="delAcct" hidden>
@@ -778,8 +781,11 @@ function finishedIn(from, to) {
   return out;
 }
 const timesTxt = n => n === 1 ? "once" : n === 2 ? "twice" : fmtN(n) + " times";
+const helping = () => !!kid && kid.role === "helper";
 const whose = () => kid ? kid.name + "'s" : "your";
-function entriesFor(id) { return Object.values(logs).filter(e => e.bookId === id).sort((a, b) => a.date < b.date ? -1 : 1); }
+function entriesFor(id) { return Object.values(logs).filter(e => e.bookId === id).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.page || 0) - (b.page || 0)); }
+// A helper's page for the day is a separate entry, so it can sit beside a parent's without changing it.
+const dayKey = (id, date) => "log_" + id + "_" + date + (helping() ? "_" + uid.slice(0, 8) : "");
 function position(b) { const es = entriesFor(b.id); return es.length ? es[es.length - 1].page : (b.startPage || 0); }
 function total(b) { return b.format === "audio" ? 100 : (b.pages || 0); }
 // ---- audiobook minutes ----
@@ -811,7 +817,7 @@ function audioDays(b, es = entriesFor(b.id)) {
   const per = L.min / 100, pc = v => Math.max(0, Math.min(100, v || 0));
   if (b.format === "audio") {
     let prev = pc(b.startPage);
-    if (es.length) for (const e of es) { const v = pc(e.pct ?? e.page); out[e.date] = { m: Math.max(0, v - prev) * per, est: false }; prev = Math.max(prev, v); }
+    if (es.length) for (const e of es) { const v = pc(e.pct ?? e.page); out[e.date] = { m: Math.max(0, v - prev) * per + ((out[e.date] || {}).m || 0), est: false }; prev = Math.max(prev, v); }
     else if (b.status === "finished" && b.start && b.end) {
       const n = Math.max(1, daysBetween(b.start, b.end) + 1);
       for (let i = 0; i < n; i++) out[addDays(b.start, i)] = { m: (100 - prev) * per / n, est: true };
@@ -825,7 +831,7 @@ function audioDays(b, es = entriesFor(b.id)) {
       const a = pc(e.audioPct), read = e.readPage != null ? pc(e.readPage / b.pages * 100) : e.pct;
       // read and listened on the same day: whichever is less far along came first
       const from = read != null && read < a ? Math.max(pos, read) : pos;
-      out[e.date] = { m: Math.max(0, a - from) * per, est: false };
+      out[e.date] = { m: Math.max(0, a - from) * per + ((out[e.date] || {}).m || 0), est: false };
       pos = Math.max(pos, a);
     }
     pos = Math.max(pos, pc(e.page / b.pages * 100));
@@ -942,7 +948,7 @@ function pumpCovers() {
     findCover(job.title, job.author).then(id => {
       coverCache[job.k] = id || 0;
       try { localStorage.setItem(COVER_KEY, JSON.stringify(coverCache)); } catch {}
-      if (job.bookId && books[job.bookId] && col) { const b = books[job.bookId]; if (id && b.coverId !== id) write(job.bookId, { ...b, coverId: id }); else if (!id && !b.coverChecked) write(job.bookId, { ...b, coverChecked: true }); }
+      if (job.bookId && books[job.bookId] && col && !helping()) { const b = books[job.bookId]; if (id && b.coverId !== id) write(job.bookId, { ...b, coverId: id }); else if (!id && !b.coverChecked) write(job.bookId, { ...b, coverChecked: true }); }
       if (id) document.querySelectorAll(`[data-ck="${CSS.escape(job.k)}"]`).forEach(el => { if (!el.querySelector("img")) el.insertAdjacentHTML("afterbegin", `<img src="${coverSrc(id, el.classList.contains("cv-l") ? "L" : "M")}" alt="" loading="lazy" onerror="this.remove()">`); });
     }).finally(() => { coverRunning--; pumpCovers(); });
   }
@@ -1246,7 +1252,8 @@ function spreadGap(id, date) {
     const e = { bookId: id, date: d, page, spread: true, updated: Date.now() };
     if (b.format === "audio") e.pct = page;
     else if (g.cur.audioPct != null && g.cur.readPage == null && g.cur.pct == null && b.pages) e.audioPct = Math.round(page / b.pages * 1000) / 10;
-    write("log_" + id + "_" + d, e);
+    if (helping()) e.k = dayKey(id, d);
+    write(dayKey(id, d), e);
   }
   return g.n - 1;
 }
@@ -1263,6 +1270,7 @@ function mergeSettings(was, next, now) {
   return out;
 }
 async function saveSettings(next) {
+  if (helping()) return;
   if (col && !col.ready()) { setStatus("Still loading your log. Try that again in a moment."); setTimeout(renderAll, 0); return; }
   const was = settings, into = col, shared = !!kid;
   settings = next;
@@ -1283,8 +1291,8 @@ function renderLog() {
   if (!cur.length) { $("current").innerHTML = `<div class="empty">Nothing on the go. Start a book below, or tap <b>Start</b> on any title in the hundred.</div>`; return; }
   $("current").innerHTML = cur.map(b => {
     const pos = position(b), tot = total(b), pct = tot ? Math.min(100, pos / tot * 100) : 0;
-    const today_e = logs["log_" + b.id + "_" + date];
-    const es = entriesFor(b.id);
+    const today_e = logs[dayKey(b.id, date)];
+    const es = entriesFor(b.id), dayEs = es.filter(e => e.date === date), day_e = dayEs[dayEs.length - 1]; // everyone's, furthest along
     const before = es.filter(e => e.date < date); const prevPos = before.length ? before[before.length - 1].page : (b.startPage || 0);
     const isPct = b.format !== "print";
     const lab = b.format === "kindle" ? (kid ? "Kindle is at (%)" : "Kindle says I'm at (%)") : b.format === "audio" ? "Listened to (%)" : kid ? "On page" : "I'm on page";
@@ -1292,12 +1300,13 @@ function renderLog() {
     const aval = today_e && today_e.audioPct != null ? today_e.audioPct : "";
     const lastAudio = es.filter(e => e.audioPct != null && e.date <= date).slice(-1)[0];
     const len = audioLen(b), hears = b.format === "audio" || lastAudio;
-    const mins = today_e && ((audioDays(b, es) || {})[date] || {}).m, minTxt = mins >= 0.5 ? " · " + aboutMin(mins, len.est) : "";
+    const mins = day_e && ((audioDays(b, es) || {})[date] || {}).m, minTxt = mins >= 0.5 ? " · " + aboutMin(mins, len.est) : "";
     const progTxt = b.format === "audio" ? `${Math.round(pct)}% listened${len ? ` · ${aboutMin(len.min * pct / 100, len.est)} of ${fmtMin(len.min)}` : ""}` : `Page ${fmtN(pos)} of ${fmtN(tot)} · ${Math.round(pct)}%`;
-    const loggedTxt = today_e ? (b.format === "audio" ? `Logged ${today_e.pct}% for ${short(date)}${audioPages(b) ? ` · +${fmtN(Math.max(0, today_e.page - prevPos) / 100 * audioPages(b))} pages` : ""}${minTxt}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, today_e.page - prevPos))} pages${today_e.audioPct != null ? " (incl. audio)" : ""}${minTxt}`) : "";
+    const loggedTxt = (day_e ? (b.format === "audio" ? `Logged ${day_e.pct}% for ${short(date)}${audioPages(b) ? ` · +${fmtN(Math.max(0, day_e.page - prevPos) / 100 * audioPages(b))} pages` : ""}${minTxt}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, day_e.page - prevPos))} pages${day_e.audioPct != null ? " (incl. audio)" : ""}${minTxt}`) : "") + (day_e ? byline(dayEs.map(e => e.k || "log_" + b.id + "_" + date)) : "");
     return `<article class="card" data-id="${esc(b.id)}">
       <div class="card-top"><div class="withcv">${coverHTML(b.title, b.author, "m", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.start ? " · since " + esc(short(b.start)) : ""}</div></span></div><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></div>
-      <div class="prog"><div class="prog-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="prog-line"><span class="num">${esc(progTxt)}</span><span class="logged">${esc(loggedTxt)}</span></div></div>
+      <div class="prog"><div class="prog-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="prog-line"><span class="num">${esc(progTxt)}</span><span class="logged">${esc(loggedTxt)}${helping() && today_e ? ` · <button class="linkbtn" type="button" data-unlog="${esc(b.id)}">Undo mine</button>` : ""}</span></div></div>
+      ${helping() && tot && pos >= tot ? `<p class="mins">At the end. A parent can mark it finished.</p>` : ""}
       ${(() => { const g = gapInfo(b.id, date); if (!g) return ""; const amt = b.format === "audio" ? "+" + fmtN(g.cur.page - g.prev.page) + "%" : "+" + fmtN(g.cur.page - g.prev.page) + " pages";
         return `<div class="spread-row"><span>No entries for the ${g.n - 1 === 1 ? "day" : g.n - 1 + " days"} before ${esc(short(date))}, so all ${amt} count on ${esc(short(date))}.</span><button class="btn small" type="button" data-spread="${esc(b.id)}">Spread over ${esc(short(addDays(g.prev.date, 1)))}–${esc(short(date))}</button></div>`; })()}
       <form class="logrow" data-log="${esc(b.id)}">
@@ -1358,7 +1367,8 @@ $("current").addEventListener("submit", e => {
   if (!entry) { inp.focus(); setStatus("Enter where you are in the book, the audiobook, or both."); return; }
   const page = entry.page, hitBefore = goalsHit();
   delete inp.dataset.dirty; if (au) delete au.dataset.dirty;
-  write("log_" + id + "_" + date, entry);
+  if (helping()) entry.k = dayKey(id, date);
+  write(dayKey(id, date), entry);
   if (settings.spread) spreadGap(id, date);
   if (NATIVE) native({ type: "haptic", kind: "success" });
   // saved: put the keyboard away (otherwise the re-render puts focus straight back in the box)
@@ -1367,6 +1377,7 @@ $("current").addEventListener("submit", e => {
   if (page >= total({ id, ...b }) && total({ id, ...b }) > 0) { const row = document.querySelector(`[data-finrow="${CSS.escape(id)}"]`); if (row) row.hidden = false; }
 });
 $("current").addEventListener("click", e => {
+  const un = e.target.closest("[data-unlog]"); if (un) { write(dayKey(un.dataset.unlog, $("logDate").value || today()), null); return; }
   const ln = e.target.closest("[data-len]"); if (ln) { editBook(ln.dataset.len, "eLenH"); return; }
   const sp = e.target.closest("[data-spread]");
   if (sp) { const n = spreadGap(sp.dataset.spread, $("logDate").value || today()); if (n) setStatus("Spread across " + (n + 1) + " days. You can remove any of those entries from the book's Edit screen."); return; }
@@ -1560,7 +1571,7 @@ function bookDays(b) {
   const out = {}, es = entriesFor(b.id), audio = b.format === "audio";
   if (es.length) {
     let prev = audio ? 0 : (b.startPage || 0);
-    for (const e of es) { const v = audio ? (e.pct ?? e.page) : e.page; out[e.date] = { v: Math.max(0, v - prev), est: false }; prev = Math.max(prev, v); }
+    for (const e of es) { const v = audio ? (e.pct ?? e.page) : e.page; out[e.date] = { v: Math.max(0, v - prev) + ((out[e.date] || {}).v || 0), est: false }; prev = Math.max(prev, v); }
   } else if (b.status === "finished" && b.start && b.end) {
     const n = Math.max(1, daysBetween(b.start, b.end) + 1), per = (audio ? 100 : (b.pages || 0) - (b.startPage || 0)) / n;
     for (let i = 0; i < n; i++) out[addDays(b.start, i)] = { v: per, est: true };
@@ -1668,7 +1679,7 @@ function openPreview(hid) {
     ${buyBox()}`;
   showBookView(h.t, h.a);
 }
-function openSettings() { $("settings").hidden = false; $("setBack").hidden = false; document.body.style.overflow = "hidden"; $("setClose").focus(); }
+function openSettings() { if (kidsOn && !joinCode) Promise.all([loadKids(), loadSent()]).then(() => { if (!fam.edit && !fam.pick && !fam.link && !fam.join) renderFamily(); }); $("settings").hidden = false; $("setBack").hidden = false; document.body.style.overflow = "hidden"; $("setClose").focus(); }
 function closeSettings() { $("settings").hidden = true; $("setBack").hidden = true; document.body.style.overflow = ""; $("openSettings").focus(); }
 $("openSettings").addEventListener("click", openSettings);
 $("setClose").addEventListener("click", closeSettings);
@@ -2335,7 +2346,7 @@ function renderEditor() {
     <div class="row-btns"><button class="btn primary" type="submit">Save changes</button><button class="btn danger" type="button" id="edDel">Delete book</button></div>
     <div id="delConfirm" hidden class="row-btns"><span>Delete this book and its ${es.length} daily entr${es.length === 1 ? "y" : "ies"}?</span><button class="btn danger" type="button" id="edDelYes">Yes, delete</button><button class="btn" type="button" id="edDelNo">Keep it</button></div>
     <div><b style="font-size:14px">Daily entries</b>
-      <ul class="entries">${es.length ? es.map(e => `<li><span class="num">${esc(nice(e.date))}</span><span class="num">${b.format === "audio" ? esc(e.pct ?? e.page) + "%" : [e.readPage != null ? "p. " + esc(e.readPage) : e.pct != null ? "Kindle " + esc(e.pct) + "%" : (e.audioPct == null ? "p. " + esc(e.page) : ""), e.audioPct != null ? "audio " + esc(e.audioPct) + "%" : ""].filter(Boolean).join(" · ")}</span><button class="btn small danger" type="button" data-delog="${esc("log_" + b.id + "_" + e.date)}">Remove</button></li>`).join("") : `<li class="muted">${b.estimated ? "Imported from your 2025 sheet without daily entries; stats spread its pages evenly from start to finish." : "No entries yet."}</li>`}</ul>
+      <ul class="entries">${es.length ? es.map(e => `<li><span class="num">${esc(nice(e.date))}</span><span class="num">${b.format === "audio" ? esc(e.pct ?? e.page) + "%" : [e.readPage != null ? "p. " + esc(e.readPage) : e.pct != null ? "Kindle " + esc(e.pct) + "%" : (e.audioPct == null ? "p. " + esc(e.page) : ""), e.audioPct != null ? "audio " + esc(e.audioPct) + "%" : ""].filter(Boolean).join(" · ")}${esc(byline([e.k || "log_" + b.id + "_" + e.date]))}</span><button class="btn small danger" type="button" data-delog="${esc(e.k || "log_" + b.id + "_" + e.date)}">Remove</button></li>`).join("") : `<li class="muted">${b.estimated ? "Imported from your 2025 sheet without daily entries; stats spread its pages evenly from start to finish." : "No entries yet."}</li>`}</ul>
     </div></form>`;
 }
 // any logged book title in the app opens its reading panel
@@ -3536,14 +3547,14 @@ async function loadKids() {
   const changed = !kidsOn || JSON.stringify(list) !== JSON.stringify(kids);
   kids = list; kidsOn = true;
   if (kid) { const k = liveKids().find(x => x.id === kid.id); if (k) kid = k; }
-  if (changed) { applyProfile(); renderFamily(); }
+  if (changed) { const f = $("aFormat").value; applyProfile(); if (kid) { $("aFormat").value = f; syncAddForm(); renderAll(); } renderFamily(); }
   return true;
 }
 // the open child may have been renamed, deleted or left on another device
 async function checkKid() {
   const id = kid && kid.id;
   if (!(await loadKids()) || !kid || kid.id !== id || liveKids().some(k => k.id === id)) return;
-  const name = kid.name; clearScreen(); notice = name + "'s log isn't open to you any more. You can see why under Children in Settings."; await switchTo(null);
+  const name = kid.name; clearScreen(); notice = name + "'s log " + (kids.some(k => k.id === id) ? "was deleted. You can bring it back from Settings." : "isn't shared with you any more."); await switchTo(null);
 }
 async function switchTo(k) {
   if ((k && k.id) === (kid && kid.id) || !uid) return;
@@ -3563,10 +3574,21 @@ async function switchTo(k) {
   applyProfile(); renderAll();
   col = makeCol(SB, uid, kid && kid.id); startSync();
 }
+const peopleOf = k => k.people || [], hasOther = k => peopleOf(k).some(p => p.role === "parent"), parentOf = () => liveKids().filter(k => k.role === "parent");
+// who added these entries: " · Grandma". Nothing if it was only you, or if nobody else is on the log
+function byline(ids) {
+  if (!kid || !col || !col.by) return "";
+  const names = new Set(); let me = false;
+  for (const id of ids) { const w = col.by(id); if (!w) continue; if (w.u && w.u === uid) { me = true; continue; } const p = peopleOf(kid).find(x => x.id === w.u); names.add((p && p.name) || w.n || (p && p.role === "parent" ? "other parent" : "")); }
+  const list = [...names].filter(Boolean); if (!list.length) return "";
+  return " · " + both(me ? ["you", ...list] : list);
+}
+const mineToUndo = id => { if (!helping()) return true; const w = col && col.by(id); return !!w && w.u === uid; };
 // everything on the page that depends on whose log is open
 function applyProfile() {
   const root = document.documentElement, live = liveKids();
   if (kid) root.dataset.kid = kid.color; else delete root.dataset.kid;
+  root.toggleAttribute("data-helper", helping());
   $("who").hidden = !live.length;
   $("who").innerHTML = `<button type="button" data-who="" aria-pressed="${!kid}">You</button>` + live.map(k => `<button type="button" data-who="${esc(k.id)}" data-color="${esc(k.color)}" aria-pressed="${!!kid && kid.id === k.id}"><i></i>${esc(k.name)}</button>`).join("");
   $("logTitle").textContent = kid ? kid.name + "'s reading" : "Currently reading";
@@ -3603,13 +3625,13 @@ function renderKid() {
   const pics = bookList().filter(b => b.format === "picture").sort((a, b) => (b.end || "") < (a.end || "") ? -1 : (b.end || "") > (a.end || "") ? 1 : (b.created || 0) - (a.created || 0));
   const shown = allPics ? pics : pics.slice(0, 6);
   let html = shown.length ? `<div class="card"><b>Picture books</b><ul class="pics">${shown.map(b => {
-    const n = entriesFor(b.id).filter(e => e.date === date).length;
-    return `<li><span class="withcv">${coverHTML(b.title, b.author, "m", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b><span class="muted">${b.reads ? "Read " + esc(timesTxt(b.reads)) + (b.end !== date ? ", last " + esc(short(b.end)) : "") : "Not read yet"}</span>${n ? `<span class="logged">Read ${esc((n > 1 ? timesTxt(n) + " " : "") + day)} · <button class="linkbtn" type="button" data-unread="${esc(b.id)}" aria-label="Undo a read of ${esc(b.title)}">Undo</button></span>` : ""}</span></span>
+    const now = entriesFor(b.id).filter(e => e.date === date), n = now.length;
+    return `<li><span class="withcv">${coverHTML(b.title, b.author, "m", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b><span class="muted">${b.reads ? "Read " + esc(timesTxt(b.reads)) + (b.end !== date ? ", last " + esc(short(b.end)) : "") : "Not read yet"}</span>${n ? `<span class="logged">Read ${esc((n > 1 ? timesTxt(n) + " " : "") + day + byline(now.map(e => e.k)))}${now.some(e => mineToUndo(e.k)) ? ` · <button class="linkbtn" type="button" data-unread="${esc(b.id)}" aria-label="Undo a read of ${esc(b.title)}">Undo</button>` : ""}</span>` : ""}</span></span>
       <button class="btn${n ? "" : " primary"}" type="button" data-again="${esc(b.id)}" aria-label="${n ? "Read again" : "Read it"} ${esc(day)}: ${esc(b.title)}">${n ? "Read again" : date === today() ? "Read it today" : "Read it " + esc(short(date))}</button></li>`; }).join("")}</ul>
     ${pics.length > 6 ? `<button class="linkbtn" type="button" data-pics>${allPics ? "Show fewer" : "Show all " + pics.length}</button>` : ""}</div>` : "";
   if (settings.minutes) {
     const mine = Object.entries(mins).filter(([, x]) => x.date === date), sum = mine.reduce((a, [, x]) => a + x.min, 0);
-    html += `<div class="card"><div class="card-top"><b>Minutes read</b>${sum ? `<span class="logged">${fmtN(sum)} ${esc(day)} · <button class="linkbtn" type="button" data-unmin>Undo last</button></span>` : ""}</div>
+    html += `<div class="card"><div class="card-top"><b>Minutes read</b>${sum ? `<span class="logged">${fmtN(sum)} ${esc(day + byline(mine.map(([id]) => id)))}${mine.some(([id]) => mineToUndo(id)) ? ` · <button class="linkbtn" type="button" data-unmin>Undo last</button>` : ""}</span>` : ""}</div>
       <form class="logrow" id="minForm">${[10, 15, 20].map(n => `<button class="btn" type="button" data-min="${n}" aria-label="Add ${n} minutes">+${n}</button>`).join("")}<label class="field">Other amount<input id="minIn" type="number" min="1" max="600" step="1" inputmode="numeric"></label><button class="btn primary" type="submit">Add</button></form></div>`;
   }
   $("kidBox").innerHTML = html;
@@ -3622,9 +3644,9 @@ $("logDate").addEventListener("change", () => keep($("kidBox"), renderKid));
 $("kidBox").addEventListener("click", e => {
   const date = $("logDate").value || today(), hit = s => e.target.closest(s); let q;
   if ((q = hit("[data-again]"))) readAgain(q.dataset.again);
-  else if ((q = hit("[data-unread]"))) { const last = entriesFor(q.dataset.unread).filter(x => x.date === date).sort((a, b) => (a.updated || 0) - (b.updated || 0)).pop(); if (last) write(last.k, null); }
+  else if ((q = hit("[data-unread]"))) { const last = entriesFor(q.dataset.unread).filter(x => x.date === date && mineToUndo(x.k)).sort((a, b) => (a.updated || 0) - (b.updated || 0)).pop(); if (last) write(last.k, null); }
   else if ((q = hit("[data-min]"))) addMinutes(+q.dataset.min);
-  else if (hit("[data-unmin]")) { const last = Object.entries(mins).filter(([, x]) => x.date === date).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).pop(); if (last) write(last[0], null); }
+  else if (hit("[data-unmin]")) { const last = Object.entries(mins).filter(([id, x]) => x.date === date && mineToUndo(id)).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).pop(); if (last) write(last[0], null); }
   else if (hit("[data-pics]")) { allPics = !allPics; renderKid(); }
 });
 $("kidBox").addEventListener("submit", e => { e.preventDefault(); const n = parseInt($("minIn").value, 10); if (!(n > 0)) { $("minIn").focus(); return; } delete $("minIn").dataset.dirty; $("minIn").value = ""; $("minIn").blur(); addMinutes(Math.min(600, n)); });
@@ -3648,26 +3670,37 @@ const pictureEditor = (b, es) => `<form class="editor" id="edForm">
       <label class="field">Pages (optional)<input id="ePages" type="number" min="1" value="${esc(b.pages || "")}"></label><label class="field">Rating (1–10)<input id="eRating" type="number" min="1" max="10" value="${esc(b.rating || "")}"></label></div>
     <div class="row-btns"><button class="btn primary" type="submit">Save changes</button><button class="btn danger" type="button" id="edDel">Delete book</button></div>
     <div id="delConfirm" hidden class="row-btns"><span>Delete this book and its ${es.length} read${es.length === 1 ? "" : "s"}?</span><button class="btn danger" type="button" id="edDelYes">Yes, delete</button><button class="btn" type="button" id="edDelNo">Keep it</button></div>
-    <div><b style="font-size:14px">Reads</b><ul class="entries">${es.length ? es.map(e => `<li><span class="num">${esc(nice(e.date))}</span><button class="btn small danger" type="button" data-delog="${esc(e.k)}">Remove</button></li>`).join("") : `<li class="muted">No reads yet.</li>`}</ul></div></form>`;
+    <div><b style="font-size:14px">Reads</b><ul class="entries">${es.length ? es.map(e => `<li><span class="num">${esc(nice(e.date))}${esc(byline([e.k]))}</span><button class="btn small danger" type="button" data-delog="${esc(e.k)}">Remove</button></li>`).join("") : `<li class="muted">No reads yet.</li>`}</ul></div></form>`;
 
 // ---- Children, in Settings ----
-let fam = { edit: null, color: "green", pick: false, link: null, join: null, msg: "" };
+let sent = []; // invite links nobody has used yet
+let fam = { edit: null, color: "green", pick: false, role: "parent", off: [], theirs: "", mine: "", link: null, linkTo: "", join: null, msg: "" };
 const both = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 function renderFamily() {
   const box = $("family"); box.hidden = !kidsOn; if (!kidsOn) return;
-  const live = liveKids(), gone = kids.filter(k => k.deleted_at), open = live.filter(k => !k.other), ed = live.find(k => k.id === fam.edit), adding = fam.edit === "new";
+  const live = liveKids(), gone = kids.filter(k => k.deleted_at), own = parentOf(), ed = own.find(k => k.id === fam.edit), adding = fam.edit === "new";
+  const full = k => fam.role === "parent" ? hasOther(k) : peopleOf(k).filter(p => p.role === "helper").length >= 5;
+  const line = k => k.role === "helper" ? "You're a helper" : peopleOf(k).length ? "Shared with " + both(peopleOf(k).map(p => (p.name || p.email) + (p.role === "helper" ? " (helper)" : ""))) : "Only you";
   const form = `<form class="addform" id="kidForm" autocomplete="off"><b>${ed ? "Edit " + esc(ed.name) : "Add a child"}</b>
       <label class="field">First name or nickname<input id="kidName" maxlength="30" required value="${esc(ed ? ed.name : "")}"></label>
       <div class="field"><span>Color</span><div class="swatches" role="group" aria-label="Color">${KID_COLORS.map(c => `<button type="button" data-swatch="${c}" data-color="${c}" aria-label="${c}" aria-pressed="${c === fam.color}"><i></i></button>`).join("")}</div></div>
-      <div class="backup-row"><button class="btn primary" type="submit">${ed ? "Save" : "Add"}</button><button class="btn" type="button" data-fam="cancel">Cancel</button>${ed && ed.other ? `<button class="btn" type="button" data-fam="leave">Leave this log</button>` : ""}${ed ? `<button class="btn danger" type="button" data-fam="delete">Delete</button>` : ""}</div>
-      ${ed ? `<p class="hint">Deleting removes ${esc(ed.name)}'s log for ${ed.other ? "both of you" : "you"}. You can bring it back for 30 days.${ed.other ? " Leaving removes it from your account only." : ""}</p>` : ""}</form>`;
+      <div class="backup-row"><button class="btn primary" type="submit">${ed ? "Save" : "Add"}</button><button class="btn" type="button" data-fam="cancel">Cancel</button>${ed && hasOther(ed) ? `<button class="btn" type="button" data-fam="leave">Leave this log</button>` : ""}${ed ? `<button class="btn danger" type="button" data-fam="delete">Delete</button>` : ""}</div>
+      ${ed && peopleOf(ed).length ? `<div><b style="font-size:14px">People on this log</b><ul class="fin kids">${peopleOf(ed).map(p => `<li><span><span><b>${esc(p.name || "Parent")}</b><span class="muted">${p.role === "helper" ? "Helper" : "Parent"} · ${esc(p.email)}</span></span></span>${p.role === "helper" ? `<button class="btn small" type="button" data-remove="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button>` : ""}</li>`).join("")}</ul></div>` : ""}
+      ${ed ? `<p class="hint">Deleting removes ${esc(ed.name)}'s log for ${peopleOf(ed).length ? "everyone on it" : "you"}. You can bring it back for 30 days.${hasOther(ed) ? " Leaving removes it from your account only." : ""}</p>` : ""}</form>`;
   box.innerHTML = `<h3>Children</h3>
-    ${fam.join ? `<div class="addform"><b>Join ${esc(both(fam.join.names))}'s reading log?</b><p class="muted">${esc(fam.join.from)} invited you. You'll both be able to see, add, change and delete everything in it, and they'll see your account email. Your own reading log stays private.</p><div class="backup-row"><button class="btn primary" type="button" data-fam="join">Join</button><button class="btn" type="button" data-fam="nojoin">Not now</button></div></div>` : ""}
-    ${live.length ? `<ul class="fin kids">${live.map(k => `<li><span data-color="${esc(k.color)}"><i></i><span><b>${esc(k.name)}</b><span class="muted">${k.other ? "Shared with " + esc(k.other) : "Only you"}</span></span></span><button class="btn small" type="button" data-kidedit="${esc(k.id)}" aria-label="Edit ${esc(k.name)}">Edit</button></li>`).join("")}</ul>` : `<p class="muted">Keep a separate reading log for each child. You do the logging, and another parent can join from their own account.</p>`}
+    ${fam.join ? `<div class="addform"><b>Join ${esc(both(fam.join.names))}'s reading log?</b><p class="muted">${esc(fam.join.from)} invited you${fam.join.role === "helper" ? " as a helper. You can see the log, add books and log reading, and undo what you logged. The parents will see your name as " + esc(fam.join.name) + " and your account email, and can remove you." : ". You'll both be able to see, add, change and delete everything in it, and they'll see your account email."} Your own reading log stays private.</p><div class="backup-row"><button class="btn primary" type="button" data-fam="join">Join</button><button class="btn" type="button" data-fam="nojoin">Not now</button></div></div>` : ""}
+    ${live.length ? `<ul class="fin kids">${live.map(k => `<li><span data-color="${esc(k.color)}"><i></i><span><b>${esc(k.name)}</b><span class="muted">${esc(line(k))}</span></span></span>${k.role === "helper" ? `<button class="btn small" type="button" data-quit="${esc(k.id)}" aria-label="Leave ${esc(k.name)}'s log">Leave</button>` : `<button class="btn small" type="button" data-kidedit="${esc(k.id)}" aria-label="Edit ${esc(k.name)}">Edit</button>`}</li>`).join("")}</ul>` : `<p class="muted">Keep a separate reading log for each child. You do the logging, and you can invite another parent, a grandparent or a nanny.</p>`}
     ${ed || adding ? form : ""}
-    ${fam.pick ? `<form class="addform" id="invForm"><b>Invite the other parent to</b>${open.map(k => `<label class="check"><input type="checkbox" value="${esc(k.id)}" checked> ${esc(k.name)}</label>`).join("")}<p class="hint">Whoever joins can see, add, change and delete everything in the log. You can't remove them later, so send the link only to the other parent. It works once, for 7 days.</p><div class="backup-row"><button class="btn primary" type="submit">Make the link</button><button class="btn" type="button" data-fam="nopick">Cancel</button></div></form>` : ""}
-    ${fam.link ? `<div class="addform"><b>Send this to the other parent</b><input class="imp-url" id="invUrl" readonly value="${esc(fam.link)}" aria-label="Invite link"><p class="hint">It works once and expires in 7 days. They open it, then sign in or create their own Pagewell account.</p><div class="backup-row"><button class="btn primary" type="button" data-fam="copy">Copy link</button>${navigator.share ? `<button class="btn" type="button" data-fam="share">Share</button>` : ""}<button class="btn" type="button" data-fam="nolink">Done</button></div></div>` : ""}
-    ${ed || adding || fam.pick || fam.link ? "" : `<div class="backup-row"><button class="btn" type="button" data-fam="add">Add a child</button>${open.length ? `<button class="btn" type="button" data-fam="pick">Invite the other parent</button>` : ""}</div>`}
+    ${fam.pick ? `<form class="addform" id="invForm" autocomplete="off"><b>Invite someone</b>
+      <div class="chips" role="group" aria-label="Invite as">${[["parent", "Other parent"], ["helper", "Helper"]].map(([v, l]) => `<button class="fchip" type="button" data-role="${v}" aria-pressed="${fam.role === v}">${l}</button>`).join("")}</div>
+      <p class="hint">${fam.role === "parent" ? "They can see, add, change and delete everything in the log. You can't remove them later, so send the link only to the other parent." : "For a grandparent, a nanny or anyone else who reads with your child. They can see the log, add books and log reading, and undo only what they logged. You can remove them any time."}</p>
+      ${own.map(k => `<label class="check"><input type="checkbox" value="${esc(k.id)}"${full(k) ? " disabled" : fam.off.includes(k.id) ? "" : " checked"}> <span>${esc(k.name)}${full(k) ? ` <span class="muted">(already has ${fam.role === "parent" ? "two parents" : "five helpers"})</span>` : ""}</span></label>`).join("")}
+      <div class="grid2"><label class="field">What your family calls them<input id="invName" maxlength="30" required placeholder="${fam.role === "parent" ? "Mom" : "Grandma"}" value="${esc(fam.theirs)}"></label><label class="field">What your family calls you<input id="invMe" maxlength="30" required placeholder="Dad" value="${esc(fam.mine)}"></label></div>
+      <p class="hint">These names show next to what each of you logs.</p>
+      <div class="backup-row"><button class="btn primary" type="submit">Make the link</button><button class="btn" type="button" data-fam="nopick">Cancel</button></div></form>` : ""}
+    ${fam.link ? `<div class="addform"><b>Send this to ${esc(fam.linkTo)}</b><input class="imp-url" id="invUrl" readonly value="${esc(fam.link)}" aria-label="Invite link"><p class="hint">It works once and expires in 7 days. They open it, then sign in or create their own Pagewell account.</p><div class="backup-row"><button class="btn primary" type="button" data-fam="copy">Copy link</button>${navigator.share ? `<button class="btn" type="button" data-fam="share">Share</button>` : ""}<button class="btn" type="button" data-fam="nolink">Done</button></div></div>` : ""}
+    ${ed || adding || fam.pick || fam.link ? "" : `<div class="backup-row"><button class="btn" type="button" data-fam="add">Add a child</button>${own.length ? `<button class="btn" type="button" data-fam="pick">Invite someone</button>` : ""}</div>`}
+    ${sent.length && !fam.pick && !fam.link ? sent.map(i => `<div class="spread-row"><span>Waiting for ${esc(i.name || "the other parent")} to join ${esc(both(i.names || []))}, until ${esc(short(ymd(new Date(i.expires_at))))}.</span><button class="btn small" type="button" data-uninvite="${esc(i.id)}" aria-label="Cancel invite for ${esc(i.name || "the other parent")}">Cancel link</button></div>`).join("") : ""}
     ${gone.map(k => `<div class="spread-row"><span>${esc(k.name)}'s log was deleted. You can bring it back until ${esc(short(ymd(new Date(new Date(k.deleted_at).valueOf() + 30 * 864e5))))}.</span><button class="btn small" type="button" data-restore="${esc(k.id)}">Bring back</button></div>`).join("")}
     ${fam.join || fam.edit || fam.pick || fam.link ? "" : `<details><summary>Have an invite link?</summary><form class="imp-urlrow" id="joinForm"><input class="imp-url" id="joinUrl" placeholder="Paste it here" aria-label="Invite link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Continue</button></form></details>`}
     <p class="status" id="famMsg" role="status">${esc(fam.msg)}</p>`;
@@ -3677,16 +3710,20 @@ const famSet = x => { fam = { ...fam, msg: "", ...x }; renderFamily(); };
 // run one change, then show the list as it now stands
 async function famDo(work, done) {
   famSay("Working…");
-  try { const v = await work(); await loadKids(); await done(v); } catch (e) { famSay(whyNot(e)); }
+  try { const v = await work(); await loadKids(); await loadSent(); await done(v); } catch (e) { famSay(whyNot(e)); }
 }
+async function loadSent() { try { const v = parentOf().length ? await rpc("my_invites") : []; if (Array.isArray(v)) sent = v; } catch {} }
 async function readInvite(code) {
   famSay("Checking the link…"); let v;
   try { v = await rpc("read_invite", { code }); } catch (e) { famSay(whyNot(e)); return; }
   if (!v || !v.names) { dropJoin(); famSay("That link has expired or was already used. Ask for a new one."); return; }
-  if (v.mine) { dropJoin(); famSay("That's your own link. Send it to the other parent."); return; }
+  if (v.mine) { dropJoin(); famSay("That's your own link. Send it to the person you're inviting."); return; }
   joinCode = code; famSet({ join: v, edit: null, pick: false, link: null });
 }
 function showInvite() { if (!joinCode || !kidsOn || !uid) return; openSettings(); readInvite(joinCode).then(() => $("family").scrollIntoView({ block: "start" })); }
+const keepInv = () => { if (!$("invForm")) return; fam.theirs = $("invName").value; fam.mine = $("invMe").value; fam.off = [...$("invForm").querySelectorAll("input[type=checkbox]:not(:disabled):not(:checked)")].map(x => x.value); };
+// the first tap asks, the second does it
+const sure = (b, text) => { if (b.dataset.sure) return true; b.dataset.sure = "1"; b.textContent = text; return false; };
 $("family").addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.id === "kidForm") {
@@ -3695,7 +3732,8 @@ $("family").addEventListener("submit", e => {
     else famDo(() => rpc("edit_child", { child: id, child_name: name, child_color: color }), () => famSet({ edit: null, msg: "Saved." }));
   } else if (e.target.id === "invForm") {
     const ids = [...e.target.querySelectorAll("input:checked")].map(x => x.value); if (!ids.length) { famSay("Choose at least one child."); return; }
-    famDo(() => rpc("invite_parent", { child_list: ids }), code => famSet({ pick: false, link: JOIN_URL + code }));
+    keepInv(); const { role, theirs, mine } = fam; if (!theirs.trim() || !mine.trim()) { famSay("Add a name for each of you."); return; }
+    famDo(() => rpc("invite_to_child", { child_list: ids, as_role: role, their_name: theirs, my_name: mine }), code => famSet({ pick: false, theirs: "", off: [], link: JOIN_URL + code, linkTo: theirs.trim() }));
   } else if (e.target.id === "joinForm") { const c = joinFrom($("joinUrl").value.trim()); if (c) readInvite(c); else famSay("That doesn't look like a Pagewell invite link. Copy the whole link and try again."); }
 });
 $("family").addEventListener("click", async e => {
@@ -3703,19 +3741,23 @@ $("family").addEventListener("click", async e => {
   if ((b = q("[data-kidedit]"))) { const k = kids.find(x => x.id === b.dataset.kidedit); famSet({ edit: k.id, color: k.color, pick: false, link: null }); $("kidForm").scrollIntoView({ block: "nearest" }); return; }
   if ((b = q("[data-swatch]"))) { fam.color = b.dataset.swatch; $("family").querySelectorAll("[data-swatch]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
   if ((b = q("[data-restore]"))) { const id = b.dataset.restore; famDo(() => rpc("restore_child", { child: id }), () => famSet({ msg: "It's back." })); return; }
+  if ((b = q("[data-role]"))) { keepInv(); famSet({ role: b.dataset.role }); return; }
+  if ((b = q("[data-remove]"))) { if (!sure(b, "Tap again to remove")) return; const p = b.dataset.remove, id = fam.edit; famDo(() => rpc("remove_helper", { child: id, person: p }), () => famSet({ msg: "Removed. What they logged stays." })); return; }
+  if ((b = q("[data-uninvite]"))) { const id = b.dataset.uninvite; famDo(() => rpc("cancel_invite", { invite: id }), () => famSet({ msg: "That link no longer works." })); return; }
+  if ((b = q("[data-quit]"))) { if (!sure(b, "Tap again to leave")) return; const id = b.dataset.quit; famDo(async () => { if (kid && kid.id === id) await switchTo(null); await rpc("leave_child", { child: id }); }, () => famSet({ msg: "You've left that log." })); return; }
   if (!(b = q("[data-fam]"))) return;
   const act = b.dataset.fam, k = kids.find(x => x.id === fam.edit);
   if (act === "add") { famSet({ edit: "new", color: KID_COLORS.find(c => !kids.some(x => x.color === c)) || "green" }); $("kidName").focus(); }
   else if (act === "cancel") famSet({ edit: null });
-  else if (act === "pick") famSet({ pick: true });
+  else if (act === "pick") famSet({ pick: true, off: [], theirs: "", role: parentOf().every(hasOther) ? "helper" : "parent", mine: fam.mine || (parentOf().find(x => x.me) || {}).me || "" });
   else if (act === "nopick") famSet({ pick: false });
   else if (act === "nolink") famSet({ link: null });
-  else if (act === "copy") { try { await navigator.clipboard.writeText(fam.link); famSay("Copied. Paste it in a message to the other parent."); } catch { $("invUrl").select(); famSay("Press and hold the link to copy it."); } }
+  else if (act === "copy") { try { await navigator.clipboard.writeText(fam.link); famSay("Copied. Paste it in a message to " + fam.linkTo + "."); } catch { $("invUrl").select(); famSay("Press and hold the link to copy it."); } }
   else if (act === "share") navigator.share({ text: "Join our family's reading log on Pagewell", url: fam.link }).catch(() => {});
   else if (act === "nojoin") { dropJoin(); famSet({ join: null }); }
   else if (act === "join") { const names = both(fam.join.names); famDo(() => rpc("accept_invite", { code: joinCode }), () => { dropJoin(); famSet({ join: null, msg: "You've joined. Close Settings and tap " + names + " at the top to open the log." }); }); }
   else if (act === "leave" || act === "delete") {
-    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = act === "leave" ? "Tap again to leave" : "Tap again to delete"; return; }
+    if (!sure(b, act === "leave" ? "Tap again to leave" : "Tap again to delete")) return;
     famDo(async () => { if (kid && kid.id === k.id) await switchTo(null); await rpc(act === "leave" ? "leave_child" : "delete_child", { child: k.id }); }, () => famSet({ edit: null, msg: act === "leave" ? "You've left " + k.name + "'s log." : "" }));
   }
 });
@@ -3734,28 +3776,30 @@ const SB = window.supabase ? window.supabase.createClient("https://aulsevmerzhjm
 // has no live updates (their delete notices would skip the access rules), so it checks for changes instead.
 function makeCol(sb, userId, childId) {
   const table = childId ? "child_docs" : "docs", owner = childId ? { child_id: childId } : { user_id: userId };
+  const by = new Map(), cols = childId ? "id,data,by_user,by_name" : "id,data";
   let docs = new Map(), loaded = false, closed = false, edits = 0, timer = null, channel = null; const listeners = [];
   const emit = () => { if (closed) return; const snap = { docs: [...docs].map(([id, v]) => ({ id, data: () => v })) }; listeners.forEach(f => f(snap)); };
   async function load(quiet) {
     const all = [], at = edits; let from = 0;
     for (;;) {
-      const { data, error } = await (childId ? sb.from(table).select("id,data").eq("child_id", childId) : sb.from(table).select("id,data")).order("id").range(from, from + 999);
+      const { data, error } = await (childId ? sb.from(table).select(cols).eq("child_id", childId) : sb.from(table).select(cols)).order("id").range(from, from + 999);
       if (error) throw error;
       all.push(...data); if (data.length < 1000) break; from += 1000;
     }
     if (at !== edits) return load(quiet); // something was saved while this was loading, so it may be out of date
     const next = new Map(all.map(r => [r.id, r.data])), same = quiet && loaded && JSON.stringify([...next]) === JSON.stringify([...docs]);
+    if (childId) { by.clear(); all.forEach(r => by.set(r.id, { u: r.by_user, n: r.by_name })); }
     docs = next; loaded = true; if (!same) emit();
   }
   const seen = () => { if (document.hidden || closed) return; if (childId) checkKid(); load(!!childId).catch(() => {}); };
   return {
-    load, ready: () => loaded,
+    load, ready: () => loaded, by: id => by.get(id) || (pending.has(id) ? { u: userId } : null),
     fetch: async id => { const { data, error } = await sb.from(table).select("id,data").eq("child_id", childId).eq("id", id); if (error) throw error; return data[0] && data[0].data; },
     close() { closed = true; clearInterval(timer); document.removeEventListener("visibilitychange", seen); if (channel && sb.removeChannel) sb.removeChannel(channel); },
     doc: id => ({
       set: async data => {
         const { error } = await sb.from(table).upsert({ ...owner, id, data, updated_at: new Date().toISOString() });
-        edits++; if (error) throw error; docs.set(id, data); emit();
+        edits++; if (error) throw error; if (childId && !(id.startsWith("book_") && by.has(id))) by.set(id, { u: userId }); docs.set(id, data); emit();
       },
       delete: async () => {
         const { error } = await (childId ? sb.from(table).delete().eq("child_id", childId) : sb.from(table).delete()).eq("id", id);
