@@ -73,6 +73,15 @@ async function shareImage(filename, data) {
   await Sharing.shareAsync(file.uri, { mimeType: "image/jpeg", UTI: "public.jpeg", dialogTitle: "Share from Pagewell" });
 }
 
+// a file sent here from the share menu (iOS puts a copy in the app's Inbox folder)
+async function readShared(url) {
+  const file = new File(url), name = decodeURIComponent(String(url).split("/").pop() || "export");
+  try {
+    if ((file.size || 0) > 30 * 1024 * 1024) throw new Error("too big");
+    return { name, data: await file.base64() };
+  } finally { if (/\/Inbox\//.test(url)) try { file.delete(); } catch {} }
+}
+
 const isAppPage = url => {
   const u = String(url || "").split("#")[0];
   return u === SITE || u === SITE + "index.html" || u === "about:blank" || u.startsWith("about:") || u.startsWith("data:") || u.startsWith("blob:");
@@ -147,6 +156,17 @@ function Main() {
     if (first) onQuickAction(first);
     return () => sub.remove();
   }, [onQuickAction]);
+
+  // an export sent from Files or Safari: read it, then show the import preview
+  useEffect(() => {
+    const open = url => {
+      if (!/^file:/i.test(String(url || ""))) return;
+      readShared(url).then(f => callWeb("importFile", f)).catch(() => callWeb("status", "Couldn't open that file. Try choosing it from the All books tab."));
+    };
+    Linking.getInitialURL().then(open).catch(() => {});
+    const sub = Linking.addEventListener("url", e => open(e.url));
+    return () => sub.remove();
+  }, [callWeb]);
 
   // tapping the evening reminder opens the Today tab, whether the app was closed or not
   useEffect(() => {

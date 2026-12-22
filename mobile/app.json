@@ -13,6 +13,15 @@
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "LSSupportsOpeningDocumentsInPlace": false,
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Reading history export",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.comma-separated-values-text", "public.zip-archive", "com.pkware.zip-archive", "public.json"]
+          }
+        ],
         "NSPhotoLibraryAddUsageDescription": "Pagewell saves a picture to your photos only when you choose Save Image."
       }
     },

@@ -471,8 +471,11 @@ tr:last-child td { border-bottom: 0; }
 </style>
 <section class="view" id="v-books" role="tabpanel" hidden>
   <div class="card imp" id="imp">
-    <h2>Import your reading history</h2>
-    <p class="muted">Bring in the books you've already read. You'll see everything before it's saved, and importing the same file twice won't double anything.</p>
+    <h2>Import your reading</h2>
+    <p class="muted">Bring in books from Goodreads, Libby, Kindle or Audible. Come back with a newer file any time: Pagewell adds what's new, marks books you've finished, and doesn't double anything. You'll see it all before it's saved.</p>
+    <div class="backup-row"><label class="btn primary" for="imp-any">Choose an export file</label><input id="imp-any" type="file" accept=".csv,.zip,.json,text/csv,application/zip,application/json" multiple hidden><span class="status" id="imp-last"></span></div>
+    <p class="hint" id="imp-share" hidden>Quicker on iPhone: open the file you downloaded, tap Share, and choose Pagewell.</p>
+    <p class="muted" style="margin:4px 0 0"><b>Need the file?</b> See how to get it:</p>
     <div class="chips" role="tablist" aria-label="Import from">
       <button class="fchip" type="button" role="tab" data-src="gr" aria-pressed="false">From Goodreads</button>
       <button class="fchip" type="button" role="tab" data-src="lb" aria-pressed="false">From Libby</button>
@@ -1145,6 +1148,7 @@ window.pagewellNative = {
       if (!d.number_of_pages_median) $("aPages").focus();
     } catch { setStatus("Couldn't look that book up. Check your connection, or type the title."); }
   },
+  importFile(f) { pendingFile = f; if (!col) setStatus("Sign in, and Pagewell will open your file."); runPendingFile(); },
   shareFailed() { if ($("shMsg")) $("shMsg").textContent = "Couldn't open the share menu. Try again."; },
   status(text) { setStatus(text); }
 };
@@ -2173,7 +2177,7 @@ function keep(box, fn) {
   if (fid) { const el = document.getElementById(fid); if (el && box.contains(el)) el.focus({ preventScroll: true }); }
 }
 ["current", "editor"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; }));
-function renderAll() { keep($("current"), renderLog); $("current").querySelectorAll("[data-log]").forEach(f => previewMins(f.dataset.log)); findLengths(); renderStats(); renderGoals(); keep($("editor"), renderBooks); renderHundred(); }
+function renderAll() { keep($("current"), renderLog); $("current").querySelectorAll("[data-log]").forEach(f => previewMins(f.dataset.log)); findLengths(); renderStats(); renderGoals(); renderImpLast(); keep($("editor"), renderBooks); renderHundred(); }
 
 // ---------- catalog: [title, author, year, pages, tags] ----------
 // Tags: literary scifi fantasy mystery thriller horror romance historical humor adventure dystopia war drama
@@ -2681,7 +2685,7 @@ function fromGoodreads(text) {
     else {
       it.status = "finished";
       it.end = gdDate(r["date read"]);
-      if (!it.end) { it.end = gdDate(r["date added"]) || today(); it.estimated = true; it.note = "no finish date; used date added"; }
+      if (!it.end) { it.end = gdDate(r["date added"]) || today(); it.estimated = true; it.noEnd = true; it.note = "no finish date; used date added"; }
       it.start = gdDate(r["date started"]);
       if (!it.start) { it.start = estStart(it.end, pages, format); it.estimated = true; }
     }
@@ -2916,9 +2920,9 @@ async function fromAudible(files) {
 
 // For a book you've already logged some days of: add the days the export knows about that you didn't log,
 // splitting the pages between your own entries by reading time. Your entries are never changed.
-function fillLogs(b, it) {
+function fillLogs(b, it, finish) {
   const es = entriesFor(b.id), audio = b.format === "audio";
-  const pts = [{ date: b.start || (es[0] && es[0].date), page: audio ? 0 : (b.startPage || 0) }, ...es.map(e => ({ date: e.date, page: audio ? (e.pct ?? e.page) : e.page }))]
+  const pts = [{ date: b.start || (es[0] && es[0].date), page: audio ? 0 : (b.startPage || 0) }, ...es.map(e => ({ date: e.date, page: audio ? (e.pct ?? e.page) : e.page })), ...(finish ? [finish] : [])]
     .filter(p => p.date).sort((a, c) => a.date < c.date ? -1 : 1);
   const logged = new Set(es.map(e => e.date)), rows = [];
   for (let i = 0; i < pts.length - 1; i++) {
@@ -2966,6 +2970,70 @@ function importLogs(bookId, it) {
 }
 
 let impItems = [];
+// What a newer export knows about a book you already have: that you finished it, or a rating you haven't
+// given here. It never replaces a date or rating of your own.
+function changesFor(ex, it) {
+  const c = {}, es = entriesFor(ex.id), last = es[es.length - 1];
+  // a finish from before you started it here is an earlier read; Libby only knows about returns
+  if (ex.status !== "finished" && it.status === "finished" && !it.nofinish && !it.noEnd && it.src !== "libby" && it.end >= (ex.start || "")) c.end = last && last.date > it.end ? last.date : it.end;
+  if (it.rating && !ex.rating && (ex.status === "finished" || c.end)) c.rating = it.rating;
+  return c.end || c.rating ? c : null;
+}
+// daily entries that take a book you're part-way through up to its finish
+function finishRows(ex, it, end) {
+  const es = entriesFor(ex.id), audio = ex.format === "audio", tot = audio ? 100 : (ex.pages || it.pages || 0);
+  if (!es.length) return importLogs(ex.id, { ...it, format: ex.format, pages: tot });
+  if (!tot) return [];
+  const rows = it.days && it.days.length ? fillLogs(ex, it, { date: end, page: tot }) : [];
+  if (position(ex) < tot) {
+    const id = "log_" + ex.id + "_" + end, last = es[es.length - 1], heard = !audio && last.audioPct != null && last.readPage == null && last.pct == null;
+    rows.push({ id, data: { ...(logs[id] || {}), bookId: ex.id, date: end, page: tot, ...(heard ? { audioPct: 100 } : ex.format !== "print" ? { pct: 100 } : { readPage: tot }), source: it.src, updated: Date.now() } });
+  }
+  return rows;
+}
+// an audiobook still on the go: Audible knows the exact % for days after your last entry
+function laterDays(ex, it) {
+  if (it.src !== "audible" || ex.format !== "audio" || ex.status === "finished") return [];
+  const last = entriesFor(ex.id).slice(-1)[0]; if (!last) return [];
+  let top = last.pct ?? last.page; const rows = [];
+  for (const [d, , p] of it.days) if (d > last.date && p > top) { top = p; rows.push({ id: "log_" + ex.id + "_" + d, data: { bookId: ex.id, date: d, page: p, pct: p, source: it.src, updated: Date.now() } }); }
+  return rows;
+}
+const unchanged = it => it.dupe && !it.updateId && !it.fillId && !it.change;
+// which app a file came from, by what's inside it
+async function fileKind(files) {
+  const parts = await exportFiles(files);
+  if (parts.some(f => /reading-insights-sessions[^/]*\.csv$/i.test(f.path))) return "kindle";
+  if (parts.some(f => /listening[^/]*\/[^/]*\.csv$|listening[^/]*\.csv$/i.test(f.path) && !/library\.csv$/i.test(f.path))) return "audible";
+  for (const f of parts.slice(0, 8)) {
+    const t = (await f.text()).trimStart().replace(/^\ufeff/, ""), head = t.slice(0, 2000).split(/[\r\n]/)[0].toLowerCase();
+    if (/exclusive shelf/.test(head)) return "goodreads";
+    if (/"app"\s*:\s*"pagewell"/.test(t.slice(0, 200))) throw new Error("That's a Pagewell backup. To load it, open Settings and use Restore from a backup.");
+    if ((/title/.test(head) && /timestamp|activity/.test(head)) || (/^[[{]/.test(t) && /"timeline"|"activity"/.test(t.slice(0, 5000)))) return "libby";
+  }
+  throw new Error("Pagewell doesn't recognize that file. Choose the export from Goodreads, Libby, Kindle or Audible. The steps below show how to get each one.");
+}
+async function importAny(files) {
+  if (!files.length) return;
+  $("imp-preview").innerHTML = `<p class="status">Reading your file…</p>`; $("imp").scrollIntoView({ block: "start" });
+  let kind; try { kind = await fileKind(files); } catch (e) { $("imp-preview").innerHTML = `<p class="status" role="status">${esc((e && e.message) || "Couldn't read that file.")}</p>`; return; }
+  await startImport(kind, files);
+}
+// a file sent to the iPhone app from the share menu, kept until the log has loaded
+let pendingFile = null;
+function runPendingFile() {
+  if (!pendingFile || !col || !col.ready()) return;
+  const { name, data } = pendingFile; pendingFile = null;
+  showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
+  let f; try { f = new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], name); } catch { setStatus("Couldn't read that file. Try choosing it from the All books tab."); return; }
+  importAny([f]);
+}
+const IMP_NAME = { goodreads: "Goodreads", libby: "Libby", kindle: "Kindle", audible: "Audible" };
+function noteImport(src) { saveSettings({ ...settings, imports: { ...(settings.imports || {}), [src]: today() } }); renderImpLast(); }
+function renderImpLast() {
+  const all = Object.entries(settings.imports || {}).filter(([k]) => IMP_NAME[k]).sort((a, b) => a[1] < b[1] ? 1 : -1);
+  $("imp-last").textContent = all.length ? "Last updated: " + all.map(([k, d]) => { const n = daysBetween(d, today()); return IMP_NAME[k] + " " + (n <= 0 ? "today" : n === 1 ? "yesterday" : n < 30 ? n + " days ago" : short(d) + " (time for a new file?)"); }).join(", ") : "";
+}
 function existingKeys() {
   const m = new Map(); for (const b of bookList()) m.set(normT(b.title) + "|" + lastName(b.author), b); return m;
 }
@@ -2984,15 +3052,17 @@ async function startImport(kind, input) {
     let ex = have.get(normT(it.title) + "|" + lastName(it.author));
     if (!ex && !it.author) { const t = titleOnlyMatch(it.title); if (t.length === 1) ex = t[0]; }
     if (!ex && it.author) { const t = titleOnlyMatch(it.title).filter(b => !b.author); if (t.length === 1) ex = t[0]; }
-    const out = { ...it, dupe: !!ex };
+    const out = { ...it, dupe: !!ex }, ch = ex && changesFor(ex, it);
+    if (ch) { out.change = ch; out.exBook = ex; }
     // an existing book with no daily entries can take the exact days from Kindle / Audible
     if (ex && it.days && it.days.length && it.status === "finished" && ex.status === "finished" && !entriesFor(ex.id).length) { out.updateId = ex.id; out.updateBook = ex; }
-    else if (ex && it.days && it.days.length && entriesFor(ex.id).length) { const f = fillLogs({ id: ex.id, ...ex }, it); if (f.length) { out.fillId = ex.id; out.fillRows = f; } }
+    else if (ex && !(ch && ch.end) && it.days && it.days.length && entriesFor(ex.id).length) { const f = [...fillLogs({ id: ex.id, ...ex }, it), ...laterDays(ex, it)]; if (f.length) { out.fillId = ex.id; out.fillRows = f; } }
     return out;
   });
-  impItems.forEach(it => { it.pick = it.dupe ? !!(it.updateId || it.fillId) : it.status !== "paused"; const h = H_BY_NORM[normT(it.title)]; if (h) it.hundredId = h.id; if (it.updateBook && it.updateBook.pages) it.pages = it.updateBook.pages; });
-  impItems.sort((a, b) => (b.end || b.start || "").localeCompare(a.end || a.start || ""));
-  const need = impItems.filter(it => it.format !== "audio" && !(it.pages > 0));
+  impItems.forEach(it => { it.pick = it.dupe ? !unchanged(it) : it.status !== "paused"; const h = H_BY_NORM[normT(it.title)]; if (h) it.hundredId = h.id; const own = it.updateBook || it.exBook; if (own && own.pages) it.pages = own.pages; });
+  impItems.sort((a, b) => unchanged(a) - unchanged(b) || (b.end || b.start || "").localeCompare(a.end || a.start || ""));
+  if (impItems.length && impItems.every(unchanged)) noteImport(impItems[0].src);
+  const need = impItems.filter(it => it.format !== "audio" && !(it.pages > 0) && !unchanged(it));
   let done = 0;
   const show = () => { box.innerHTML = `<p class="status">Found ${impItems.length} books. Looking up page counts… ${done} of ${need.length}</p>`; };
   if (need.length) show();
@@ -3000,17 +3070,18 @@ async function startImport(kind, input) {
     await Promise.all(need.slice(i, i + 6).map(it => lookupPages(it).then(() => { done++; show(); })));
   }
   renderImp();
-  const guessed = impItems.filter(it => it.format !== "audio" && it.pagesSource === "guess").length;
+  const guessed = impItems.filter(it => !unchanged(it) && it.format !== "audio" && it.pagesSource === "guess").length;
   if (guessed) $("imp-msg").textContent = guessed + (guessed === 1 ? " book" : " books") + " not found online, so set to 300 pages (dashed box). Change it if you know the real count.";
 }
 function renderImp() {
   const box = $("imp-preview");
   if (!impItems.length) { box.innerHTML = `<p class="status">No finished or current books found in that file.</p>`; return; }
-  const dupes = impItems.filter(i => i.dupe && !i.updateId && !i.fillId).length, upd = impItems.filter(i => i.updateId || i.fillId).length, src = impItems[0].src;
+  const dupes = impItems.filter(unchanged).length, upd = impItems.filter(i => i.updateId || i.fillId).length, fins = impItems.filter(i => i.change && i.change.end).length, rates = impItems.filter(i => i.change && i.change.rating).length, fresh = impItems.filter(i => !i.dupe).length, src = impItems[0].src;
   const msg = $("imp-msg") ? $("imp-msg").textContent : "";
   const onList = new Set(activeList().map(b => b.id));
   box.innerHTML = `
-    <p class="status"><strong>${impItems.length}</strong> books found${dupes ? ` · ${dupes} already in Pagewell (left unticked)` : ""}${upd ? ` · ${upd} already in Pagewell will get the reading days you didn't log (your own entries stay as they are)` : ""}.
+    <p class="status"><strong>${impItems.length}</strong> books found${fresh ? ` · ${fresh} new` : ""}${fins ? ` · ${fins} to mark finished` : ""}${rates ? ` · ${rates} new rating${rates === 1 ? "" : "s"}` : ""}${dupes ? ` · ${dupes} already up to date (left unticked)` : ""}${upd ? ` · ${upd} already in Pagewell will get the reading days you didn't log (your own entries stay as they are)` : ""}.
+      ${dupes === impItems.length ? "Nothing new since last time." : ""}
       ${src === "libby" ? "Libby only knows what you borrowed, so untick anything you didn't finish." : ""}
       ${src === "kindle" || src === "audible" ? "Days come from " + (src === "kindle" ? "Kindle" : "Audible") + "'s own record of when you " + (src === "kindle" ? "read" : "listened") + ". Books with no finish recorded are left unticked; tick any you did finish." : ""}
       Dates marked ≈ are estimated.</p>
@@ -3022,10 +3093,10 @@ function renderImp() {
     </div>
     <p class="status" id="imp-msg" role="status">${esc(msg)}</p>
     <div class="imp-list">${impItems.map((it, i) => `
-      <label class="imp-row${it.dupe && !it.updateId && !it.fillId ? " dupe" : ""}">
+      <label class="imp-row${unchanged(it) ? " dupe" : ""}">
         <input type="checkbox" data-i="${i}" ${it.pick ? "checked" : ""}>
         <span class="imp-main"><strong>${esc(it.title)}</strong> <span class="muted">${esc(it.author)}</span>
-          <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + (it.nofinish ? (it.format === "audio" ? "last listened " : "last read ") : "") + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.days && it.days.length ? " · " + it.days.length + (it.format === "audio" ? " listening" : " reading") + (it.days.length === 1 ? " day" : " days") : ""}${it.nofinish ? " · no finish recorded; tick it if you finished" : ""}${it.updateId ? " · already in Pagewell: adds its exact days" : it.fillId ? " · already in Pagewell: fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : it.dupe ? " · already in Pagewell" : ""}</span></span>
+          <span class="imp-sub">${it.change && !it.updateId ? "Already in Pagewell" : it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + (it.nofinish ? (it.format === "audio" ? "last listened " : "last read ") : "") + nice(it.end)}${it.rating && !unchanged(it) ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.days && it.days.length ? " · " + it.days.length + (it.format === "audio" ? " listening" : " reading") + (it.days.length === 1 ? " day" : " days") : ""}${it.nofinish ? " · no finish recorded; tick it if you finished" : ""}${it.change ? " · " + [it.change.end ? "marks it finished " + nice(it.change.end) : "", it.change.rating ? "adds your rating" : ""].filter(Boolean).join(" and ") + (it.fillId ? ", and fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : "") : it.updateId ? " · already in Pagewell: adds its exact days" : it.fillId ? " · already in Pagewell: fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : it.dupe ? " · already in Pagewell" : ""}</span></span>
         <select data-f="${i}" aria-label="Format">${["print", "kindle", "audio"].map(f => `<option value="${f}" ${it.format === f ? "selected" : ""}>${FMT[f]}</option>`).join("")}</select>
         <input class="imp-pages num" data-p="${i}" inputmode="numeric" placeholder="pages" aria-label="Pages" value="${it.pages > 0 ? it.pages : ""}" title="${it.pagesSource === "guess" ? "Estimated" : "Page count"}" ${it.pagesSource === "guess" ? 'data-guess="1"' : ""} ${it.format === "audio" ? "hidden" : ""}>
       </label>`).join("")}</div>`;
@@ -3046,9 +3117,17 @@ async function doImport() {
   picked.forEach((it, n) => {
     if (it.nofinish) { it.status = "finished"; delete it.nofinish; }
     if (it.status === "finished" && it.end && it.start > it.end) it.start = it.end;
+    if (it.change && !it.updateId) {
+      const { id, ...ub } = it.exBook;
+      if (it.change.end) { ub.status = "finished"; ub.end = it.change.end; if (ub.format !== "audio" && !(ub.pages > 0)) ub.pages = it.pages; logRows.push(...finishRows({ id, ...ub }, it, it.change.end)); }
+      if (it.change.rating) ub.rating = it.change.rating;
+      rows.push({ id, data: ub }); if (it.fillId) logRows.push(...it.fillRows);
+      return;
+    }
     if (it.fillId) { logRows.push(...it.fillRows); return; }
     if (it.updateId) {
       const ub = { ...it.updateBook, start: it.start, end: it.end, format: it.format === "audio" ? "audio" : it.updateBook.format, importedFrom: it.updateBook.importedFrom || it.src };
+      delete ub.id; if (it.change && it.change.rating) ub.rating = it.change.rating;
       delete ub.estimated; if (it.format !== "audio" && !(ub.pages > 0)) ub.pages = it.pages;
       if (it.audioMin && !ub.audioMin) ub.audioMin = it.audioMin;
       rows.push({ id: it.updateId, data: ub }); logRows.push(...importLogs(it.updateId, { ...it, pages: ub.pages }));
@@ -3072,8 +3151,9 @@ async function doImport() {
   try {
     await col.bulk([...rows, ...logRows]);
     rows.forEach(r => { if (r.data && r.data.hundredId && r.data.status === "finished") markHundred(r.data.hundredId, r.data.format === "audio" ? "audio" : "read", true); });
-    const filledN = picked.filter(i => i.fillId).length;
-    impItems = []; $("imp-preview").innerHTML = `<p class="status">${rows.length ? `Imported ${rows.length} books` : ""}${rows.length && filledN ? " and " : ""}${filledN ? `filled in missing days for ${filledN} book${filledN === 1 ? "" : "s"}` : ""} (${logRows.length} days of reading). They're in the table below and in Stats.</p>`;
+    const filledN = picked.filter(i => i.fillId && !i.change).length, src = picked[0].src;
+    impItems = []; $("imp-preview").innerHTML = `<p class="status">${rows.length ? `Saved ${rows.length} book${rows.length === 1 ? "" : "s"}` : ""}${rows.length && filledN ? " and " : ""}${filledN ? `filled in missing days for ${filledN} book${filledN === 1 ? "" : "s"}` : ""} (${logRows.length} day${logRows.length === 1 ? "" : "s"} of reading). They're in the table below and in Stats.</p>`;
+    noteImport(src);
   } catch (e) { $("imp-go").disabled = false; $("imp-msg").textContent = "Import stopped: " + ((e && e.message) || "unknown error") + ". You can run it again; nothing will be doubled."; }
 }
 async function readPicked(input, kind) {
@@ -3085,6 +3165,8 @@ document.querySelectorAll("#imp [data-src]").forEach(b => b.addEventListener("cl
   document.querySelectorAll("#imp [data-src]").forEach(x => x.setAttribute("aria-pressed", String(x === b && open)));
   ["gr", "lb", "kd", "au"].forEach(k => { $("steps-" + k).hidden = !(open && b.dataset.src === k); });
 }));
+$("imp-any").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; importAny(fs); });
+$("imp-share").hidden = !(NATIVE && /iPhone|iPod/.test(navigator.userAgent));
 $("imp-gr").addEventListener("change", e => readPicked(e.target, "goodreads"));
 $("imp-lb").addEventListener("change", e => readPicked(e.target, "libby"));
 $("imp-kd").addEventListener("change", e => readPicked(e.target, "kindle"));
@@ -3203,6 +3285,7 @@ function startSync() {
     syncWidget();
     syncQuickActions();
     runPendingQuick();
+    runPendingFile();
   }, () => setStatus("Couldn't reach your saved log. Check your connection and reload."));
 }
 
