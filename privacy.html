@@ -36,8 +36,9 @@ li { margin: 4px 0; }
   <ul>
     <li><b>Your account:</b> your email address and your password. Passwords are stored hashed by our sign-in provider; nobody can read them, including us.</li>
     <li><b>Your reading log:</b> the books you add or import (title, author, format, page count, dates, rating), your daily progress entries, your reading lists and Hundred Shelf checkmarks, and your settings.</li>
+    <li><b>Children's reading logs, if you add any:</b> the first name or nickname and color you choose for each child, and the books, dates, minutes and goals you log for them. See <a href="#children">Children</a> below.</li>
   </ul>
-  <p>That's all. Pagewell doesn't use analytics or advertising trackers, doesn't build a profile of you, and doesn't ask for your location, contacts or photos.</p>
+  <p>That's all. The website uses Cloudflare Web Analytics to count visits; the iPhone app doesn't. Pagewell doesn't use advertising trackers, doesn't build a profile of you, and doesn't ask for your location, contacts or photos.</p>
 
   <h2>Importing from Goodreads, Libby, Kindle and Audible</h2>
   <p>When you import a file, Pagewell reads it on your own device. Only the books you tick in the preview are saved to your account; the rest of the file is never uploaded. Pagewell never asks for your Goodreads, library or Amazon password and never signs in to those services for you.</p>
@@ -46,6 +47,7 @@ li { margin: 4px 0; }
   <ul>
     <li><b>Supabase</b> stores your account and reading log and handles sign-in, on servers in the United States.</li>
     <li><b>GitHub Pages</b> hosts the app itself.</li>
+    <li><b>Cloudflare Web Analytics</b> counts visits to the website. It isn't sent your email, account details or reading log.</li>
     <li><b>Open Library</b> (the Internet Archive) is used to search for books and look up covers, descriptions, page counts and subjects. Pagewell sends it book titles and authors only, never your email or account details.</li>
     <li><b>Hardcover</b> is used to look up how long audiobooks are. Pagewell's server sends it book titles and authors only, never your email or account details.</li>
     <li><b>Bookshop.org</b> sells books. If you tap Buy on Bookshop.org, its site opens in your browser with a code saying you came from Pagewell, so Pagewell can earn a commission. Pagewell never sends it your email, account details or reading log.</li>
@@ -54,18 +56,26 @@ li { margin: 4px 0; }
   <p>Like any website, these services may briefly keep standard technical logs, such as your IP address and browser type, to deliver and protect their service. Each is covered by its own privacy policy.</p>
 
   <h2>Who can see your data</h2>
-  <p>Only you. Your reading log is tied to your account, and the database only lets each signed-in person read and change their own rows. Pagewell doesn't sell, rent or share your data with anyone.</p>
+  <p>Only you, apart from a child's log you choose to share with another parent. Your reading log is tied to your account, and the database only lets each signed-in person read and change their own rows. Pagewell doesn't sell, rent or share your data with anyone.</p>
 
   <p>If you tap Share on a book or goal, Pagewell makes a picture on your device. It goes only where you choose to send it.</p>
 
   <h2>Getting a copy of your data</h2>
-  <p>In the app, open <b>Settings (the gear at the top right) → Download backup</b> for a file with everything in your account.</p>
+  <p>In the app, open <b>Settings (the gear at the top right) → Download backup</b> for a file with your whole reading log. Each child's log has its own backup: tap the child's name at the top first, then download it the same way.</p>
 
   <h2>Deleting your account</h2>
-  <p>In the app, open <b>Settings (the gear at the top right) → Delete your account</b>. Your account and all of its reading data are deleted right away and can't be recovered. You can also clear Pagewell's data from your device by removing the app or clearing its website data in your browser.</p>
+  <p>In the app, open <b>Settings (the gear at the top right) → Delete your account</b>. Your account and all of its reading data are deleted right away and can't be recovered. A child's log that only you have is deleted too; one you share stays with the other parent. You can also clear Pagewell's data from your device by removing the app or clearing its website data in your browser.</p>
 
-  <h2>Children</h2>
-  <p>Pagewell isn't aimed at children under 13, and we don't knowingly collect data from them. If you believe a child has made an account, contact us and we'll delete it.</p>
+  <h2 id="children">Children</h2>
+  <p>Pagewell accounts are for adults. Children can't have their own account or sign in, and Pagewell isn't meant for a child to use alone. If you believe a child has made an account, contact us and we'll delete it.</p>
+  <p>A parent can keep a reading log for a child inside the parent's own account:</p>
+  <ul>
+    <li><b>What's kept:</b> a first name or nickname, a color, and the reading the parent enters. Pagewell doesn't ask for a child's birthday, email, photo, school or location. You can use a nickname if you prefer.</li>
+    <li><b>Who can see it:</b> only the parent who made it and, if that parent sends an invite link, one other parent. Both can see, add, change and delete everything in it, and each can see the other's account email.</li>
+    <li><b>What it's used for:</b> only showing the log to those parents. Children's logs have no ads or links to buy books, and are never sold.</li>
+    <li><b>What leaves Pagewell:</b> book titles and authors, to look up covers, descriptions, page counts and audiobook lengths, as described above. A child's name is never sent.</li>
+    <li><b>Deleting it:</b> open <b>Settings → Children → Edit → Delete</b>. It disappears for both parents and can be brought back for 30 days. After that it's permanently removed the next time anyone's app checks in with Pagewell. To have it removed sooner, email us.</li>
+  </ul>
 
   <h2>Changes</h2>
   <p>If this policy changes, the new version will be posted here with a new date. Significant changes will also be noted in the app.</p>
