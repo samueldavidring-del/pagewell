@@ -305,6 +305,11 @@ td .withcv { align-items: center; gap: 10px; }
 .cele p { margin: 0; }
 .cele .cele-goal { background: var(--read-soft); color: var(--read); font-weight: 600; border-radius: 10px; padding: 10px 14px; width: 100%; }
 .cele .backup-row { justify-content: center; }
+#share { width: min(440px, calc(100vw - 24px)); }
+.sh-frame { aspect-ratio: 4 / 5; max-height: 58dvh; margin: 0 auto; max-width: 100%; border-radius: 12px; overflow: hidden; background: #1c6553; }
+.sh-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#share .status:empty { display: none; }
+#share .backup-row { justify-content: center; }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 42; pointer-events: none; }
 .fin { list-style: none; margin: 0; padding: 0; }
 .fin li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
@@ -371,6 +376,8 @@ td .withcv { align-items: center; gap: 10px; }
 </div>
 <div class="bv-back" id="bvBack" hidden></div>
 <div class="bv-back" id="celeBack" hidden></div>
+<div class="bv-back" id="shareBack" hidden></div>
+<div class="bookview" id="share" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden></div>
 <div class="bookview cele" id="cele" role="dialog" aria-modal="true" aria-labelledby="celeTitle" hidden></div>
 <div class="bookview" id="bookView" role="dialog" aria-modal="true" aria-labelledby="bvTitle" hidden></div>
 <section class="view" id="v-stats" role="tabpanel" hidden>
@@ -1138,6 +1145,7 @@ window.pagewellNative = {
       if (!d.number_of_pages_median) $("aPages").focus();
     } catch { setStatus("Couldn't look that book up. Check your connection, or type the title."); }
   },
+  shareFailed() { if ($("shMsg")) $("shMsg").textContent = "Couldn't open the share menu. Try again."; },
   status(text) { setStatus(text); }
 };
 // days between the last entry and this one that have no entry of their own
@@ -1486,7 +1494,7 @@ function openBook(id) {
       <div class="xl">${buckets.map((x, i) => `<span>${i % every === 0 ? esc(x.lab) : ""}</span>`).join("")}</div>
       <p class="bv-note" id="bvNote">${estAll ? "No daily entries for this book, so its pages are spread evenly from start to finish." : "Hover or tap a bar for that " + unit + "."}</p>
     </div>
-    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button></div>
+    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button>${b.status === "finished" && b.end ? `<button class="btn" type="button" id="bvShare">Share</button>` : ""}</div>
     ${buyBox()}`;
   bvId = id; showBookView(b.title, b.author);
 }
@@ -1564,6 +1572,7 @@ $("bookView").addEventListener("click", e => {
   if (e.target.id === "bvClose") { closeBook(); return; }
   if (e.target.id === "bvMore") { const open = $("bvBlurbText").classList.toggle("clamp"); e.target.textContent = open ? "Read more" : "Show less"; e.target.setAttribute("aria-expanded", String(!open)); return; }
   if (e.target.id === "bvStart") { const h = H_BY_ID[e.target.dataset.hid]; closeBook(); startFromList(h); return; }
+  if (e.target.id === "bvShare") { const id = bvId; closeBook(); if (id) openShare({ book: id }); return; }
   if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) editBook(id); return; }
   const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar);
 });
@@ -1670,7 +1679,7 @@ function renderGoals() {
   const m = dailyPages(), order = { active: 0, upcoming: 1, past: 2 };
   const all = goalList().map(g => goalInfo(g, m)).sort((a, b) => order[a.state] - order[b.state] || (a.to < b.to ? -1 : 1));
   $("goalList").innerHTML = all.length ? all.map(i => `<article class="card goal${i.state === "past" ? " past" : ""}">
-      <div class="card-top"><b>${esc(goalName(i.g))}</b><button class="btn small" type="button" data-goal="${esc(i.g.id)}" aria-label="Edit goal: ${esc(goalName(i.g))}">Edit</button></div>
+      <div class="card-top"><b>${esc(goalName(i.g))}</b><span style="display:flex;gap:6px;flex:none">${i.done > 0 ? `<button class="btn small" type="button" data-gshare="${esc(i.g.id)}" aria-label="Share goal: ${esc(goalName(i.g))}">Share</button>` : ""}<button class="btn small" type="button" data-goal="${esc(i.g.id)}" aria-label="Edit goal: ${esc(goalName(i.g))}">Edit</button></span></div>
       <div class="prog"><div class="prog-bar"><i style="width:${i.pct.toFixed(1)}%"></i>${i.mark && !i.hit ? `<u style="left:${i.mark.toFixed(1)}%" title="Where you'd be on an even pace"></u>` : ""}</div>
       <div class="prog-line"><span class="num">${esc(goalFrac(i))} · ${Math.floor(i.pct)}%</span><span${i.hit ? ' class="hit"' : ""}>${esc(i.hit ? "Goal hit" : i.pace || "")}</span></div></div>
       ${i.need ? `<p>${esc(i.need)}</p>` : ""}</article>`).join("")
@@ -1727,14 +1736,14 @@ $("goalForm").addEventListener("submit", e => {
   if (at >= 0) list[at] = g; else list.push(g);
   saveSettings({ ...settings, goals: list }); closeGoalForm();
 });
-$("goalList").addEventListener("click", e => { const b = e.target.closest("[data-goal]"); if (b) openGoalForm(goalList().find(g => g.id === b.dataset.goal)); });
+$("goalList").addEventListener("click", e => { const s = e.target.closest("[data-gshare]"); if (s) { openShare({ goal: s.dataset.gshare }); return; } const b = e.target.closest("[data-goal]"); if (b) openGoalForm(goalList().find(g => g.id === b.dataset.goal)); });
 $("goalStrip").addEventListener("click", e => { if (e.target.closest("button")) { showTab("stats"); try { history.replaceState(null, "", "#stats"); } catch {} window.scrollTo(0, 0); } });
 
 // ---------- celebrations ----------
 // goals reached right now, one key per goal per period
 function goalsHit() { const m = dailyPages(); return new Set(goalList().map(g => goalInfo(g, m)).filter(i => i.hit).map(i => i.g.id + "|" + i.from)); }
 const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-let celeReturn = null, celeBook = null;
+let celeReturn = null, celeBook = null, celeGoal = null;
 // a book was just finished (bookId), or an entry was saved (null): mark it, plus any goal this pushed over the line
 function celebrate(bookId, before) {
   const m = dailyPages(), infos = goalList().map(g => goalInfo(g, m));
@@ -1752,8 +1761,8 @@ function celebrate(bookId, before) {
     if (next) html += `<p class="muted">${esc(fmtN(next.target - next.done))} to go for ${esc(goalName(next.g))}.</p>`;
   } else html = `<h2 id="celeTitle">You hit your goal</h2>`;
   html += won.map(i => `<p class="cele-goal">${b ? "Goal hit: " : ""}${esc(goalName(i.g))}</p>`).join("");
-  html += `<div class="backup-row">${b ? `<button class="btn" type="button" id="celeSee">See your reading</button>` : ""}<button class="btn primary" type="button" id="celeOk">${b ? "Done" : "Keep going"}</button></div>`;
-  celeBook = bookId; celeReturn = document.activeElement;
+  html += `<div class="backup-row">${b ? `<button class="btn" type="button" id="celeSee">See your reading</button>` : ""}<button class="btn" type="button" id="celeShare">Share</button><button class="btn primary" type="button" id="celeOk">${b ? "Done" : "Keep going"}</button></div>`;
+  celeBook = bookId; celeGoal = won[0] ? won[0].g.id : null; celeReturn = document.activeElement;
   $("cele").innerHTML = html; $("cele").hidden = false; $("celeBack").hidden = false; document.body.style.overflow = "hidden";
   $("celeOk").focus({ preventScroll: true });
   if (NATIVE) native({ type: "haptic", kind: "success" });
@@ -1765,9 +1774,10 @@ function closeCele(then) {
   const c = $("confetti"); if (c) c.remove();
   if (celeReturn && celeReturn.isConnected && celeReturn !== document.body) try { celeReturn.focus({ preventScroll: true }); } catch {}
   const id = celeBook; celeBook = null;
-  if (then === "see" && id) openBook(id); else if (id) maybeAskReview();
+  if (then === "share") openShare(id ? { book: id } : { goal: celeGoal }, id ? maybeAskReview : null);
+  else if (then === "see" && id) openBook(id); else if (id) maybeAskReview();
 }
-$("cele").addEventListener("click", e => { if (e.target.closest("#celeSee")) closeCele("see"); else if (e.target.closest("#celeOk")) closeCele(); });
+$("cele").addEventListener("click", e => { if (e.target.closest("#celeSee")) closeCele("see"); else if (e.target.closest("#celeShare")) closeCele("share"); else if (e.target.closest("#celeOk")) closeCele(); });
 $("celeBack").addEventListener("click", () => closeCele());
 document.addEventListener("keydown", e => {
   if ($("cele").hidden) return;
@@ -1801,6 +1811,161 @@ function confetti() {
     requestAnimationFrame(step);
   });
 }
+
+// ---------- sharing ----------
+// Draws a 1080 × 1350 picture on the device (nothing is uploaded), shows it, then hands it to the
+// iPhone's or browser's share sheet. Without one (most computers), it downloads instead.
+const SW = 1080, SH = 1350, S_CREAM = "#fbfaf7", S_SOFT = "#bfdad0", S_GOLD = "#f0b15f";
+const S_SERIF = '"Young Serif", Georgia, serif', S_SANS = '"Public Sans", system-ui, sans-serif';
+let shareItem = null, shareBlob = null, shareTurn = 0, shareAfter = null;
+const loadPic = src => new Promise(ok => {
+  const im = new Image(), t = setTimeout(() => ok(null), 7000), end = v => { clearTimeout(t); ok(v); };
+  im.crossOrigin = "anonymous"; im.onload = () => end(im.naturalWidth > 20 ? im : null); im.onerror = () => end(null); im.src = src;
+});
+// the extra query keeps this apart from the page's own copy, which browsers cache without permission to draw it
+const coverPic = (b, size) => { const id = b.coverId || coverCache[ckey(b.title, b.author)]; return id ? loadPic(coverSrc(id, size) + "?default=false") : Promise.resolve(null); };
+function wrapText(x, text, width, lines) {
+  const out = []; let cur = "";
+  for (const w of String(text).split(/\s+/)) { const next = cur ? cur + " " + w : w; if (!cur || x.measureText(next).width <= width) cur = next; else { out.push(cur); cur = w; } }
+  out.push(cur);
+  if (out.length > lines) return null;
+  return out.some(l => x.measureText(l).width > width) ? null : out;
+}
+// the biggest size that fits; past the smallest, cut short with …
+function fitText(x, text, face, sizes, width, lines) {
+  for (const s of sizes) { x.font = s + "px " + face; const l = wrapText(x, text, width, lines); if (l) return { s, l }; }
+  const s = sizes[sizes.length - 1]; let t = String(text);
+  while (t.length > 1 && !wrapText(x, t + "…", width, lines)) t = t.slice(0, -1).trimEnd();
+  return { s, l: wrapText(x, t + "…", width, lines) || [t + "…"] };
+}
+function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
+function drawPic(x, im, l, t, w, h, r) {
+  x.save(); x.shadowColor = "rgba(5,30,23,.45)"; x.shadowBlur = 36; x.shadowOffsetY = 16; x.fillStyle = "#123f34"; roundRect(x, l, t, w, h, r); x.fill(); x.restore();
+  x.save(); roundRect(x, l, t, w, h, r); x.clip();
+  const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+  x.drawImage(im, l + (w - dw) / 2, t + (h - dh) / 2, dw, dh); x.restore();
+}
+function drawFooter(x) {
+  x.fillStyle = "rgba(251,250,247,.22)"; x.fillRect(80, SH - 130, SW - 160, 2);
+  x.textAlign = "left"; x.fillStyle = S_CREAM; x.font = "44px " + S_SERIF; x.fillText("Pagewell", 80, SH - 62);
+  x.textAlign = "right"; x.fillStyle = S_SOFT; x.font = "500 32px " + S_SANS; x.fillText("pagewellapp.com", SW - 80, SH - 64);
+  x.textAlign = "center";
+}
+function drawFigures(x, figs, y) {
+  const w = (SW - 160) / figs.length;
+  figs.forEach(([v, l], i) => { const cx = 80 + w * (i + 0.5);
+    x.fillStyle = S_CREAM; const f = fitText(x, v, S_SERIF, [68, 60, 52, 44], w - 16, 1); x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], cx, y);
+    x.fillStyle = S_SOFT; x.font = "500 30px " + S_SANS; x.fillText(l, cx, y + 46); });
+}
+function drawBar(x, y, pct) {
+  x.fillStyle = "rgba(251,250,247,.2)"; roundRect(x, 140, y, SW - 280, 26, 13); x.fill();
+  if (pct > 0) { x.fillStyle = S_GOLD; roundRect(x, 140, y, Math.max(26, (SW - 280) * pct / 100), 26, 13); x.fill(); }
+}
+async function bookCard(x, b, opt) {
+  const im = await coverPic(b, "L"), m = dailyPages(), y4 = b.end.slice(0, 4), n = goalCount("books", y4 + "-01-01", y4 + "-12-31", m);
+  const { days } = bookStats(b), L = audioLen(b), figs = [];
+  if (b.format === "audio") { if (L) figs.push([aboutMin(L.min, L.est), "listened"]); }
+  else if (b.pages) figs.push([fmtN(b.pages - (b.startPage || 0)), "pages"]);
+  if (days && !b.estimated) figs.push([fmtN(days), days === 1 ? "day" : "days"]);
+  if (n) figs.push([nth(n), "book of " + y4]);
+  if (b.rating && opt.rating) figs.push([b.rating + "/10", "my rating"]);
+  const title = fitText(x, mainTitle(b.title), S_SERIF, [82, 72, 62, 54], SW - 160, 2), lh = title.s * 1.14;
+  const ch = 580, cw = im ? Math.min(470, ch * im.naturalWidth / im.naturalHeight) : 387;
+  const textH = title.l.length * lh + (b.author ? 70 : 0);
+  let y = 60 + (1200 - 60 - (64 + ch + 60 + textH + 60 + 110)) / 2;
+  x.fillStyle = S_GOLD; x.font = "600 40px " + S_SANS; x.fillText("Finished", SW / 2, y + 36); y += 72;
+  if (im) drawPic(x, im, (SW - cw) / 2, y, cw, ch, 14);
+  else { // no cover: a plain book in the app's colors, with its first letter
+    x.save(); x.shadowColor = "rgba(5,30,23,.45)"; x.shadowBlur = 36; x.shadowOffsetY = 16; x.fillStyle = "#dcefe8"; roundRect(x, (SW - cw) / 2, y, cw, ch, 14); x.fill(); x.restore();
+    x.fillStyle = "#1f6f5c"; x.font = "220px " + S_SERIF; x.fillText((mainTitle(b.title).replace(/^(the|a|an)\s+/i, "")[0] || "?").toUpperCase(), SW / 2, y + ch / 2 + 78);
+  }
+  y += ch + 60; x.fillStyle = S_CREAM; x.font = title.s + "px " + S_SERIF;
+  title.l.forEach(l => { y += lh; x.fillText(l, SW / 2, y - lh * 0.2); });
+  if (b.author) { let a = b.author; x.font = "500 38px " + S_SANS; while (a.length > 4 && x.measureText(a).width > SW - 160) a = a.replace(/…$/, "").slice(0, -2).trimEnd() + "…"; x.fillStyle = S_SOFT; x.fillText(a, SW / 2, y + 52); y += 70; }
+  if (figs.length) drawFigures(x, figs, y + 60 + 56);
+}
+const goalSpan = i => i.g.period === "year" ? "in " + i.g.year : i.g.period === "month" ? "in " + parse(i.from).toLocaleString("en-US", { month: "long" }) + " " + i.from.slice(0, 4) : niceRange(i.from, i.to);
+async function goalCard(x, i) {
+  const unit = { books: "books", pages: "pages", hours: "listened", days: "days with reading" }[i.g.type], one = i.done === 1 && i.g.type === "books" && i.target === 1;
+  const val = v => i.g.type === "hours" ? fmtMin(v) : fmtN(v);
+  let pics = [];
+  if (i.g.type === "books") {
+    const read = bookList().filter(b => b.status === "finished" && b.end && b.end >= i.from && b.end <= i.to).sort((a, b) => a.end < b.end ? 1 : -1).slice(0, 12);
+    pics = (await Promise.all(read.map(b => coverPic(b, "M")))).filter(Boolean).slice(0, 10);
+  }
+  const rows = Math.ceil(pics.length / 5), pw = rows > 1 ? 128 : 160, ph = pw * 1.5, gap = 24, gridH = rows ? rows * ph + (rows - 1) * gap + 60 : 0;
+  // this typeface's 3, 4, 5, 7 and 9 hang below the line, so measure the number itself
+  const big = fitText(x, val(i.done), S_SERIF, [260, 220, 180, 140, 110], SW - 160, 1); x.font = big.s + "px " + S_SERIF;
+  const bm = x.measureText(big.l[0]), up = bm.actualBoundingBoxAscent, down = Math.max(0, bm.actualBoundingBoxDescent), bigH = 30 + up + down + 34;
+  let y = 60 + (1200 - 60 - (72 + bigH + 130 + 26 + 100 + gridH)) / 2;
+  x.fillStyle = S_GOLD; x.font = "600 40px " + S_SANS; x.fillText(i.hit ? "Goal hit" : "My reading goal", SW / 2, y + 36); y += 72;
+  x.fillStyle = S_CREAM; x.font = big.s + "px " + S_SERIF; x.fillText(big.l[0], SW / 2, y + 30 + up); y += bigH;
+  const line = (i.hit ? "" : `of ${i.g.type === "hours" ? fmtN(i.g.target) + " hours" : fmtN(i.target)} `) + (one ? "book" : unit) + " " + goalSpan(i);
+  const f = fitText(x, line, S_SERIF, [56, 50, 44, 38], SW - 160, 1); x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], SW / 2, y + 62); y += 130;
+  drawBar(x, y, i.pct); y += 26;
+  x.fillStyle = S_SOFT; x.font = "500 34px " + S_SANS;
+  const over = i.done - i.target;
+  x.fillText(i.hit ? (i.g.type !== "days" && Math.round(over) > 0 ? `Goal was ${i.g.type === "hours" ? fmtN(i.g.target) + " hours" : fmtN(i.target)}` : "100%") : Math.floor(i.pct) + "% of the way", SW / 2, y + 62); y += 100;
+  for (let r = 0; r < rows; r++) { const row = pics.slice(r * 5, r * 5 + 5), w = row.length * pw + (row.length - 1) * gap; row.forEach((im, k) => drawPic(x, im, (SW - w) / 2 + k * (pw + gap), y + 60 + r * (ph + gap), pw, ph, 8)); }
+}
+async function drawShare(item, opt) {
+  const c = document.createElement("canvas"); c.width = SW; c.height = SH; const x = c.getContext("2d");
+  try { await Promise.race([Promise.all([document.fonts.load('60px "Young Serif"'), document.fonts.load('500 30px "Public Sans"'), document.fonts.load('600 30px "Public Sans"')]), new Promise(ok => setTimeout(ok, 3000))]); } catch {}
+  const g = x.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, "#24806a"); g.addColorStop(1, "#134a3c"); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  x.textAlign = "center"; x.textBaseline = "alphabetic";
+  if (item.book) await bookCard(x, { id: item.book, ...books[item.book] }, opt);
+  else await goalCard(x, goalInfo(goalList().find(q => q.id === item.goal), dailyPages()));
+  drawFooter(x);
+  return c;
+}
+const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch { return false; } };
+const shareName = () => "pagewell-" + (slug(shareItem.book ? mainTitle((books[shareItem.book] || {}).title || "book") : "goal").slice(0, 40) || "book") + ".jpg";
+async function paintShare() {
+  const turn = ++shareTurn; shareBlob = null; $("shGo").disabled = true; $("shMsg").textContent = "Making your picture…";
+  try {
+    const c = await drawShare(shareItem, { rating: !$("shRate") || $("shRate").checked });
+    const blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("no picture")), "image/jpeg", 0.92));
+    if (turn !== shareTurn) return;
+    shareBlob = blob;
+    const im = $("shPic"); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url);
+    im.src = im.dataset.url = URL.createObjectURL(blob); im.hidden = false; $("shGo").disabled = false; $("shMsg").textContent = "";
+  } catch { if (turn === shareTurn) $("shMsg").textContent = "Couldn't make the picture. Close this and try again."; }
+}
+function openShare(item, after) {
+  shareItem = item; shareAfter = after || null;
+  const b = item.book && books[item.book]; if (item.book && !b) return;
+  const alt = b ? `Picture to share: finished ${b.title}` : "Picture to share: your reading goal";
+  $("share").innerHTML = `<div class="bv-head"><h2 id="shTitle">Share</h2><button class="btn small" type="button" id="shClose">Close</button></div>
+    <div class="sh-frame"><img id="shPic" alt="${esc(alt)}" hidden></div>
+    ${b && b.rating ? `<label class="check"><input type="checkbox" id="shRate" checked> Include my rating</label>` : ""}
+    <p class="status" id="shMsg" role="status"></p>
+    <div class="backup-row"><button class="btn primary" type="button" id="shGo" disabled>${NATIVE || canShareFiles() ? "Share picture" : "Download picture"}</button></div>`;
+  $("share").hidden = false; $("shareBack").hidden = false; document.body.style.overflow = "hidden"; $("shClose").focus({ preventScroll: true });
+  paintShare();
+}
+function closeShare() {
+  if ($("share").hidden) return;
+  shareTurn++; const u = $("shPic").dataset.url; if (u) URL.revokeObjectURL(u);
+  $("share").hidden = true; $("shareBack").hidden = true; $("share").innerHTML = ""; document.body.style.overflow = "";
+  const f = shareAfter; shareAfter = null; if (f) f();
+}
+async function sendShare() {
+  const blob = shareBlob, name = shareName(); if (!blob) return;
+  if (NATIVE) {
+    const r = new FileReader(); r.onload = () => native({ type: "shareImage", filename: name, data: String(r.result).split(",")[1] }); r.readAsDataURL(blob); return;
+  }
+  if (canShareFiles()) {
+    try { await navigator.share({ files: [new File([blob], name, { type: "image/jpeg" })] }); }
+    catch (e) { if (!e || e.name !== "AbortError") $("shMsg").textContent = "Couldn't open the share menu. Press and hold the picture to save it."; }
+    return;
+  }
+  const a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  $("shMsg").textContent = "Saved to your downloads.";
+}
+$("share").addEventListener("click", e => { if (e.target.id === "shClose") closeShare(); else if (e.target.id === "shGo") sendShare(); });
+$("share").addEventListener("change", e => { if (e.target.id === "shRate") paintShare(); });
+$("shareBack").addEventListener("click", closeShare);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeShare(); });
 
 // ---------- All books ----------
 let editing = null;

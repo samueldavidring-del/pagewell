@@ -17,6 +17,7 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 ```
 • Goals: aim for books, pages, listening hours or reading days, by the week, month, year or your own dates. See how close you are and what it takes to get there.
 • Finish a book and Pagewell celebrates with you.
+• Share a picture of a finished book or a goal, with the cover and your stats.
 • Count audiobooks toward pages: a new setting turns 50% of a 500-page audiobook into 250 pages.
 • Buy a book from its page through Bookshop.org, which supports independent bookstores. Pagewell earns a commission.
 • Listening time: log an audiobook's % and Pagewell works out the minutes. See your total listening time in Stats, switch the chart between pages and listening, and see the time on each book's page.

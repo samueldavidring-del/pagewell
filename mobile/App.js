@@ -60,8 +60,17 @@ async function shareFile(filename, content) {
   const file = new File(Paths.cache, safe);
   if (file.exists) file.delete();
   file.create();
-  file.write(String(content || ""));
+  await file.write(String(content || ""));
   await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json", dialogTitle: "Save your Pagewell backup" });
+}
+
+// a picture made by the web app (base64 JPEG), handed to the share sheet
+async function shareImage(filename, data) {
+  const file = new File(Paths.cache, String(filename || "pagewell.jpg").replace(/[^\w.-]+/g, "-"));
+  if (file.exists) file.delete();
+  file.create();
+  await file.write(Uint8Array.from(atob(String(data || "")), c => c.charCodeAt(0)));
+  await Sharing.shareAsync(file.uri, { mimeType: "image/jpeg", UTI: "public.jpeg", dialogTitle: "Share from Pagewell" });
 }
 
 const isAppPage = url => {
@@ -150,6 +159,7 @@ function Main() {
     let msg; try { msg = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (msg.type === "haptic") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     else if (msg.type === "share") shareFile(msg.filename, msg.content).catch(() => run(`window.pagewellNative && window.pagewellNative.status("Couldn't open the share sheet. Try Copy backup instead.")`));
+    else if (msg.type === "shareImage") shareImage(msg.filename, msg.data).catch(() => run(`window.pagewellNative && window.pagewellNative.shareFailed()`));
     else if (msg.type === "scan") setScanning(true);
     else if (msg.type === "review") {
       try { if (await StoreReview.hasAction()) await StoreReview.requestReview(); } catch {}
