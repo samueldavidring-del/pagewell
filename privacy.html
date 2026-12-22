@@ -37,7 +37,7 @@ li { margin: 4px 0; }
     <li><b>Your account:</b> your email address and your password. Passwords are stored hashed by our sign-in provider; nobody can read them, including us.</li>
     <li><b>Your reading log:</b> the books you add or import (title, author, format, page count, dates, rating), your daily progress entries, your reading lists and Hundred Shelf checkmarks, and your settings.</li>
   </ul>
-  <p>That's all. Pagewell doesn't use analytics or advertising trackers, doesn't build a profile of you, and doesn't ask for your location, contacts or photos.</p>
+  <p>That's all. The website uses Cloudflare Web Analytics to count visits; the iPhone app doesn't. Pagewell doesn't use advertising trackers, doesn't build a profile of you, and doesn't ask for your location, contacts or photos.</p>
 
   <h2>Importing from Goodreads, Libby, Kindle and Audible</h2>
   <p>When you import a file, Pagewell reads it on your own device. Only the books you tick in the preview are saved to your account; the rest of the file is never uploaded. Pagewell never asks for your Goodreads, library or Amazon password and never signs in to those services for you.</p>
@@ -46,6 +46,7 @@ li { margin: 4px 0; }
   <ul>
     <li><b>Supabase</b> stores your account and reading log and handles sign-in, on servers in the United States.</li>
     <li><b>GitHub Pages</b> hosts the app itself.</li>
+    <li><b>Cloudflare Web Analytics</b> counts visits to the website. It isn't sent your email, account details or reading log.</li>
     <li><b>Open Library</b> (the Internet Archive) is used to search for books and look up covers, descriptions, page counts and subjects. Pagewell sends it book titles and authors only, never your email or account details.</li>
     <li><b>Hardcover</b> is used to look up how long audiobooks are. Pagewell's server sends it book titles and authors only, never your email or account details.</li>
     <li><b>Bookshop.org</b> sells books. If you tap Buy on Bookshop.org, its site opens in your browser with a code saying you came from Pagewell, so Pagewell can earn a commission. Pagewell never sends it your email, account details or reading log.</li>
