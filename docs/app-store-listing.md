@@ -63,7 +63,7 @@ No brand names (Goodreads, Kindle, Libby, Audible) in keywords: Apple rejects ot
 
 **Description (4,000)**
 ```
-Pagewell is a reading log built around one idea: read a little, most days. Instead of timing your sessions, it shows how many pages you read and how many days you showed up, so you can see your consistency grow week by week.
+Pagewell is a reading log built around one idea: read a little, every day. Instead of timing your sessions, it shows how many pages you read and how many days you showed up, so you can see your consistency grow week by week.
 
 LOG IN SECONDS
 • Type the page you're on, or your Kindle or audiobook %, and Pagewell works out what you read today
@@ -81,9 +81,15 @@ STAY CONSISTENT
 • Home Screen and Lock Screen widgets with your pages this week, the days you read and your streak
 • An optional evening reminder that names the books you're reading
 
+SET GOALS AND CELEBRATE
+• Aim for books, pages, listening hours or reading days, by the day, week, month, year or your own dates
+• See if you're on pace and what it takes to get there, with a streak for daily goals
+• Finish a book, enjoy the confetti, and share a picture with its cover and your stats
+
 BRING YOUR HISTORY
 • Import your library from a Goodreads export or your Libby timeline
 • Load the Kindle and Audible data you can request from Amazon to fill in the real days you read and listened
+• Import a newer file any time to add new books and mark the ones you've finished
 • You see every book before it's saved, and importing twice never creates duplicates
 
 FIND WHAT TO READ NEXT
@@ -92,10 +98,12 @@ FIND WHAT TO READ NEXT
 • Search almost any book to start it, with page counts and covers filled in for you
 
 PRIVATE BY DESIGN
-• No ads, no tracking and no social feed
+• No tracking and no social feed. You choose what to share
 • Your reading log is yours alone. Download a full backup or delete your account at any time from Settings
 
 Pagewell works on iPhone and on the web, and your log stays in sync between them.
+
+If you buy a book through a Bookshop.org link in the app, Pagewell earns a commission.
 ```
 
 | Field | Value |
