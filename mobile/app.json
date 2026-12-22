@@ -3,7 +3,7 @@
     "name": "Pagewell",
     "slug": "pagewell",
     "scheme": "pagewell",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.samueldavidring.pagewell",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "Pagewell saves a picture to your photos only when you choose Save Image."
       }
     },
     "android": {

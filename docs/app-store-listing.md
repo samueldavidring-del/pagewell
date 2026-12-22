@@ -6,11 +6,47 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 | Field | Value |
 |---|---|
 | Name (30) | Pagewell: Reading Log |
-| Subtitle (30) | Track pages, streaks & books |
+| Subtitle (30) | Book Tracker, Pages & Streaks *(from 1.1; was "Track pages, streaks & books")* |
 | Primary category | Books |
 | Secondary category | Lifestyle |
 | Content rights | Yes, the app shows third-party content: book titles, page counts and covers from Open Library (openlibrary.org), which offers them for free use. |
 | Age rating | Answer "None" / "No" to every question → 4+ |
+
+## Version 1.2.0
+**What's New in This Version (4,000)**
+```
+• Goals: aim for books, pages, listening hours or reading days, by the week, month, year or your own dates. See how close you are and what it takes to get there.
+• Finish a book and Pagewell celebrates with you.
+• Share a picture of a finished book or a goal, with the cover and your stats.
+• Count audiobooks toward pages: a new setting turns 50% of a 500-page audiobook into 250 pages.
+• Buy a book from its page through Bookshop.org, which supports independent bookstores. Pagewell earns a commission.
+• Listening time: log an audiobook's % and Pagewell works out the minutes. See your total listening time in Stats, switch the chart between pages and listening, and see the time on each book's page.
+• Real audiobook lengths: Pagewell looks up how long an audiobook is (thanks to Hardcover), uses the length from your Audible import, or lets you type it in. Otherwise it estimates from the page count.
+• Pagewell on the web: Settings now links to pagewellapp.com, where your log stays in sync.
+• Fixed: finishing a book no longer clears the audiobook % you logged that day.
+```
+
+## Version 1.1.0 (changes from 1.0)
+The name, subtitle and keywords can only change when a new version is submitted. Paste these into the 1.1 version page; everything not listed here stays as it was.
+
+**Subtitle (30)**: "book tracker" is a far more common search than "track books". The name already covers "reading log", so no word is spent twice.
+```
+Book Tracker, Pages & Streaks
+```
+
+**Keywords (100 bytes, no spaces)**: none of these repeat a word from the name or subtitle, which Apple already indexes.
+```
+tbr,goal,audiobook,habit,library,reader,journal,ebook,isbn,scanner,widget,classics,stats,diary,shelf
+```
+
+**What's New in This Version (4,000)**
+```
+• Book descriptions: preview any book on a reading list before you start it, and see an About section on books you've logged.
+• Quick actions: press and hold the Pagewell icon to jump straight to a book you're reading, or start a new one.
+• Rate Pagewell: after you finish a book, you may see a quick prompt to rate the app. You can also rate it any time from Settings.
+• The keyboard now closes after you save a day's reading.
+• Small fixes and improvements.
+```
 
 ## Version 1.0.0
 **Promotional text (170)**
@@ -63,14 +99,14 @@ Pagewell works on iPhone and on the web, and your log stays in sync between them
 
 | Field | Value |
 |---|---|
-| Support URL | https://samueldavidring-del.github.io/pagewell/support.html |
-| Marketing URL | https://samueldavidring-del.github.io/pagewell/ |
-| Privacy Policy URL | https://samueldavidring-del.github.io/pagewell/privacy.html |
+| Support URL | https://pagewellapp.com/support.html |
+| Marketing URL | https://pagewellapp.com/ |
+| Privacy Policy URL | https://pagewellapp.com/privacy.html |
 | Copyright | 2026 Sam Ring |
 
 ## App Review information
 - Sign-in required: **Yes**. Demo account: *to be created* (email + password, with sample data).
-- Contact: Sam Ring · samueldavidring@gmail.com
+- Contact: Sam Ring · feedback@pagewellapp.com
 - Notes:
 ```
 Pagewell is a reading log. A demo account with sample books and reading history is provided below.

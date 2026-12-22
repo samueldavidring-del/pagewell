@@ -1,14 +1,14 @@
 {
   "name": "pagewell",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "main": "index.js",
   "scripts": {
-    "postinstall": "node scripts/bundle-web.js",
+    "postinstall": "patch-package && node scripts/bundle-web.js",
     "start": "node scripts/bundle-web.js && expo start",
     "ios": "node scripts/bundle-web.js && expo run:ios",
     "build:ios": "eas build --platform ios --profile production --auto-submit",
-    "setup": "npm install && npx expo install react react-native react-native-webview react-native-safe-area-context expo-haptics expo-notifications expo-sharing expo-file-system expo-status-bar expo-splash-screen expo-camera expo-widgets @expo/ui expo-updates expo-system-ui",
+    "setup": "npm install && npx expo install react react-native react-native-webview react-native-safe-area-context expo-haptics expo-notifications expo-sharing expo-file-system expo-status-bar expo-splash-screen expo-camera expo-widgets @expo/ui expo-updates expo-system-ui expo-store-review",
     "android": "node scripts/bundle-web.js && expo run:android",
     "build:android": "eas build --platform android --profile production",
     "build:android-test": "eas build --platform android --profile preview"
@@ -20,9 +20,11 @@
     "expo-file-system": "~58.0.17",
     "expo-haptics": "~58.0.8",
     "expo-notifications": "~58.1.11",
+    "expo-quick-actions": "~6.0.2",
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "expo-store-review": "~58.0.3",
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.23",
     "expo-widgets": "~58.0.32",
@@ -30,5 +32,8 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-webview": "14.0.1"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
   }
 }

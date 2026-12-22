@@ -11,9 +11,9 @@ Paste these into Play Console. Character counts were checked against Google's li
 | Feature graphic | `docs/google-play/feature-graphic.png` (1024 × 500) |
 | Phone screenshots | 2–8 images. Google allows at most a 2:1 ratio, so the iPhone set (1206 × 2622) won't upload; use 1080 × 2160 copies. |
 | Category | Books & Reference |
-| Email | samueldavidring@gmail.com |
-| Website | https://samueldavidring-del.github.io/pagewell/ |
-| Privacy policy | https://samueldavidring-del.github.io/pagewell/privacy.html |
+| Email | feedback@pagewellapp.com |
+| Website | https://pagewellapp.com/ |
+| Privacy policy | https://pagewellapp.com/privacy.html |
 
 **Full description (4,000)**
 ```
@@ -22,6 +22,7 @@ Pagewell is a reading log built around one idea: read a little, most days. Inste
 LOG IN SECONDS
 • Type the page you're on, or your Kindle or audiobook %, and Pagewell works out what you read today
 • Paper books, ebooks and audiobooks all count
+• Listening time worked out for you, with the option to count audiobooks as pages
 • Skipped a few days? Log where you are now. Keep it as one big day, or spread the pages over the days you missed
 • Scan the barcode on a paper book to add it with its title, author, page count and cover
 
@@ -34,6 +35,8 @@ SEE YOUR READING
 STAY CONSISTENT
 • A home-screen widget with your pages this week, the days you read, your streak and your current book
 • An optional evening reminder that names the books you're reading
+• Goals for books, pages, listening hours or reading days, by the week, month, year or your own dates, with what it takes to get there
+• A small celebration when you finish a book, and a picture of it to share if you like
 
 BRING YOUR HISTORY
 • Import your library from a Goodreads export or your Libby timeline
@@ -59,7 +62,7 @@ Pagewell works on Android, iPhone and the web, and your log stays in sync betwee
 - **Content rating:** category *Reference, News, or Educational*. Answer No to violence, sexuality, language, controlled substances, gambling. Users can't talk to each other or share content; no location sharing; no purchases. Expect *Everyone* / PEGI 3.
 - **Target audience:** 13 and over. Not designed for children.
 - **News app:** No. **Government app:** No. **Financial features:** none. **Health:** none.
-- **Account deletion:** Yes, users can create an account. Deletion URL: https://samueldavidring-del.github.io/pagewell/privacy.html#delete (the "Deleting your account" section explains Settings → Delete your account, which works on the website too).
+- **Account deletion:** Yes, users can create an account. Deletion URL: https://pagewellapp.com/privacy.html#delete (the "Deleting your account" section explains Settings → Delete your account, which works on the website too).
 
 ## Data safety
 - Does the app collect or share any of the required user data types? **Yes** (collects; does not share).

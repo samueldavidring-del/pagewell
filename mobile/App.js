@@ -8,6 +8,8 @@ import { WebView } from "react-native-webview";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import * as Sharing from "expo-sharing";
+import * as StoreReview from "expo-store-review";
+import * as QuickActions from "expo-quick-actions";
 import { File, Paths } from "expo-file-system";
 import WEB from "./web-bundle";
 
@@ -46,13 +48,33 @@ async function scheduleReminder({ on, time, books }) {
   return { ok: true, text: "You'll get a reminder every day at " + shown + ". Tapping it opens the Today tab." };
 }
 
+// Long-press the app icon: one action per book being read (up to 4), then "Start a book" if there's room.
+const ICON = { audio: "symbol:headphones", kindle: "symbol:ipad", print: "symbol:book" };
+function setQuickActions(books) {
+  const items = (books || []).slice(0, 4).map(b => ({
+    id: "book-" + b.id, title: String(b.title || "Your book"), subtitle: b.sub || "Log today's reading",
+    ...(ANDROID ? {} : { icon: ICON[b.format] || ICON.print }), params: { book: String(b.id) }
+  }));
+  if (items.length < 4) items.push({ id: "start", title: "Start a book", ...(ANDROID ? {} : { icon: "symbol:plus" }), params: { start: true } });
+  return QuickActions.setItems(items);
+}
+
 async function shareFile(filename, content) {
   const safe = String(filename || "pagewell-backup.json").replace(/[^\w.-]+/g, "-");
   const file = new File(Paths.cache, safe);
   if (file.exists) file.delete();
   file.create();
-  file.write(String(content || ""));
+  await file.write(String(content || ""));
   await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json", dialogTitle: "Save your Pagewell backup" });
+}
+
+// a picture made by the web app (base64 JPEG), handed to the share sheet
+async function shareImage(filename, data) {
+  const file = new File(Paths.cache, String(filename || "pagewell.jpg").replace(/[^\w.-]+/g, "-"));
+  if (file.exists) file.delete();
+  file.create();
+  await file.write(Uint8Array.from(atob(String(data || "")), c => c.charCodeAt(0)));
+  await Sharing.shareAsync(file.uri, { mimeType: "image/jpeg", UTI: "public.jpeg", dialogTitle: "Share from Pagewell" });
 }
 
 const isAppPage = url => {
@@ -104,13 +126,31 @@ function Main() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [failed, setFailed] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const pendingTab = useRef(null);
+  // a call into the web app made before the page has loaded waits here until it has
+  const pending = useRef(null);
+  const loaded = useRef(false);
 
   const run = useCallback(js => { if (web.current) web.current.injectJavaScript(js + "; true;"); }, []);
-  const openTab = useCallback(tab => {
-    pendingTab.current = tab;
-    run(`window.pagewellNative && window.pagewellNative.openTab(${JSON.stringify(tab)})`);
+  const callWeb = useCallback((method, arg) => {
+    const js = `window.pagewellNative && window.pagewellNative.${method}(${arg === undefined ? "" : JSON.stringify(arg)})`;
+    if (loaded.current) run(js); else pending.current = js;
   }, [run]);
+  const openTab = useCallback(tab => callWeb("openTab", tab), [callWeb]);
+
+  // quick actions: tapping a book opens its log entry; "Start a book" opens the add form
+  const onQuickAction = useCallback(a => {
+    const p = (a && a.params) || {};
+    if (p.book) callWeb("logBook", String(p.book));
+    else if (p.start) callWeb("startBook");
+  }, [callWeb]);
+  useEffect(() => {
+    const sub = QuickActions.addListener(onQuickAction);
+    // an action that cold-started the app arrived before this listener existed; collect it once
+    let first = null;
+    try { first = globalThis.expo?.modules?.ExpoQuickActions?.takeInitial?.() ?? null; } catch {}
+    if (first) onQuickAction(first);
+    return () => sub.remove();
+  }, [onQuickAction]);
 
   // tapping the evening reminder opens the Today tab, whether the app was closed or not
   useEffect(() => {
@@ -133,7 +173,12 @@ function Main() {
     let msg; try { msg = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (msg.type === "haptic") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     else if (msg.type === "share") shareFile(msg.filename, msg.content).catch(() => run(`window.pagewellNative && window.pagewellNative.status("Couldn't open the share sheet. Try Copy backup instead.")`));
+    else if (msg.type === "shareImage") shareImage(msg.filename, msg.data).catch(() => run(`window.pagewellNative && window.pagewellNative.shareFailed()`));
     else if (msg.type === "scan") setScanning(true);
+    else if (msg.type === "review") {
+      try { if (await StoreReview.hasAction()) await StoreReview.requestReview(); } catch {}
+    }
+    else if (msg.type === "quickActions") setQuickActions(msg.books).catch(() => {});
     else if (msg.type === "widget") {
       try {
         const entries = (msg.timeline || []).map(e => ({ date: new Date(e.date), props: e.props })).filter(e => !isNaN(e.date));
@@ -181,7 +226,8 @@ function Main() {
             if (/^(https?|mailto):/i.test(req.url)) Linking.openURL(req.url).catch(() => {});
             return false;
           }}
-          onLoadEnd={() => { if (pendingTab.current) run(`window.pagewellNative && window.pagewellNative.openTab(${JSON.stringify(pendingTab.current)})`); }}
+          onLoadStart={() => { loaded.current = false; }}
+          onLoadEnd={() => { loaded.current = true; if (pending.current) { run(pending.current); pending.current = null; } }}
           onContentProcessDidTerminate={() => web.current && web.current.reload()}
           onRenderProcessGone={() => web.current && web.current.reload()}
           onError={() => setFailed(true)}
