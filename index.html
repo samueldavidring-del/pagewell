@@ -306,11 +306,17 @@ td .withcv { align-items: center; gap: 10px; }
 .cele .cele-goal { background: var(--read-soft); color: var(--read); font-weight: 600; border-radius: 10px; padding: 10px 14px; width: 100%; }
 .cele .backup-row { justify-content: center; }
 #share { width: min(440px, calc(100vw - 24px)); }
-.sh-frame { aspect-ratio: 4 / 5; max-height: 58dvh; margin: 0 auto; max-width: 100%; border-radius: 12px; overflow: hidden; background: #1c6553; }
+.sh-frame { aspect-ratio: 4 / 5; max-height: 54dvh; margin: 0 auto; max-width: 100%; border-radius: 12px; overflow: hidden; background: var(--rule); }
 .sh-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #share .status:empty { display: none; }
-#share .backup-row { justify-content: center; }
+#share .backup-row, #share .chips { justify-content: center; }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 1px solid var(--rule); color: var(--muted); }
+.dots .on { background: var(--read); border-color: var(--read); color: var(--surface); font-weight: 600; }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 42; pointer-events: none; }
+#imp-preview { scroll-margin-top: 76px; }
+#imp-preview p { margin: 6px 0; }
+.imp-h { margin: 14px 0 0; }
 .fin { list-style: none; margin: 0; padding: 0; }
 .fin li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
 .figs.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1148,6 +1154,7 @@ window.pagewellNative = {
       if (!d.number_of_pages_median) $("aPages").focus();
     } catch { setStatus("Couldn't look that book up. Check your connection, or type the title."); }
   },
+  fileFailed(text) { fileFailed(text); },
   importFile(f) { pendingFile = f; if (!col) setStatus("Sign in, and Pagewell will open your file."); runPendingFile(); },
   shareFailed() { if ($("shMsg")) $("shMsg").textContent = "Couldn't open the share menu. Try again."; },
   status(text) { setStatus(text); }
@@ -1624,12 +1631,13 @@ $("cFrom").addEventListener("change", renderStats); $("cTo").addEventListener("c
 
 // ---------- Goals ----------
 // Kept in settings.goals: { id, type, target, period, year?, from?, to? }. Progress is always worked out
-// from the log. Weekly and monthly goals start over each week or month; a year or custom goal runs once.
+// from the log. Daily, weekly and monthly goals start over each day, week or month; a year or custom goal runs once.
 const GOAL_UNIT = { books: ["book", "books"], pages: ["page", "pages"], days: ["day", "days"] };
 const goalAmt = (type, n) => type === "hours" ? fmtMin(n) : fmtN(n) + " " + GOAL_UNIT[type][Math.round(n) === 1 ? 0 : 1];
-const goalTarget = g => g.type === "hours" ? g.target * 60 : g.target; // listening is counted in minutes
+const goalTarget = g => g.type === "hours" && g.period !== "day" ? g.target * 60 : g.target; // listening is counted in minutes
 function goalRange(g) {
   const t = today(), d = new Date();
+  if (g.period === "day") return [t, t];
   if (g.period === "week") { const mon = addDays(t, -((d.getDay() + 6) % 7)); return [mon, addDays(mon, 6)]; }
   if (g.period === "month") return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
   if (g.period === "year") return [g.year + "-01-01", g.year + "-12-31"];
@@ -1642,12 +1650,20 @@ function goalCount(type, from, to, m) {
   return n;
 }
 const goalWhen = g => g.period === "week" ? "this week" : g.period === "month" ? "this month" : g.period === "year" ? "in " + g.year : niceRange(g.from, g.to);
-const goalName = g => (g.type === "hours" ? `${fmtN(g.target)} hour${g.target === 1 ? "" : "s"} listened` : g.type === "days" ? `Read on ${goalAmt("days", g.target)}` : goalAmt(g.type, g.target)) + (g.period === "custom" ? ", " : " ") + goalWhen(g);
+const goalName = g => g.period === "day" ? (g.type === "hours" ? fmtMin(g.target) + " of listening a day" : goalAmt(g.type, g.target) + " a day") : (g.type === "hours" ? `${fmtN(g.target)} hour${g.target === 1 ? "" : "s"} listened` : g.type === "days" ? `Read on ${goalAmt("days", g.target)}` : goalAmt(g.type, g.target)) + (g.period === "custom" ? ", " : " ") + goalWhen(g);
 function goalInfo(g, m) {
   const [from, to] = goalRange(g), t = today(), target = goalTarget(g), len = daysBetween(from, to) + 1;
   const done = goalCount(g.type, from, to, m), hit = Math.round(done) >= target;
   const state = t < from ? "upcoming" : t > to ? "past" : "active", out = { g, from, to, target, done, hit, state, pct: Math.min(100, done / target * 100) };
   const left = target - done, end = short(to);
+  if (g.period === "day") {
+    const met = d => Math.round(goalCount(g.type, d, d, { [d]: m[d] || {pages: 0, min: 0} })) >= target;
+    let d = hit ? t : addDays(t, -1); out.streak = 0; while (out.streak < 3650 && met(d)) { out.streak++; d = addDays(d, -1); }
+    out.week = Array.from({ length: 7 }, (_, k) => { const q = addDays(t, k - 6); return { d: q, on: met(q) }; });
+    const run = out.streak > 1 ? `${fmtN(out.streak)} days in a row.` : "";
+    out.need = hit ? run || "Done for today." : `${goalAmt(g.type, Math.ceil(left))} to go today.` + (run ? ` ${run.replace(".", "")} so far.` : "");
+    return out;
+  }
   if (state === "past") out.need = hit ? "" : `Ended ${nice(to)}, ${goalAmt(g.type, left)} short.`;
   else if (hit) out.need = "";
   else if (state === "upcoming") {
@@ -1678,14 +1694,15 @@ function goalInfo(g, m) {
   return out;
 }
 const goalList = () => Array.isArray(settings.goals) ? settings.goals.filter(g => g && g.target > 0 && (GOAL_UNIT[g.type] || g.type === "hours")) : [];
-const goalFrac = i => i.g.type === "hours" ? `${fmtMin(i.done)} of ${fmtN(i.g.target)}h` : `${fmtN(i.done)} of ${fmtN(i.target)}`;
+const goalFrac = i => i.g.period === "day" ? `${i.g.type === "hours" ? fmtMin(i.done) + " of " + fmtMin(i.target) : fmtN(i.done) + " of " + fmtN(i.target)} today` : i.g.type === "hours" ? `${fmtMin(i.done)} of ${fmtN(i.g.target)}h` : `${fmtN(i.done)} of ${fmtN(i.target)}`;
 function renderGoals() {
   const m = dailyPages(), order = { active: 0, upcoming: 1, past: 2 };
   const all = goalList().map(g => goalInfo(g, m)).sort((a, b) => order[a.state] - order[b.state] || (a.to < b.to ? -1 : 1));
   $("goalList").innerHTML = all.length ? all.map(i => `<article class="card goal${i.state === "past" ? " past" : ""}">
-      <div class="card-top"><b>${esc(goalName(i.g))}</b><span style="display:flex;gap:6px;flex:none">${i.done > 0 ? `<button class="btn small" type="button" data-gshare="${esc(i.g.id)}" aria-label="Share goal: ${esc(goalName(i.g))}">Share</button>` : ""}<button class="btn small" type="button" data-goal="${esc(i.g.id)}" aria-label="Edit goal: ${esc(goalName(i.g))}">Edit</button></span></div>
+      <div class="card-top"><b>${esc(goalName(i.g))}</b><span style="display:flex;gap:6px;flex:none">${i.done > 0 || i.streak ? `<button class="btn small" type="button" data-gshare="${esc(i.g.id)}" aria-label="Share goal: ${esc(goalName(i.g))}">Share</button>` : ""}<button class="btn small" type="button" data-goal="${esc(i.g.id)}" aria-label="Edit goal: ${esc(goalName(i.g))}">Edit</button></span></div>
       <div class="prog"><div class="prog-bar"><i style="width:${i.pct.toFixed(1)}%"></i>${i.mark && !i.hit ? `<u style="left:${i.mark.toFixed(1)}%" title="Where you'd be on an even pace"></u>` : ""}</div>
-      <div class="prog-line"><span class="num">${esc(goalFrac(i))} · ${Math.floor(i.pct)}%</span><span${i.hit ? ' class="hit"' : ""}>${esc(i.hit ? "Goal hit" : i.pace || "")}</span></div></div>
+      <div class="prog-line"><span class="num">${esc(goalFrac(i))} · ${Math.floor(i.pct)}%</span><span${i.hit ? ' class="hit"' : ""}>${esc(i.hit ? (i.week ? "Done today" : "Goal hit") : i.pace || "")}</span></div></div>
+      ${i.week ? `<div class="dots" role="img" aria-label="Hit on ${i.week.filter(q => q.on).length} of the last 7 days">${i.week.map(q => `<span${q.on ? ' class="on"' : ""} title="${esc(short(q.d))}">${"SMTWTFS"[parse(q.d).getDay()]}</span>`).join("")}</div>` : ""}
       ${i.need ? `<p>${esc(i.need)}</p>` : ""}</article>`).join("")
     : $("goalForm").hidden ? `<div class="empty">No goals yet. Set one for books, pages, listening or reading days, and see what it takes to get there.</div>` : "";
   const act = all.filter(i => i.state === "active");
@@ -1693,20 +1710,22 @@ function renderGoals() {
   $("goalStrip").innerHTML = act.map(i => `<button type="button" aria-label="${esc(goalName(i.g))}: ${esc(goalFrac(i))}. ${esc(i.need || "Goal hit")} See goals">
       <span class="prog-line"><b>${esc(goalName(i.g))}</b><span class="num">${esc(goalFrac(i))}</span></span>
       <span class="prog-bar"><i style="width:${i.pct.toFixed(1)}%"></i></span>
-      <span class="${i.hit ? "hit" : "muted"}" style="font-size:13px">${esc(i.hit ? "Goal hit" : i.need)}</span></button>`).join("");
+      <span class="${i.hit ? "hit" : "muted"}" style="font-size:13px">${esc(i.hit ? (i.week ? "Done today. " + (i.streak > 1 ? i.need : "") : "Goal hit") : i.need)}</span></button>`).join("");
 }
 let editingGoal = null;
 function syncGoalForm() {
+  const perDay = $("gPeriod").querySelector('[value="day"]'), can = $("gType").value === "pages" || $("gType").value === "hours";
+  perDay.disabled = !can; if (!can && $("gPeriod").value === "day") $("gPeriod").value = "week";
   const ty = $("gType").value, custom = $("gPeriod").value === "custom", p = $("gPeriod").value;
-  $("gTargetL").textContent = { books: "How many books", pages: "How many pages", hours: "How many hours", days: "How many days" }[ty];
+  $("gTargetL").textContent = p === "day" ? (ty === "hours" ? "How many minutes a day" : "How many pages a day") : { books: "How many books", pages: "How many pages", hours: "How many hours", days: "How many days" }[ty];
   $("gFromW").hidden = $("gToW").hidden = !custom; $("gFrom").required = $("gTo").required = custom;
-  $("gHint").textContent = [p === "week" ? "Starts over every Monday." : p === "month" ? "Starts over on the 1st of each month." : "",
+  $("gHint").textContent = [p === "day" ? "Starts over each day and keeps a streak." : p === "week" ? "Starts over every Monday." : p === "month" ? "Starts over on the 1st of each month." : "",
     ty === "pages" ? (settings.audioPages ? "Audiobooks count toward this. You can turn that off in Settings." : "Audiobooks don't count toward pages. You can change that in Settings.") : ty === "books" ? "Print, Kindle and audiobooks all count." : ""].filter(Boolean).join(" ");
 }
 function openGoalForm(g) {
   editingGoal = g ? g.id : null;
   const y = new Date().getFullYear(), years = [...new Set([y, y + 1, ...(g && g.period === "year" ? [g.year] : [])])].sort();
-  $("gPeriod").innerHTML = `<option value="week">Every week</option><option value="month">Every month</option>${years.map(n => `<option value="${n}">The year ${n}</option>`).join("")}<option value="custom">Custom dates</option>`;
+  $("gPeriod").innerHTML = `<option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option>${years.map(n => `<option value="${n}">The year ${n}</option>`).join("")}<option value="custom">Custom dates</option>`;
   $("gfTitle").textContent = g ? "Edit goal" : "New goal";
   $("gType").value = g ? g.type : "books"; $("gTarget").value = g ? g.target : "";
   // late in the year, a new goal is most likely for next year
@@ -1745,13 +1764,13 @@ $("goalStrip").addEventListener("click", e => { if (e.target.closest("button")) 
 
 // ---------- celebrations ----------
 // goals reached right now, one key per goal per period
-function goalsHit() { const m = dailyPages(); return new Set(goalList().map(g => goalInfo(g, m)).filter(i => i.hit).map(i => i.g.id + "|" + i.from)); }
+function goalsHit() { const m = dailyPages(); return new Set(goalList().map(g => goalInfo(g, m)).filter(i => i.hit && !i.week).map(i => i.g.id + "|" + i.from)); } // daily goals don't get a pop-up every day
 const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 let celeReturn = null, celeBook = null, celeGoal = null;
 // a book was just finished (bookId), or an entry was saved (null): mark it, plus any goal this pushed over the line
 function celebrate(bookId, before) {
   const m = dailyPages(), infos = goalList().map(g => goalInfo(g, m));
-  const won = infos.filter(i => i.hit && !before.has(i.g.id + "|" + i.from));
+  const won = infos.filter(i => i.hit && !i.week && !before.has(i.g.id + "|" + i.from));
   if (!bookId && !won.length) return;
   const b = bookId && { id: bookId, ...books[bookId] };
   let html = "";
@@ -1819,8 +1838,10 @@ function confetti() {
 // ---------- sharing ----------
 // Draws a 1080 × 1350 picture on the device (nothing is uploaded), shows it, then hands it to the
 // iPhone's or browser's share sheet. Without one (most computers), it downloads instead.
-const SW = 1080, SH = 1350, S_CREAM = "#fbfaf7", S_SOFT = "#bfdad0", S_GOLD = "#f0b15f";
+const SW = 1080, SH = 1350, S_GOLD = "#f0b15f";
 const S_SERIF = '"Young Serif", Georgia, serif', S_SANS = '"Public Sans", system-ui, sans-serif';
+const SHARE_KEY = "pagewell-share-style";
+let shareStyle = (() => { try { return localStorage.getItem(SHARE_KEY) || "cover"; } catch { return "cover"; } })();
 let shareItem = null, shareBlob = null, shareTurn = 0, shareAfter = null;
 const loadPic = src => new Promise(ok => {
   const im = new Image(), t = setTimeout(() => ok(null), 7000), end = v => { clearTimeout(t); ok(v); };
@@ -1849,77 +1870,229 @@ function drawPic(x, im, l, t, w, h, r) {
   const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
   x.drawImage(im, l + (w - dw) / 2, t + (h - dh) / 2, dw, dh); x.restore();
 }
-function drawFooter(x) {
-  x.fillStyle = "rgba(251,250,247,.22)"; x.fillRect(80, SH - 130, SW - 160, 2);
-  x.textAlign = "left"; x.fillStyle = S_CREAM; x.font = "44px " + S_SERIF; x.fillText("Pagewell", 80, SH - 62);
-  x.textAlign = "right"; x.fillStyle = S_SOFT; x.font = "500 32px " + S_SANS; x.fillText("pagewellapp.com", SW - 80, SH - 64);
-  x.textAlign = "center";
+// ---------- share pictures: three styles ----------
+const SHARE_STYLES = [["cover", "Cover"], ["card", "Library card"], ["bold", "Bold"]];
+const S_TYPE = '"American Typewriter", "Courier New", Courier, monospace', S_INK = "#2b2a26", S_STAMP = "#b3372c", S_CARD = "#f6efdc";
+// colors taken from the cover, so each picture looks like its book
+function coverTint(im) {
+  const base = { h: 164, s: 50 };
+  if (im) try {
+    const c = document.createElement("canvas"); c.width = 24; c.height = 36; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 24, 36);
+    const px = x.getImageData(0, 0, 24, 36).data, bins = Array.from({ length: 18 }, () => ({ w: 0, h: 0, s: 0 }));
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+      if (d < 0.12 || l < 0.1 || l > 0.93) continue;
+      const h = 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4), s = d / (1 - Math.abs(2 * l - 1)), k = bins[Math.min(17, Math.floor(h / 20))];
+      k.w += d; k.h += h * d; k.s += s * d;
+    }
+    const top = bins.reduce((a, b) => b.w > a.w ? b : a);
+    if (top.w > 12) { base.h = top.h / top.w; base.s = Math.max(30, Math.min(68, top.s / top.w * 100)); }
+    else { base.h = 215; base.s = 14; }
+  } catch {}
+  const hsl = (h, s, l) => `hsl(${Math.round((h + 360) % 360)}, ${Math.round(s)}%, ${l}%)`;
+  return { deep: hsl(base.h, base.s, 17), mid: hsl(base.h, base.s, 27), soft: hsl(base.h, Math.min(60, base.s), 84), pop: base.s < 20 ? S_GOLD : hsl(base.h + 32, 82, 70) };
 }
-function drawFigures(x, figs, y) {
-  const w = (SW - 160) / figs.length;
-  figs.forEach(([v, l], i) => { const cx = 80 + w * (i + 0.5);
-    x.fillStyle = S_CREAM; const f = fitText(x, v, S_SERIF, [68, 60, 52, 44], w - 16, 1); x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], cx, y);
-    x.fillStyle = S_SOFT; x.font = "500 30px " + S_SANS; x.fillText(l, cx, y + 46); });
-}
-function drawBar(x, y, pct) {
-  x.fillStyle = "rgba(251,250,247,.2)"; roundRect(x, 140, y, SW - 280, 26, 13); x.fill();
-  if (pct > 0) { x.fillStyle = S_GOLD; roundRect(x, 140, y, Math.max(26, (SW - 280) * pct / 100), 26, 13); x.fill(); }
-}
-async function bookCard(x, b, opt) {
-  const im = await coverPic(b, "L"), m = dailyPages(), y4 = b.end.slice(0, 4), n = goalCount("books", y4 + "-01-01", y4 + "-12-31", m);
-  const { days } = bookStats(b), L = audioLen(b), figs = [];
-  if (b.format === "audio") { if (L) figs.push([aboutMin(L.min, L.est), "listened"]); }
-  else if (b.pages) figs.push([fmtN(b.pages - (b.startPage || 0)), "pages"]);
-  if (days && !b.estimated) figs.push([fmtN(days), days === 1 ? "day" : "days"]);
-  if (n) figs.push([nth(n), "book of " + y4]);
-  if (b.rating && opt.rating) figs.push([b.rating + "/10", "my rating"]);
-  const title = fitText(x, mainTitle(b.title), S_SERIF, [82, 72, 62, 54], SW - 160, 2), lh = title.s * 1.14;
-  const ch = 580, cw = im ? Math.min(470, ch * im.naturalWidth / im.naturalHeight) : 387;
-  const textH = title.l.length * lh + (b.author ? 70 : 0);
-  let y = 60 + (1200 - 60 - (64 + ch + 60 + textH + 60 + 110)) / 2;
-  x.fillStyle = S_GOLD; x.font = "600 40px " + S_SANS; x.fillText("Finished", SW / 2, y + 36); y += 72;
-  if (im) drawPic(x, im, (SW - cw) / 2, y, cw, ch, 14);
-  else { // no cover: a plain book in the app's colors, with its first letter
-    x.save(); x.shadowColor = "rgba(5,30,23,.45)"; x.shadowBlur = 36; x.shadowOffsetY = 16; x.fillStyle = "#dcefe8"; roundRect(x, (SW - cw) / 2, y, cw, ch, 14); x.fill(); x.restore();
-    x.fillStyle = "#1f6f5c"; x.font = "220px " + S_SERIF; x.fillText((mainTitle(b.title).replace(/^(the|a|an)\s+/i, "")[0] || "?").toUpperCase(), SW / 2, y + ch / 2 + 78);
+// a soft blur made by shrinking and stretching (Safari's canvas has no blur of its own)
+function blurBack(x, im, tint) {
+  x.fillStyle = tint.deep; x.fillRect(0, 0, SW, SH);
+  if (im) {
+    let c = document.createElement("canvas"); c.width = 7; c.height = 9; let q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+    const k = Math.max(7 / im.naturalWidth, 9 / im.naturalHeight); q.drawImage(im, (7 - im.naturalWidth * k) / 2, (9 - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);
+    for (const w of [20, 60, 180, 540]) { const n = document.createElement("canvas"); n.width = w; n.height = w * 1.25; q = n.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(c, 0, 0, n.width, n.height); c = n; }
+    x.imageSmoothingQuality = "high"; x.drawImage(c, -60, -75, SW + 120, SH + 150);
   }
-  y += ch + 60; x.fillStyle = S_CREAM; x.font = title.s + "px " + S_SERIF;
-  title.l.forEach(l => { y += lh; x.fillText(l, SW / 2, y - lh * 0.2); });
-  if (b.author) { let a = b.author; x.font = "500 38px " + S_SANS; while (a.length > 4 && x.measureText(a).width > SW - 160) a = a.replace(/…$/, "").slice(0, -2).trimEnd() + "…"; x.fillStyle = S_SOFT; x.fillText(a, SW / 2, y + 52); y += 70; }
-  if (figs.length) drawFigures(x, figs, y + 60 + 56);
+  const g = x.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, "rgba(8,10,14,.30)"); g.addColorStop(0.5, "rgba(8,10,14,.58)"); g.addColorStop(1, "rgba(8,10,14,.86)"); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+}
+function coverOrLetter(x, im, b, l, t, w, h, r, tint) {
+  if (im) return drawPic(x, im, l, t, w, h, r);
+  x.save(); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowBlur = 36; x.shadowOffsetY = 16; x.fillStyle = tint.soft; roundRect(x, l, t, w, h, r); x.fill(); x.restore();
+  x.save(); x.textAlign = "center"; x.fillStyle = tint.mid; x.font = Math.round(w * 0.56) + "px " + S_SERIF; x.fillText((mainTitle(b.title).replace(/^(the|a|an)\s+/i, "")[0] || "?").toUpperCase(), l + w / 2, t + h / 2 + w * 0.2); x.restore();
+}
+function shareFoot(x, main, soft) {
+  x.save(); x.textAlign = "left"; x.fillStyle = main; x.font = "44px " + S_SERIF; x.fillText("Pagewell", 80, SH - 56);
+  x.textAlign = "right"; x.fillStyle = soft; x.font = "500 32px " + S_SANS; x.fillText("pagewellapp.com", SW - 80, SH - 58); x.restore();
+}
+function oneLine(x, text, font, width) { x.font = font; let a = String(text); while (a.length > 4 && x.measureText(a).width > width) a = a.replace(/…$/, "").slice(0, -2).trimEnd() + "…"; return a; }
+// the book's own reading days: [[date, amount], …], or [] when the days are only estimated
+function bookDays(b) {
+  if (!entriesFor(b.id).length) return [];
+  const out = [];
+  for (const [d, v] of Object.entries(dailyPages())) for (const k of Object.values(v.books)) if (k.id === b.id) { const n = b.format === "audio" ? k.min || 0 : k.pages; if (n > 0.4 && (!b.end || d <= b.end)) out.push([d, n]); }
+  return out.sort((a, c) => a[0] < c[0] ? -1 : 1);
+}
+const dayAmt = (b, n) => b.format === "audio" ? fmtMin(n) : fmtN(n) + (Math.round(n) === 1 ? " page" : " pages");
+function drawDays(x, b, days, l, t, w, h, color) {
+  const from = days[0][0], n = daysBetween(from, b.end) + 1, per = Math.ceil(n / 46), bins = new Array(Math.ceil(n / per)).fill(0);
+  days.forEach(([d, v]) => { bins[Math.floor(daysBetween(from, d) / per)] += v; });
+  const top = Math.max(...bins), step = Math.min(64, w / bins.length), bw = Math.max(6, step * 0.68), x0 = l + (w - step * bins.length) / 2;
+  bins.forEach((v, i) => { const bh = v ? Math.max(8, v / top * h) : 4; x.globalAlpha = v ? 1 : 0.35; x.fillStyle = color; roundRect(x, x0 + step * i + (step - bw) / 2, t + h - bh, bw, bh, Math.min(bw / 2, 7, bh / 2)); x.fill(); });
+  x.globalAlpha = 1;
+}
+function bookFacts(b, opt) {
+  const m = dailyPages(), yr = b.end.slice(0, 4), n = goalCount("books", yr + "-01-01", yr + "-12-31", m), { days } = bookStats(b), L = audioLen(b), figs = [];
+  if (b.format === "audio") { if (L) figs.push([aboutMin(L.min, L.est), "listened"]); } else if (b.pages) figs.push([fmtN(b.pages - (b.startPage || 0)), "pages"]);
+  if (days && !b.estimated) figs.push([fmtN(days), days === 1 ? "day" : "days"]);
+  if (n) figs.push([nth(n), "book of " + yr]);
+  if (b.rating && opt.rating) figs.push([b.rating + "/10", "my rating"]);
+  return { figs, n, yr, days: b.estimated ? 0 : days };
+}
+function figureRow(x, figs, y, main, soft) {
+  const w = (SW - 160) / figs.length;
+  figs.forEach(([v, l], i) => { const cx = 80 + w * (i + 0.5); const f = fitText(x, v, S_SERIF, [66, 58, 50, 42], w - 16, 1);
+    x.fillStyle = main; x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], cx, y); x.fillStyle = soft; x.font = "500 30px " + S_SANS; x.fillText(l, cx, y + 48); });
+}
+async function bookCover(x, b, opt, im, tint) {
+  blurBack(x, im, tint);
+  const { figs } = bookFacts(b, opt), days = bookDays(b), chart = days.length >= 3;
+  const title = fitText(x, mainTitle(b.title), S_SERIF, [76, 66, 58, 50], SW - 160, 2), lh = title.s * 1.14;
+  const rest = 40 + title.l.length * lh + (b.author ? 62 : 0) + 24 + (chart ? 150 : 0) + 150;
+  const ch = Math.min(700, 1190 - 70 - rest), cw = im ? Math.min(560, ch * im.naturalWidth / im.naturalHeight) : ch / 1.5;
+  let y = 70 + Math.max(0, (1190 - 70 - rest - ch) / 2);
+  coverOrLetter(x, im, b, (SW - cw) / 2, y, cw, ch, 12, tint); y += ch + 40;
+  x.fillStyle = "#fff"; x.font = title.s + "px " + S_SERIF; title.l.forEach(l => { y += lh; x.fillText(l, SW / 2, y - lh * 0.2); });
+  x.fillStyle = "rgba(255,255,255,.78)"; if (b.author) { const a = oneLine(x, b.author, "500 36px " + S_SANS, SW - 160); x.fillText(a, SW / 2, y + 44); y += 62; }
+  y += 24; if (chart) { drawDays(x, b, days, 80, y, SW - 160, 110, tint.pop); y += 150; }
+  if (figs.length) figureRow(x, figs, y + 72, "#fff", "rgba(255,255,255,.72)");
+  shareFoot(x, "#fff", "rgba(255,255,255,.72)");
+}
+// a stamped library checkout card
+function paperCard(x, tint, draw) {
+  const g = x.createLinearGradient(0, 0, SW, SH); g.addColorStop(0, tint.mid); g.addColorStop(1, tint.deep); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  const w = 900, h = 1130; x.save(); x.translate(SW / 2, 60 + h / 2 + 12); x.rotate(-0.022); x.translate(-w / 2, -h / 2);
+  x.save(); x.shadowColor = "rgba(0,0,0,.42)"; x.shadowBlur = 46; x.shadowOffsetY = 20; x.fillStyle = S_CARD; roundRect(x, 0, 0, w, h, 16); x.fill(); x.restore();
+  draw(w, h); x.restore(); shareFoot(x, "#fff", "rgba(255,255,255,.75)");
+}
+function stamp(x, cx, cy, top, bottom, turn, k = 1) {
+  x.save(); x.translate(cx, cy); x.rotate(turn); x.scale(k, k); x.globalAlpha = 0.86; x.strokeStyle = x.fillStyle = S_STAMP; x.textAlign = "center";
+  x.font = "bold 62px " + S_TYPE; const w = Math.max(x.measureText(top).width, 330) + 60; x.lineWidth = 7; roundRect(x, -w / 2, -80, w, 160, 14); x.stroke(); x.lineWidth = 2.5; roundRect(x, -w / 2 + 12, -68, w - 24, 136, 8); x.stroke();
+  x.fillText(top, 0, -2); x.font = "bold 42px " + S_TYPE; x.fillText(bottom, 0, 48); x.restore();
+}
+const stampDate = d => short(d).toUpperCase() + " " + d.slice(0, 4);
+async function bookLibrary(x, b, opt, im, tint) {
+  const { n, yr, days } = bookFacts(b, opt), log = bookDays(b);
+  paperCard(x, tint, (w, h) => {
+    const cw = 230, ch = im ? Math.min(350, cw * im.naturalHeight / im.naturalWidth) : 345, tw = w - 60 - cw - 110;
+    x.textAlign = "left"; x.fillStyle = S_INK;
+    const title = fitText(x, mainTitle(b.title), S_SERIF, [64, 56, 48, 42], tw, 3); let y = 78; x.font = title.s + "px " + S_SERIF;
+    title.l.forEach(l => { y += title.s * 1.14; x.fillText(l, 60, y - 18); });
+    if (b.author) { x.fillStyle = "#6a6455"; x.fillText(oneLine(x, b.author, "34px " + S_TYPE, tw), 60, y + 34); }
+    x.save(); x.translate(w - 60 - cw / 2, 60 + ch / 2); x.rotate(0.05); coverOrLetter(x, im, b, -cw / 2, -ch / 2, cw, ch, 6, tint); x.restore();
+    const ty = 450, rh = 72, rows = 7, mid = 236;
+    x.fillStyle = "#6a6455"; x.font = "bold 28px " + S_TYPE; x.fillText("DATE", 60, ty - 16); x.fillText("READ", mid + 34, ty - 16);
+    x.strokeStyle = "#9db4c4"; x.lineWidth = 2; for (let i = 0; i <= rows; i++) { x.beginPath(); x.moveTo(44, ty + i * rh); x.lineTo(w - 44, ty + i * rh); x.stroke(); }
+    x.strokeStyle = "#d58b80"; x.beginPath(); x.moveTo(mid, ty - 52); x.lineTo(mid, ty + rows * rh); x.stroke();
+    let lines = log.map(([d, v]) => [short(d), dayAmt(b, v)]);
+    if (lines.length > rows) lines = [...lines.slice(0, 3), ["", `… ${lines.length - 6} more days …`], ...lines.slice(-3)];
+    if (!lines.length) lines = [[short(b.start), "started"], [short(b.end), "finished"]];
+    x.fillStyle = S_INK; x.font = "38px " + S_TYPE; lines.forEach(([a, v], i) => { x.fillText(a, 60, ty + (i + 1) * rh - 20); x.fillText(v, mid + 34, ty + (i + 1) * rh - 20); });
+    const facts = [b.format !== "audio" && b.pages ? fmtN(b.pages - (b.startPage || 0)) + " pages" : "", days ? goalAmt("days", days) : "", n ? `${nth(n)} book of ${yr}` : ""].filter(Boolean).join(" · ");
+    const ff = fitText(x, facts, S_TYPE, [34, 31, 28], w - 110, 1); x.fillText(ff.l[0], 60, h - 92); x.font = "34px " + S_TYPE;
+    if (b.rating && opt.rating) x.fillText("My rating: " + b.rating + "/10", 60, h - 44);
+    stamp(x, w - 196, ty + rows * rh - 118, "FINISHED", stampDate(b.end), -0.16, 0.84);
+  });
+}
+async function bookBold(x, b, opt, im, tint) {
+  x.fillStyle = tint.mid; x.fillRect(0, 0, SW, SH);
+  x.fillStyle = tint.deep; x.beginPath(); x.moveTo(0, 760); x.lineTo(SW, 520); x.lineTo(SW, SH); x.lineTo(0, SH); x.closePath(); x.fill();
+  const { figs } = bookFacts(b, opt), cw = 500, ch = im ? Math.min(760, cw * im.naturalHeight / im.naturalWidth) : 750;
+  x.save(); x.translate(SW - 300, 60 + ch / 2); x.rotate(0.09); coverOrLetter(x, im, b, -cw / 2, -ch / 2, cw, ch, 12, tint); x.restore();
+  x.textAlign = "left"; const [big, ...more] = figs.length ? figs : [["Done", ""]];
+  const f = fitText(x, big[0], S_SERIF, [230, 190, 150, 120, 92], 440, 1); x.fillStyle = tint.pop; x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], 72, 330);
+  const drop = Math.max(0, x.measureText(f.l[0]).actualBoundingBoxDescent); let y = 330 + drop + 62;
+  x.fillStyle = "#fff"; x.font = "600 46px " + S_SANS; if (big[1]) x.fillText(big[1], 78, y);
+  more.forEach(([v, l]) => { y += 74; const t = l === "my rating" ? "rated " + v : l.startsWith("book of") ? v + " " + l : v + " " + l; x.fillStyle = "rgba(255,255,255,.86)"; x.fillText(oneLine(x, t, "500 40px " + S_SANS, 400), 78, y); });
+  const title = fitText(x, mainTitle(b.title), S_SERIF, [112, 96, 82, 70, 60], SW - 150, 3), lh = title.s * 1.08; let ty = 1190 - (b.author ? 62 : 0) - title.l.length * lh;
+  x.fillStyle = "#fff"; x.font = title.s + "px " + S_SERIF; title.l.forEach(l => { ty += lh; x.fillText(l, 72, ty - lh * 0.16); });
+  if (b.author) { x.fillStyle = tint.soft; x.fillText(oneLine(x, b.author, "500 40px " + S_SANS, SW - 150), 76, ty + 46); }
+  shareFoot(x, "#fff", tint.soft); x.textAlign = "center";
 }
 const goalSpan = i => i.g.period === "year" ? "in " + i.g.year : i.g.period === "month" ? "in " + parse(i.from).toLocaleString("en-US", { month: "long" }) + " " + i.from.slice(0, 4) : niceRange(i.from, i.to);
-async function goalCard(x, i) {
-  const unit = { books: "books", pages: "pages", hours: "listened", days: "days with reading" }[i.g.type], one = i.done === 1 && i.g.type === "books" && i.target === 1;
-  const val = v => i.g.type === "hours" ? fmtMin(v) : fmtN(v);
-  let pics = [];
-  if (i.g.type === "books") {
-    const read = bookList().filter(b => b.status === "finished" && b.end && b.end >= i.from && b.end <= i.to).sort((a, b) => a.end < b.end ? 1 : -1).slice(0, 12);
-    pics = (await Promise.all(read.map(b => coverPic(b, "M")))).filter(Boolean).slice(0, 10);
+// the words on a goal picture; a daily goal leads with its streak once there is one
+function goalFace(i) {
+  const h = i.g.type === "hours", val = v => h ? fmtMin(v) : fmtN(v);
+  if (i.g.period === "day") {
+    const s = i.streak >= 2;
+    return { label: s ? "On a streak" : "Today", big: s ? fmtN(i.streak) : val(i.done), line: s ? "days in a row" : (h ? "listened today" : Math.round(i.done) === 1 ? "page today" : "pages today"), sub: "My goal: " + goalName(i.g), pct: i.pct, hit: i.hit };
   }
-  const rows = Math.ceil(pics.length / 5), pw = rows > 1 ? 128 : 160, ph = pw * 1.5, gap = 24, gridH = rows ? rows * ph + (rows - 1) * gap + 60 : 0;
-  // this typeface's 3, 4, 5, 7 and 9 hang below the line, so measure the number itself
-  const big = fitText(x, val(i.done), S_SERIF, [260, 220, 180, 140, 110], SW - 160, 1); x.font = big.s + "px " + S_SERIF;
-  const bm = x.measureText(big.l[0]), up = bm.actualBoundingBoxAscent, down = Math.max(0, bm.actualBoundingBoxDescent), bigH = 30 + up + down + 34;
-  let y = 60 + (1200 - 60 - (72 + bigH + 130 + 26 + 100 + gridH)) / 2;
-  x.fillStyle = S_GOLD; x.font = "600 40px " + S_SANS; x.fillText(i.hit ? "Goal hit" : "My reading goal", SW / 2, y + 36); y += 72;
-  x.fillStyle = S_CREAM; x.font = big.s + "px " + S_SERIF; x.fillText(big.l[0], SW / 2, y + 30 + up); y += bigH;
-  const line = (i.hit ? "" : `of ${i.g.type === "hours" ? fmtN(i.g.target) + " hours" : fmtN(i.target)} `) + (one ? "book" : unit) + " " + goalSpan(i);
-  const f = fitText(x, line, S_SERIF, [56, 50, 44, 38], SW - 160, 1); x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], SW / 2, y + 62); y += 130;
-  drawBar(x, y, i.pct); y += 26;
-  x.fillStyle = S_SOFT; x.font = "500 34px " + S_SANS;
-  const over = i.done - i.target;
-  x.fillText(i.hit ? (i.g.type !== "days" && Math.round(over) > 0 ? `Goal was ${i.g.type === "hours" ? fmtN(i.g.target) + " hours" : fmtN(i.target)}` : "100%") : Math.floor(i.pct) + "% of the way", SW / 2, y + 62); y += 100;
-  for (let r = 0; r < rows; r++) { const row = pics.slice(r * 5, r * 5 + 5), w = row.length * pw + (row.length - 1) * gap; row.forEach((im, k) => drawPic(x, im, (SW - w) / 2 + k * (pw + gap), y + 60 + r * (ph + gap), pw, ph, 8)); }
+  const unit = { books: Math.round(i.done) === 1 && i.hit ? "book" : "books", pages: "pages", hours: "listened", days: "days of reading" }[i.g.type], goal = h ? fmtN(i.g.target) + " hours" : fmtN(i.target);
+  return { label: i.hit ? "Goal hit" : "My reading goal", big: val(i.done), line: (i.hit ? "" : "of " + goal + " ") + unit + " " + goalSpan(i), sub: i.hit ? (Math.round(i.done) > i.target ? "My goal was " + goal : "Right on target") : Math.floor(i.pct) + "% of the way", pct: i.pct, hit: i.hit };
+}
+// covers of what was read toward the goal, newest first
+async function goalPics(i, max) {
+  const m = dailyPages(), seen = new Map(), from = i.g.period === "day" ? addDays(today(), -Math.max(6, (i.streak || 1) - 1)) : i.from;
+  if (i.g.type === "books") bookList().filter(b => b.status === "finished" && b.end && b.end >= from && b.end <= i.to).sort((a, b) => a.end < b.end ? 1 : -1).forEach(b => seen.set(b.id, b));
+  else Object.keys(m).filter(d => d >= from && d <= i.to).sort().reverse().forEach(d => Object.values(m[d].books).forEach(k => { if (k.id && books[k.id] && !seen.has(k.id) && (i.g.type !== "hours" || k.audio)) seen.set(k.id, { id: k.id, ...books[k.id] }); }));
+  return (await Promise.all([...seen.values()].slice(0, max + 4).map(b => coverPic(b, "M")))).filter(Boolean).slice(0, max);
+}
+function bigNumber(x, text, cx, y, width, sizes) { const f = fitText(x, text, S_SERIF, sizes, width, 1); x.font = f.s + "px " + S_SERIF; const q = x.measureText(f.l[0]); return { t: f.l[0], font: x.font, w: q.width, up: q.actualBoundingBoxAscent, down: Math.max(0, q.actualBoundingBoxDescent), cx, y }; }
+async function goalCover(x, i, pics, tint) {
+  const F = goalFace(i);
+  if (pics.length >= 6) { // a wall of covers
+    const cols = 4, w = SW / cols, h = w * 1.5; for (let r = 0; r < 4; r++) for (let c = 0; c < cols; c++) { const im = pics[(r * cols + c + r) % pics.length], k = Math.max(w / im.naturalWidth, h / im.naturalHeight); x.save(); x.beginPath(); x.rect(c * w, r * h - 60, w + 1, h + 1); x.clip(); x.drawImage(im, c * w + (w - im.naturalWidth * k) / 2, r * h - 60 + (h - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); x.restore(); }
+    const g = x.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, "rgba(8,10,14,.22)"); g.addColorStop(0.25, "rgba(8,10,14,.74)"); g.addColorStop(0.72, "rgba(8,10,14,.74)"); g.addColorStop(0.86, "rgba(8,10,14,.45)"); g.addColorStop(1, "rgba(8,10,14,.92)"); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  } else blurBack(x, pics[0], tint);
+  const row = pics.length && pics.length < 6 ? pics : [], pw = 168, ph = 252, gap = 26, n = bigNumber(x, F.big, 0, 0, SW - 160, [330, 280, 220, 170, 130]);
+  let y = 60 + (1180 - 60 - (60 + 34 + n.up + n.down + 110 + 90 + 90 + (row.length ? ph + 60 : 0))) / 2;
+  x.fillStyle = tint.pop; x.font = "600 44px " + S_SANS; x.fillText(F.label, SW / 2, y + 40); y += 94;
+  x.fillStyle = "#fff"; x.font = n.font; x.fillText(n.t, SW / 2, y + n.up); y += n.up + n.down + 34;
+  const f = fitText(x, F.line, S_SERIF, [58, 50, 44, 38], SW - 160, 1); x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], SW / 2, y + 50); y += 100;
+  x.fillStyle = "rgba(255,255,255,.22)"; roundRect(x, 140, y, SW - 280, 24, 12); x.fill(); if (F.pct > 0) { x.fillStyle = tint.pop; roundRect(x, 140, y, Math.max(24, (SW - 280) * F.pct / 100), 24, 12); x.fill(); }
+  x.fillStyle = "rgba(255,255,255,.78)"; x.font = "500 34px " + S_SANS; x.fillText(F.sub, SW / 2, y + 78); y += 100;
+  row.forEach((im, k) => drawPic(x, im, (SW - row.length * pw - (row.length - 1) * gap) / 2 + k * (pw + gap), y + 40, pw, ph, 8));
+  shareFoot(x, "#fff", "rgba(255,255,255,.72)");
+}
+async function goalLibrary(x, i, pics, tint) {
+  const F = goalFace(i), m = dailyPages(), day = i.g.period === "day", h = i.g.type === "hours";
+  const val = (d, a) => goalCount(i.g.type, d, a || d, m), cells = [];
+  if (i.g.type === "books" && i.target <= 40) { // one box per book, stamped with the day it was finished
+    const ends = bookList().filter(b => b.status === "finished" && b.end && b.end >= i.from && b.end <= i.to).map(b => b.end).sort();
+    for (let k = 0; k < Math.min(48, Math.max(i.target, ends.length)); k++) cells.push({ top: String(k + 1), mark: ends[k] ? short(ends[k]) : "" });
+  } else if (day || daysBetween(i.from, i.to) < 42) { // one box per day
+    const a = day ? addDays(today(), -27) : i.from, n = day ? 28 : daysBetween(i.from, i.to) + 1;
+    for (let k = 0; k < n; k++) { const d = addDays(a, k), v = d <= today() ? val(d) : 0; cells.push({ top: k === 0 || d.endsWith("-01") ? short(d) : String(+d.slice(8)), mark: day ? (v >= i.target ? "✓" : v > 0 ? (h ? fmtMin(v) : fmtN(v)) : "") : v > 0 ? (i.g.type === "days" ? "✓" : h ? fmtMin(v) : fmtN(v)) : "", dim: day && v < i.target }); }
+  } else { // one box per month
+    for (let d = i.from.slice(0, 7) + "-01", k = 0; d <= i.to && k < 24; k++) { const nx = ymd(new Date(+d.slice(0, 4), +d.slice(5, 7), 1)), a = d < i.from ? i.from : d, z = addDays(nx, -1), v = a <= today() ? goalCount(i.g.type, a, z > i.to ? i.to : z, m) : 0; cells.push({ top: MON[+d.slice(5, 7) - 1], mark: v ? (h ? fmtMin(v) : fmtN(v)) : "" }); d = nx; }
+  }
+  paperCard(x, tint, (w, H) => {
+    x.textAlign = "left"; x.fillStyle = S_INK; const t = fitText(x, day ? goalName(i.g) : goalName(i.g).replace("this month", goalSpan(i)).replace("this week", goalSpan(i)), S_SERIF, [66, 58, 50, 42], w - 120, 2); let y = 74; x.font = t.s + "px " + S_SERIF; t.l.forEach(l => { y += t.s * 1.14; x.fillText(l, 60, y - 16); });
+    x.fillStyle = "#6a6455"; x.fillText(oneLine(x, day ? (i.streak ? `${fmtN(i.streak)} ${i.streak === 1 ? "day" : "days in a row"}` : "Last 4 weeks") : i.hit ? `${F.big} ${goalSpan(i)}` : `${F.big} so far, ${F.sub}`, "36px " + S_TYPE, w - 120), 60, y + 40); y += 84;
+    const cols = cells.length > 25 ? 7 : cells.length > 16 ? 5 : cells.length > 12 ? 4 : 3, rows = Math.ceil(cells.length / cols), cw = (w - 120) / cols, ch = Math.min(cw * 1.5, (H - y - 70) / rows);
+    cells.forEach((c, k) => {
+      const l = 60 + (k % cols) * cw, tp = y + Math.floor(k / cols) * ch; x.strokeStyle = "#9db4c4"; x.lineWidth = 2; x.strokeRect(l, tp, cw, ch);
+      x.textAlign = "left"; x.fillStyle = "#8a8371"; x.font = Math.min(26, ch * 0.24) + "px " + S_TYPE; x.fillText(c.top, l + 10, tp + Math.min(30, ch * 0.28));
+      if (c.mark) { x.save(); x.translate(l + cw / 2, tp + ch * 0.64); x.rotate(((k * 37) % 13 - 6) / 60); x.textAlign = "center"; x.fillStyle = c.dim ? "#8a8371" : S_STAMP; x.globalAlpha = 0.9; const s = fitText(x, c.mark, S_TYPE, c.mark === "✓" ? [ch * 0.6] : [46, 40, 34, 28, 24, 20], cw - 22, 1); x.font = (c.dim ? "" : "bold ") + Math.min(s.s, ch * 0.62) + "px " + S_TYPE; x.fillText(s.l[0], 0, s.s * 0.33); x.restore(); }
+    });
+    if (i.hit && !day) stamp(x, w - 250, H - 190, "GOAL HIT", i.g.period === "year" ? String(i.g.year) : i.g.period === "month" ? MON[+i.from.slice(5, 7) - 1].toUpperCase() + " " + i.from.slice(0, 4) : "BY " + stampDate(i.to), -0.15, 0.95);
+  });
+}
+async function goalBold(x, i, pics, tint) {
+  const F = goalFace(i); x.fillStyle = tint.mid; x.fillRect(0, 0, SW, SH);
+  // the whole picture fills up like a glass, to how far along the goal is
+  const lvl = SH - SH * Math.max(4, F.pct) / 100, wave = () => { x.beginPath(); x.moveTo(0, lvl + 26); x.bezierCurveTo(SW * 0.3, lvl - 40, SW * 0.6, lvl + 70, SW, lvl); x.lineTo(SW, SH); x.lineTo(0, SH); x.closePath(); };
+  x.fillStyle = tint.pop; wave(); x.fill();
+  let low = 0;
+  const paint = (main, soft) => {
+    x.textAlign = "left"; x.fillStyle = main; x.font = "600 48px " + S_SANS; x.fillText(F.label, 76, 150);
+    const n = bigNumber(x, F.big, 0, 0, SW - 140, [520, 440, 360, 290, 230, 180, 140]); x.font = n.font; x.fillText(n.t, 64, 260 + n.up);
+    let y = 260 + n.up + n.down + 40; const f = fitText(x, F.line, S_SERIF, [84, 72, 62, 54], SW - 150, 2); x.font = f.s + "px " + S_SERIF; f.l.forEach(l => { y += f.s * 1.12; x.fillText(l, 72, y); });
+    x.fillStyle = soft; const s = fitText(x, F.sub, S_SANS, [42, 38, 34], SW - 150, 2); x.font = "600 " + s.s + "px " + S_SANS; y += 24; s.l.forEach(l => { y += 52; x.fillText(l, 76, y); });
+    low = y; shareFoot(x, main, soft);
+  };
+  paint("#fff", tint.soft); x.save(); wave(); x.clip(); x.fillStyle = tint.pop; x.fillRect(0, 0, SW, SH); paint(tint.deep, tint.deep); x.restore(); x.textAlign = "center";
+  const ph = Math.min(300, SH - 150 - low - 60), pw = ph / 1.5, k = Math.min(pics.length, 5, Math.floor((SW - 120) / (pw + 24)));
+  if (ph >= 180) pics.slice(0, k).forEach((im, q) => drawPic(x, im, 76 + q * (pw + 24), SH - 150 - ph, pw, ph, 8));
 }
 async function drawShare(item, opt) {
   const c = document.createElement("canvas"); c.width = SW; c.height = SH; const x = c.getContext("2d");
   try { await Promise.race([Promise.all([document.fonts.load('60px "Young Serif"'), document.fonts.load('500 30px "Public Sans"'), document.fonts.load('600 30px "Public Sans"')]), new Promise(ok => setTimeout(ok, 3000))]); } catch {}
-  const g = x.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, "#24806a"); g.addColorStop(1, "#134a3c"); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
   x.textAlign = "center"; x.textBaseline = "alphabetic";
-  if (item.book) await bookCard(x, { id: item.book, ...books[item.book] }, opt);
-  else await goalCard(x, goalInfo(goalList().find(q => q.id === item.goal), dailyPages()));
-  drawFooter(x);
+  if (item.book) {
+    const b = { id: item.book, ...books[item.book] }, im = await coverPic(b, "L");
+    await ({ card: bookLibrary, bold: bookBold }[opt.style] || bookCover)(x, b, opt, im, coverTint(im));
+  } else {
+    const i = goalInfo(goalList().find(q => q.id === item.goal), dailyPages()), pics = await goalPics(i, 14);
+    await ({ card: goalLibrary, bold: goalBold }[opt.style] || goalCover)(x, i, pics, coverTint(opt.style === "cover" && pics.length >= 6 ? null : pics[0]));
+  }
   return c;
 }
 const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch { return false; } };
@@ -1927,7 +2100,7 @@ const shareName = () => "pagewell-" + (slug(shareItem.book ? mainTitle((books[sh
 async function paintShare() {
   const turn = ++shareTurn; shareBlob = null; $("shGo").disabled = true; $("shMsg").textContent = "Making your picture…";
   try {
-    const c = await drawShare(shareItem, { rating: !$("shRate") || $("shRate").checked });
+    const c = await drawShare(shareItem, { rating: !$("shRate") || $("shRate").checked, style: shareStyle });
     const blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("no picture")), "image/jpeg", 0.92));
     if (turn !== shareTurn) return;
     shareBlob = blob;
@@ -1941,6 +2114,7 @@ function openShare(item, after) {
   const alt = b ? `Picture to share: finished ${b.title}` : "Picture to share: your reading goal";
   $("share").innerHTML = `<div class="bv-head"><h2 id="shTitle">Share</h2><button class="btn small" type="button" id="shClose">Close</button></div>
     <div class="sh-frame"><img id="shPic" alt="${esc(alt)}" hidden></div>
+    <div class="chips" id="shStyles" role="group" aria-label="Style">${SHARE_STYLES.map(([k, l]) => `<button class="fchip" type="button" data-style="${k}" aria-pressed="${k === shareStyle}">${l}</button>`).join("")}</div>
     ${b && b.rating ? `<label class="check"><input type="checkbox" id="shRate" checked> Include my rating</label>` : ""}
     <p class="status" id="shMsg" role="status"></p>
     <div class="backup-row"><button class="btn primary" type="button" id="shGo" disabled>${NATIVE || canShareFiles() ? "Share picture" : "Download picture"}</button></div>`;
@@ -1966,7 +2140,9 @@ async function sendShare() {
   const a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
   $("shMsg").textContent = "Saved to your downloads.";
 }
-$("share").addEventListener("click", e => { if (e.target.id === "shClose") closeShare(); else if (e.target.id === "shGo") sendShare(); });
+$("share").addEventListener("click", e => { const st = e.target.closest("[data-style]");
+  if (st) { shareStyle = st.dataset.style; try { localStorage.setItem(SHARE_KEY, shareStyle); } catch {} $("shStyles").querySelectorAll("[data-style]").forEach(q => q.setAttribute("aria-pressed", String(q === st))); paintShare(); return; }
+  if (e.target.id === "shClose") closeShare(); else if (e.target.id === "shGo") sendShare(); });
 $("share").addEventListener("change", e => { if (e.target.id === "shRate") paintShare(); });
 $("shareBack").addEventListener("click", closeShare);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeShare(); });
@@ -3015,17 +3191,26 @@ async function fileKind(files) {
 }
 async function importAny(files) {
   if (!files.length) return;
-  $("imp-preview").innerHTML = `<p class="status">Reading your file…</p>`; $("imp").scrollIntoView({ block: "start" });
+  $("imp-preview").innerHTML = `<p class="status">Reading your file…</p>`; showPreview();
   let kind; try { kind = await fileKind(files); } catch (e) { $("imp-preview").innerHTML = `<p class="status" role="status">${esc((e && e.message) || "Couldn't read that file.")}</p>`; return; }
-  await startImport(kind, files);
+  await startImport(kind, files); showPreview();
 }
 // a file sent to the iPhone app from the share menu, kept until the log has loaded
 let pendingFile = null;
+function clearScreen() {
+  shareAfter = null; celeBook = null; // no review prompt on the way out
+  closeShare(); closeCele(); closeBook(); if (!$("settings").hidden) closeSettings();
+}
+function fileFailed(text) {
+  clearScreen(); showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
+  $("imp-preview").innerHTML = `<p class="status" role="alert">${esc(text)}</p>`; showPreview();
+}
+const showPreview = () => $("imp-preview").scrollIntoView({ block: "start" });
 function runPendingFile() {
   if (!pendingFile || !col || !col.ready()) return;
   const { name, data } = pendingFile; pendingFile = null;
-  showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
-  let f; try { f = new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], name); } catch { setStatus("Couldn't read that file. Try choosing it from the All books tab."); return; }
+  clearScreen(); showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
+  let f; try { f = new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], name); } catch { fileFailed("Couldn't read that file. Try again with Choose an export file, above."); return; }
   importAny([f]);
 }
 const IMP_NAME = { goodreads: "Goodreads", libby: "Libby", kindle: "Kindle", audible: "Audible" };
@@ -3080,8 +3265,9 @@ function renderImp() {
   const msg = $("imp-msg") ? $("imp-msg").textContent : "";
   const onList = new Set(activeList().map(b => b.id));
   box.innerHTML = `
-    <p class="status"><strong>${impItems.length}</strong> books found${fresh ? ` · ${fresh} new` : ""}${fins ? ` · ${fins} to mark finished` : ""}${rates ? ` · ${rates} new rating${rates === 1 ? "" : "s"}` : ""}${dupes ? ` · ${dupes} already up to date (left unticked)` : ""}${upd ? ` · ${upd} already in Pagewell will get the reading days you didn't log (your own entries stay as they are)` : ""}.
-      ${dupes === impItems.length ? "Nothing new since last time." : ""}
+    <h3 class="imp-h">Your ${esc(IMP_NAME[src] || "")} file</h3>
+    <p>${dupes === impItems.length ? "You're up to date. There's nothing to import." : "Check the list, then tap <b>Import ticked books</b>. Nothing is saved until you do."}</p>
+    <p class="status"><strong>${impItems.length}</strong> ${impItems.length === 1 ? "book" : "books"} found${fresh ? ` · ${fresh} new` : ""}${fins ? ` · ${fins} to mark finished` : ""}${rates ? ` · ${rates} new rating${rates === 1 ? "" : "s"}` : ""}${dupes ? ` · ${dupes} already up to date (left unticked)` : ""}${upd ? ` · ${upd} already in Pagewell will get the reading days you didn't log (your own entries stay as they are)` : ""}.
       ${src === "libby" ? "Libby only knows what you borrowed, so untick anything you didn't finish." : ""}
       ${src === "kindle" || src === "audible" ? "Days come from " + (src === "kindle" ? "Kindle" : "Audible") + "'s own record of when you " + (src === "kindle" ? "read" : "listened") + ". Books with no finish recorded are left unticked; tick any you did finish." : ""}
       Dates marked ≈ are estimated.</p>
@@ -3153,7 +3339,7 @@ async function doImport() {
     rows.forEach(r => { if (r.data && r.data.hundredId && r.data.status === "finished") markHundred(r.data.hundredId, r.data.format === "audio" ? "audio" : "read", true); });
     const filledN = picked.filter(i => i.fillId && !i.change).length, src = picked[0].src;
     impItems = []; $("imp-preview").innerHTML = `<p class="status">${rows.length ? `Saved ${rows.length} book${rows.length === 1 ? "" : "s"}` : ""}${rows.length && filledN ? " and " : ""}${filledN ? `filled in missing days for ${filledN} book${filledN === 1 ? "" : "s"}` : ""} (${logRows.length} day${logRows.length === 1 ? "" : "s"} of reading). They're in the table below and in Stats.</p>`;
-    noteImport(src);
+    noteImport(src); showPreview();
   } catch (e) { $("imp-go").disabled = false; $("imp-msg").textContent = "Import stopped: " + ((e && e.message) || "unknown error") + ". You can run it again; nothing will be doubled."; }
 }
 async function readPicked(input, kind) {

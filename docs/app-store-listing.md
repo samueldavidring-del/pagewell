@@ -15,9 +15,9 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 ## Version 1.2.0
 **What's New in This Version (4,000)**
 ```
-• Goals: aim for books, pages, listening hours or reading days, by the week, month, year or your own dates. See how close you are and what it takes to get there.
+• Goals: aim for books, pages, listening hours or reading days, by the day, week, month, year or your own dates. See how close you are and what it takes to get there.
 • Finish a book and Pagewell celebrates with you.
-• Share a picture of a finished book or a goal, with the cover and your stats.
+• Share a picture of a finished book or a goal, in three styles: the cover, a stamped library card, or big and bold.
 • Count audiobooks toward pages: a new setting turns 50% of a 500-page audiobook into 250 pages.
 • Buy a book from its page through Bookshop.org, which supports independent bookstores. Pagewell earns a commission.
 • Easier imports: send a Goodreads, Kindle, Audible or Libby file to Pagewell from the Share menu. Importing a newer file adds new books and updates the ones you already have.

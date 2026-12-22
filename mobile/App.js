@@ -138,7 +138,7 @@ function Main() {
   const run = useCallback(js => { if (web.current) web.current.injectJavaScript(js + "; true;"); }, []);
   const callWeb = useCallback((method, arg) => {
     const js = `window.pagewellNative && window.pagewellNative.${method}(${arg === undefined ? "" : JSON.stringify(arg)})`;
-    if (loaded.current) run(js); else pending.current = js;
+    if (loaded.current) run(js); else pending.current = (pending.current ? pending.current + "; " : "") + js;
   }, [run]);
   const openTab = useCallback(tab => callWeb("openTab", tab), [callWeb]);
 
@@ -159,9 +159,11 @@ function Main() {
 
   // an export sent from Files or Safari: read it, then show the import preview
   useEffect(() => {
+    let last = "", at = 0; // iOS can report the same file twice on a cold start
     const open = url => {
-      if (!/^file:/i.test(String(url || ""))) return;
-      readShared(url).then(f => callWeb("importFile", f)).catch(() => callWeb("status", "Couldn't open that file. Try choosing it from the All books tab."));
+      if (!/^file:/i.test(String(url || "")) || (url === last && Date.now() - at < 5000)) return;
+      last = url; at = Date.now();
+      readShared(url).then(f => callWeb("importFile", f)).catch(() => callWeb("fileFailed", "Couldn't open that file. Try again with Choose an export file, above."));
     };
     Linking.getInitialURL().then(open).catch(() => {});
     const sub = Linking.addEventListener("url", e => open(e.url));
