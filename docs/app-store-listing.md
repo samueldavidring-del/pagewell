@@ -20,6 +20,7 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 • Share a picture of a finished book or a goal, with the cover and your stats.
 • Count audiobooks toward pages: a new setting turns 50% of a 500-page audiobook into 250 pages.
 • Buy a book from its page through Bookshop.org, which supports independent bookstores. Pagewell earns a commission.
+• Easier imports: send a Goodreads, Kindle, Audible or Libby file to Pagewell from the Share menu. Importing a newer file adds new books and updates the ones you already have.
 • Listening time: log an audiobook's % and Pagewell works out the minutes. See your total listening time in Stats, switch the chart between pages and listening, and see the time on each book's page.
 • Real audiobook lengths: Pagewell looks up how long an audiobook is (thanks to Hardcover), uses the length from your Audible import, or lets you type it in. Otherwise it estimates from the page count.
 • Pagewell on the web: Settings now links to pagewellapp.com, where your log stays in sync.
