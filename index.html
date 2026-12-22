@@ -220,6 +220,11 @@ td .withcv { align-items: center; gap: 10px; }
 .finish .field { width: 120px; }
 .empty { color: var(--muted); background: var(--surface); border: 1px dashed var(--rule); border-radius: 12px; padding: 18px; }
 .addform { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+.field, .grid2 > * { min-width: 0; }
+/* iPhone date boxes are otherwise wider than their column */
+input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; }
+.field[hidden] { display: none; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 </style>
@@ -1285,14 +1290,14 @@ $("current").addEventListener("click", e => {
   if (ok) {
     const id = ok.dataset.finok, b = books[id]; if (!b) return;
     const end = $("fd-" + id).value || today(); const r = parseInt($("fr-" + id).value, 10);
-    const nb = { ...b, status: "finished", end }, hitBefore = goalsHit();
+    const nb = { ...b, status: "finished", end }, hitBefore = goalsHit(), now = Date.now();
     if (r >= 1 && r <= 10) nb.rating = r;
     // make sure the last position reaches the end
     const tot = total({ id, ...b });
     if (tot && position({ id, ...b }) < tot && entriesFor(id).length) {
       const same = logs["log_" + id + "_" + end] || {}, last = entriesFor(id).slice(-1)[0];
       const heard = b.format !== "audio" && last.audioPct != null && last.readPage == null && last.pct == null;
-      write("log_" + id + "_" + end, { ...same, bookId: id, date: end, page: tot, ...(heard ? { audioPct: 100 } : b.format !== "print" ? { pct: 100 } : { readPage: tot }), updated: Date.now() });
+      write("log_" + id + "_" + end, { ...same, bookId: id, date: end, page: tot, ...(heard ? { audioPct: 100 } : b.format !== "print" ? { pct: 100 } : { readPage: tot }), updated: now, closing: now, was: logs["log_" + id + "_" + end] || null });
     }
     write(id, nb);
     if (b.hundredId) markHundred(b.hundredId, b.format === "audio" ? "audio" : "read", true);
@@ -1505,7 +1510,7 @@ function openBook(id) {
       <div class="xl">${buckets.map((x, i) => `<span>${i % every === 0 ? esc(x.lab) : ""}</span>`).join("")}</div>
       <p class="bv-note" id="bvNote">${estAll ? "No daily entries for this book, so its pages are spread evenly from start to finish." : "Hover or tap a bar for that " + unit + "."}</p>
     </div>
-    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button>${b.status === "finished" && b.end ? `<button class="btn" type="button" id="bvShare">Share</button>` : ""}</div>
+    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button>${b.status === "finished" && b.end ? `<button class="btn" type="button" id="bvShare">Share</button>` : ""}${b.status !== "reading" ? `<button class="btn" type="button" id="bvReopen">Back to reading</button>` : ""}</div>
     ${buyBox()}`;
   bvId = id; showBookView(b.title, b.author);
 }
@@ -1577,6 +1582,16 @@ function editBook(id, focusId) {
   editing = id; $("editor").innerHTML = ""; renderEditor(); $("editor").scrollIntoView({ block: "start" });
   if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
 }
+// Puts a finished or set-aside book back on Today. The 100% entry that "Mark finished" added goes too,
+// unless it has been edited since (its time no longer matches).
+function reopenBook(id, changes) {
+  const b = books[id]; if (!b) return;
+  const nb = { ...b, ...changes, status: "reading" }, key = "log_" + id + "_" + b.end, e = b.end && logs[key];
+  delete nb.end; delete nb.estimated;
+  if (b.status === "finished" && e && e.closing && e.closing === e.updated) write(key, e.was || null);
+  write(id, nb);
+  if (b.status === "finished" && b.hundredId && !bookList().some(x => x.id !== id && x.hundredId === b.hundredId && x.status === "finished")) markHundred(b.hundredId, b.format === "audio" ? "audio" : "read", false);
+}
 function closeBook() { $("bookView").hidden = true; $("bvBack").hidden = true; document.body.style.overflow = ""; if (bvReturn && bvReturn.focus) try { bvReturn.focus(); } catch {} }
 $("bvBack").addEventListener("click", closeBook);
 $("bookView").addEventListener("click", e => {
@@ -1584,6 +1599,7 @@ $("bookView").addEventListener("click", e => {
   if (e.target.id === "bvMore") { const open = $("bvBlurbText").classList.toggle("clamp"); e.target.textContent = open ? "Read more" : "Show less"; e.target.setAttribute("aria-expanded", String(!open)); return; }
   if (e.target.id === "bvStart") { const h = H_BY_ID[e.target.dataset.hid]; closeBook(); startFromList(h); return; }
   if (e.target.id === "bvShare") { const id = bvId; closeBook(); if (id) openShare({ book: id }); return; }
+  if (e.target.id === "bvReopen") { const id = bvId; closeBook(); if (id) { reopenBook(id); editing = null; renderEditor(); showTab("log"); try { history.replaceState(null, "", "#log"); } catch {} window.scrollTo(0, 0); } return; }
   if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) editBook(id); return; }
   const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar);
 });
@@ -1914,7 +1930,7 @@ function shareFoot(x, main, soft) {
 }
 function oneLine(x, text, font, width) { x.font = font; let a = String(text); while (a.length > 4 && x.measureText(a).width > width) a = a.replace(/…$/, "").slice(0, -2).trimEnd() + "…"; return a; }
 // the book's own reading days: [[date, amount], …], or [] when the days are only estimated
-function bookDays(b) {
+function sharedDays(b) {
   if (!entriesFor(b.id).length) return [];
   const out = [];
   for (const [d, v] of Object.entries(dailyPages())) for (const k of Object.values(v.books)) if (k.id === b.id) { const n = b.format === "audio" ? k.min || 0 : k.pages; if (n > 0.4 && (!b.end || d <= b.end)) out.push([d, n]); }
@@ -1943,7 +1959,7 @@ function figureRow(x, figs, y, main, soft) {
 }
 async function bookCover(x, b, opt, im, tint) {
   blurBack(x, im, tint);
-  const { figs } = bookFacts(b, opt), days = bookDays(b), chart = days.length >= 3;
+  const { figs } = bookFacts(b, opt), days = sharedDays(b), chart = days.length >= 3;
   const title = fitText(x, mainTitle(b.title), S_SERIF, [76, 66, 58, 50], SW - 160, 2), lh = title.s * 1.14;
   const rest = 40 + title.l.length * lh + (b.author ? 62 : 0) + 24 + (chart ? 150 : 0) + 150;
   const ch = Math.min(700, 1190 - 70 - rest), cw = im ? Math.min(560, ch * im.naturalWidth / im.naturalHeight) : ch / 1.5;
@@ -1969,7 +1985,7 @@ function stamp(x, cx, cy, top, bottom, turn, k = 1) {
 }
 const stampDate = d => short(d).toUpperCase() + " " + d.slice(0, 4);
 async function bookLibrary(x, b, opt, im, tint) {
-  const { n, yr, days } = bookFacts(b, opt), log = bookDays(b);
+  const { n, yr, days } = bookFacts(b, opt), log = sharedDays(b);
   paperCard(x, tint, (w, h) => {
     const cw = 230, ch = im ? Math.min(350, cw * im.naturalHeight / im.naturalWidth) : 345, tw = w - 60 - cw - 110;
     x.textAlign = "left"; x.fillStyle = S_INK;
@@ -2213,7 +2229,7 @@ function renderEditor() {
       <label class="field">Status<select id="eStatus">${[["reading", "Reading"], ["finished", "Finished"], ["paused", "Set aside"]].map(([k, v]) => `<option value="${k}"${b.status === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="field">Rating (1–10)<input id="eRating" type="number" min="1" max="10" value="${esc(b.rating || "")}"></label>
       <label class="field">Started<input id="eStart" type="date" value="${esc(b.start || "")}"></label>
-      <label class="field">Finished<input id="eEnd" type="date" value="${esc(b.end || "")}"></label>
+      <label class="field" id="eEndW"${b.status === "finished" ? "" : " hidden"}>Finished<input id="eEnd" type="date" value="${esc(b.end || "")}"></label>
     </div>
     <div class="row-btns"><button class="btn primary" type="submit">Save changes</button><button class="btn danger" type="button" id="edDel">Delete book</button></div>
     <div id="delConfirm" hidden class="row-btns"><span>Delete this book and its ${es.length} daily entr${es.length === 1 ? "y" : "ies"}?</span><button class="btn danger" type="button" id="edDelYes">Yes, delete</button><button class="btn" type="button" id="edDelNo">Keep it</button></div>
@@ -2249,6 +2265,8 @@ $("editor").addEventListener("click", e => {
   else if (e.target.id === "edDelYes") { const id = editing; entriesFor(id).forEach(x => write("log_" + id + "_" + x.date, null)); write(id, null); editing = null; renderAll(); }
   else { const d = e.target.closest("[data-delog]"); if (d) write(d.dataset.delog, null); }
 });
+// only a finished book has a finish date
+$("editor").addEventListener("change", e => { if (e.target.id !== "eStatus") return; const fin = e.target.value === "finished"; $("eEndW").hidden = !fin; if (fin && !$("eEnd").value) $("eEnd").value = today(); });
 $("editor").addEventListener("submit", e => {
   e.preventDefault();
   const id = editing, b = books[id]; if (!b) return;
@@ -2259,6 +2277,8 @@ $("editor").addEventListener("submit", e => {
   const r = parseInt($("eRating").value, 10); if (r >= 1 && r <= 10) nb.rating = r; else delete nb.rating;
   const end = $("eEnd").value; if (end) nb.end = end; else delete nb.end;
   if (nb.status === "finished" && !nb.end) nb.end = today();
+  if (nb.status !== "finished") delete nb.end;
+  if (nb.status === "reading" && b.status === "finished") { reopenBook(id, nb); setStatus("Saved."); return; }
   const hitBefore = goalsHit();
   write(id, nb);
   if (nb.hundredId && nb.status === "finished" && b.status !== "finished") markHundred(nb.hundredId, nb.format === "audio" ? "audio" : "read", true);
