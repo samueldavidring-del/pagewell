@@ -3772,12 +3772,12 @@ renderAll();
 // ---------- Supabase storage ----------
 const SB = window.supabase ? window.supabase.createClient("https://aulsevmerzhjmhvijiib.supabase.co", "sb_publishable_iESM3YbPXwHlflYnK_BAEA__Vl99u5d", { auth: { persistSession: true, autoRefreshToken: true } }) : null;
 
-// Your own log is in docs and updates live. A child's is in child_docs, which both parents can open; it
-// has no live updates (their delete notices would skip the access rules), so it checks for changes instead.
+// Your own log is in docs. A child's is in child_docs, which everyone on it can open. Neither uses Supabase's
+// live updates, because their delete notices skip the access rules: this looks for changes every 30 seconds instead.
 function makeCol(sb, userId, childId) {
   const table = childId ? "child_docs" : "docs", owner = childId ? { child_id: childId } : { user_id: userId };
   const by = new Map(), cols = childId ? "id,data,by_user,by_name" : "id,data";
-  let docs = new Map(), loaded = false, closed = false, edits = 0, timer = null, channel = null; const listeners = [];
+  let docs = new Map(), loaded = false, closed = false, edits = 0, timer = null, mark = ""; const listeners = [];
   const emit = () => { if (closed) return; const snap = { docs: [...docs].map(([id, v]) => ({ id, data: () => v })) }; listeners.forEach(f => f(snap)); };
   async function load(quiet) {
     const all = [], at = edits; let from = 0;
@@ -3791,11 +3791,21 @@ function makeCol(sb, userId, childId) {
     if (childId) { by.clear(); all.forEach(r => by.set(r.id, { u: r.by_user, n: r.by_name })); }
     docs = next; loaded = true; if (!same) emit();
   }
-  const seen = () => { if (document.hidden || closed) return; if (childId) checkKid(); load(!!childId).catch(() => {}); };
+  const seen = () => { if (document.hidden || closed) return; if (childId) checkKid(); load(true).catch(() => {}); };
+  // asks only for the newest change and how many rows there are, and loads the log if either is different
+  async function check() {
+    if (document.hidden || closed) return;
+    if (childId) checkKid();
+    const q = sb.from(table).select("updated_at", { count: "exact" });
+    const { data, count, error } = await (childId ? q.eq("child_id", childId) : q).order("updated_at", { ascending: false }).limit(1);
+    if (error || closed) return;
+    const now = count + "|" + (data[0] ? data[0].updated_at : ""); if (now === mark) return;
+    await load(true); mark = now;
+  }
   return {
     load, ready: () => loaded, by: id => by.get(id) || (pending.has(id) ? { u: userId } : null),
     fetch: async id => { const { data, error } = await sb.from(table).select("id,data").eq("child_id", childId).eq("id", id); if (error) throw error; return data[0] && data[0].data; },
-    close() { closed = true; clearInterval(timer); document.removeEventListener("visibilitychange", seen); if (channel && sb.removeChannel) sb.removeChannel(channel); },
+    close() { closed = true; clearInterval(timer); document.removeEventListener("visibilitychange", seen); },
     doc: id => ({
       set: async data => {
         const { error } = await sb.from(table).upsert({ ...owner, id, data, updated_at: new Date().toISOString() });
@@ -3818,13 +3828,7 @@ function makeCol(sb, userId, childId) {
       listeners.push(cb);
       load().catch(e => onErr && onErr(e));
       document.addEventListener("visibilitychange", seen);
-      if (childId) { timer = setInterval(() => { if (!document.hidden) seen(); }, 30000); return; }
-      channel = sb.channel("docs-" + userId)
-        .on("postgres_changes", { event: "*", schema: "public", table: "docs", filter: "user_id=eq." + userId }, p => {
-          if (p.eventType === "DELETE") { if (p.old && p.old.id) docs.delete(p.old.id); }
-          else if (p.new && p.new.id) docs.set(p.new.id, p.new.data);
-          emit();
-        }).subscribe();
+      timer = setInterval(() => check().catch(() => {}), 30000); // offline: the next one tries again
     }
   };
 }

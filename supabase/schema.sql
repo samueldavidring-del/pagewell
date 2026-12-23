@@ -21,5 +21,10 @@ create policy "delete own" on public.docs for delete using (auth.uid() = user_id
 
 grant select, insert, update, delete on public.docs to authenticated;
 
--- live updates between devices
-alter publication supabase_realtime add table public.docs;
+-- Keep this table out of live updates: delete notices skip row-level security, and row ids include book
+-- titles. The app looks for changes every 30 seconds instead.
+do $$ begin
+  if exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'docs') then
+    alter publication supabase_realtime drop table public.docs;
+  end if;
+end $$;
