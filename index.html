@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pagewell">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-itunes-app" content="app-id=6845225701">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
@@ -119,6 +120,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .imp-pages { width: 70px; }
 .imp-pages[data-guess] { border-style: dashed; color: var(--muted); }
 @media (max-width: 560px) { .imp-row { grid-template-columns: auto 1fr; } .imp-row select { grid-column: 2; justify-self: start; } .imp-pages { grid-column: 2; } }
+.getapp { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; font-size: 14px; }
+.getapp img { border-radius: 9px; flex: none; }
+.getapp p { margin: 0; flex: 1; min-width: 0; line-height: 1.35; }
+.getapp .muted { display: block; font-size: 13px; }
+.getapp .btn { flex: none; }
+a.btn { text-decoration: none; color: var(--ink); }
+a.btn.primary { color: var(--bg); }
+@media (max-width: 600px) { .getapp .muted { display: none; } }
+.getapp-x { flex: none; width: 36px; height: 36px; margin-right: -6px; border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 8px; }
 .backup-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -138,6 +148,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <button class="cog" type="button" id="openSettings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
     <p class="lede">Your reading log. Record where you are each day, see how many pages and books you got through in any stretch, and work your way down the hundred.</p>
+    <div class="getapp" id="getApp" hidden>
+      <img src="icons/icon-192.png" width="40" height="40" alt="">
+      <p><b>Pagewell for iPhone</b><span class="muted">Widgets, reminders and a barcode scanner. Same account, same log.</span></p>
+      <a class="btn primary small" href="https://apps.apple.com/app/id6845225701" target="_blank" rel="noopener">Get the app</a>
+      <button class="getapp-x" type="button" id="getAppX" aria-label="Hide this">×</button>
+    </div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" data-tab="log" aria-selected="true">Today</button>
@@ -191,6 +207,12 @@ td .withcv { align-items: center; gap: 10px; }
 .prog-bar { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
 .prog-bar i { display: block; height: 100%; background: var(--ink); }
 .prog-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.mins { font-size: 13px; color: var(--muted); margin: 0; }
+.mins b { color: var(--audio); }
+.mins:empty { display: none; }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.len { display: flex; gap: 8px; }
+.len input { min-width: 0; width: 100%; }
 .logrow { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
 .logrow .field { flex: 1 1 140px; max-width: 220px; }
 .logged { font-size: 13px; color: var(--read); font-weight: 600; }
@@ -198,6 +220,11 @@ td .withcv { align-items: center; gap: 10px; }
 .finish .field { width: 120px; }
 .empty { color: var(--muted); background: var(--surface); border: 1px dashed var(--rule); border-radius: 12px; padding: 18px; }
 .addform { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+.field, .grid2 > * { min-width: 0; }
+/* iPhone date boxes are otherwise wider than their column */
+input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; }
+.field[hidden] { display: none; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 </style>
@@ -209,6 +236,7 @@ td .withcv { align-items: center; gap: 10px; }
     </div>
   </div>
   <div class="cards" id="current"></div>
+  <div class="goalstrip" id="goalStrip" hidden></div>
 
   <form class="addform" id="addForm" autocomplete="off">
     <h2 style="font-size:1.15rem">Start a book</h2>
@@ -220,6 +248,7 @@ td .withcv { align-items: center; gap: 10px; }
       <label class="field">Format<select id="aFormat"><option value="print">Paperback / hardcover</option><option value="kindle">Kindle</option><option value="audio">Audiobook</option></select></label>
       <label class="field" id="aPagesWrap">Pages in the book<input id="aPages" type="number" min="1" inputmode="numeric"></label>
       <label class="field" id="aStartPageWrap">Already on page<input id="aStartPage" type="number" min="0" inputmode="numeric" value="0"></label>
+      <div class="field" id="aLenWrap" hidden><span>Audiobook length (optional)</span><span class="len"><input id="aLenH" type="number" min="0" inputmode="numeric" placeholder="hours" aria-label="Audiobook length, hours"><input id="aLenM" type="number" min="0" max="59" inputmode="numeric" placeholder="min" aria-label="Audiobook length, minutes"></span></div>
       <label class="field">Started on<input id="aStart" type="date"></label>
     </div>
     <p class="hint" id="aHint">For Kindle books, enter the print page count (it's on the book's Amazon page). Daily you'll type the % from your Kindle and it's converted to pages.</p>
@@ -264,9 +293,42 @@ td .withcv { align-items: center; gap: 10px; }
 .legend { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--read); margin-right: 5px; vertical-align: -1px; }
 .legend i.est { background: repeating-linear-gradient(135deg, var(--read) 0 3px, var(--read-soft) 3px 6px); }
+.goals { display: grid; gap: 12px; }
+.goal { gap: 8px; }
+.goal .prog-bar, .goalstrip .prog-bar { position: relative; overflow: visible; }
+.goal .prog-bar i, .goalstrip .prog-bar i { border-radius: 4px; background: var(--read); }
+.goal .prog-bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); }
+.goal p { margin: 0; font-size: 14px; }
+.goal .hit, .goalstrip .hit { color: var(--read); font-weight: 600; }
+.goal.past { opacity: .75; }
+.goalstrip { display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; }
+.goalstrip button { all: unset; cursor: pointer; display: grid; gap: 6px; font-size: 14px; }
+.goalstrip button:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
+.goalstrip .prog-line b { color: var(--ink); font-size: 14px; }
+.cele { text-align: center; justify-items: center; width: min(420px, calc(100vw - 32px)); padding: 28px 22px 22px; }
+.cele h2 { font-size: 1.6rem; }
+.cele p { margin: 0; }
+.cele .cele-goal { background: var(--read-soft); color: var(--read); font-weight: 600; border-radius: 10px; padding: 10px 14px; width: 100%; }
+.cele .backup-row { justify-content: center; }
+#share { width: min(440px, calc(100vw - 24px)); }
+.sh-frame { aspect-ratio: 4 / 5; max-height: 54dvh; margin: 0 auto; max-width: 100%; border-radius: 12px; overflow: hidden; background: var(--rule); }
+.sh-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#share .status:empty { display: none; }
+#share .backup-row, #share .chips { justify-content: center; }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 1px solid var(--rule); color: var(--muted); }
+.dots .on { background: var(--read); border-color: var(--read); color: var(--surface); font-weight: 600; }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 42; pointer-events: none; }
+#imp-preview { scroll-margin-top: 76px; }
+#imp-preview p { margin: 6px 0; }
+.imp-h { margin: 14px 0 0; }
 .fin { list-style: none; margin: 0; padding: 0; }
 .fin li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
-@media (max-width: 600px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars { height: 140px; } }
+.figs.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chart.aud .bars .b i { background: var(--audio); }
+.chart.aud .bars .b.est i, .chart.aud .legend i.est { background: repeating-linear-gradient(135deg, var(--audio) 0 3px, var(--audio-soft) 3px 6px); }
+.chart.aud .legend i { background: var(--audio); }
+@media (max-width: 600px) { .figs, .figs.six { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars { height: 140px; } }
 </style>
 <div class="bv-back" id="setBack" hidden></div>
 <div class="bookview settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
@@ -274,6 +336,16 @@ td .withcv { align-items: center; gap: 10px; }
   <div class="backup" id="backup">
     <p class="muted" id="acct" hidden></p>
     <p class="muted"><a href="privacy.html">Privacy policy</a> · <a href="https://apps.apple.com/app/id6845225701?action=write-review" id="rateLink">Rate Pagewell on the App Store</a> · <a href="mailto:feedback@pagewellapp.com?subject=Pagewell%20feedback" id="feedbackLink">Send feedback</a></p>
+    <div id="linkWeb" hidden>
+      <h3>Pagewell on the web</h3>
+      <p class="muted">Use your log on a computer or tablet. Sign in at <b>pagewellapp.com</b> with this same account and everything stays in sync.</p>
+      <div class="backup-row"><a class="btn" href="https://pagewellapp.com/">Open pagewellapp.com</a><button class="btn" type="button" id="webCopy">Copy link</button></div>
+    </div>
+    <div id="linkApp" hidden>
+      <h3>Pagewell for iPhone</h3>
+      <p class="muted">Adds Home Screen widgets, an evening reminder and a barcode scanner. Sign in with this same account and everything stays in sync.</p>
+      <div class="backup-row"><a class="btn" href="https://apps.apple.com/app/id6845225701" target="_blank" rel="noopener">Get it on the App Store</a></div>
+    </div>
     <div id="nativeReminder" hidden>
       <h3>Evening reminder</h3>
       <label class="check"><input type="checkbox" id="rem-on"> Remind me to log my reading each evening</label>
@@ -283,6 +355,9 @@ td .withcv { align-items: center; gap: 10px; }
     <h3>Skipped days</h3>
     <label class="check"><input type="checkbox" id="set-spread"> When I log after skipping days, spread the pages evenly across those days</label>
     <p class="muted">Off: pages count on the day you log them, so a big catch-up shows as one big day. You can still spread any single entry from its card on the Today tab.</p>
+    <h3>Audiobooks</h3>
+    <label class="check"><input type="checkbox" id="set-audpages"> Count audiobooks toward pages read</label>
+    <p class="muted">On: listening to 50% of a 500-page book counts as 250 pages, in your stats and your goals, for past books too. Off: audiobooks only count as listening time and finished books.</p>
     <h3>Back up your data</h3>
     <p class="muted">Download everything (books, daily entries and Hundred Shelf checkmarks) as one file. Keep it somewhere safe, or load it back in below.</p>
     <div class="backup-row">
@@ -307,12 +382,32 @@ td .withcv { align-items: center; gap: 10px; }
       <p class="status" id="del-msg" role="status"></p>
     </div>
     <p class="muted" id="delSignedOut">Sign in to delete your account.</p>
-    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Pagewell · web version 2026.12.10</p>
+    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Pagewell · web version 2026.12.22</p>
   </div>
 </div>
 <div class="bv-back" id="bvBack" hidden></div>
+<div class="bv-back" id="celeBack" hidden></div>
+<div class="bv-back" id="shareBack" hidden></div>
+<div class="bookview" id="share" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden></div>
+<div class="bookview cele" id="cele" role="dialog" aria-modal="true" aria-labelledby="celeTitle" hidden></div>
 <div class="bookview" id="bookView" role="dialog" aria-modal="true" aria-labelledby="bvTitle" hidden></div>
 <section class="view" id="v-stats" role="tabpanel" hidden>
+  <div class="goals">
+    <div class="sec-head"><h2>Goals</h2><button class="btn small" type="button" id="goalNew">Add a goal</button></div>
+    <form class="addform" id="goalForm" hidden autocomplete="off">
+      <b id="gfTitle">New goal</b>
+      <div class="grid2">
+        <label class="field">What to count<select id="gType"><option value="books">Books finished</option><option value="pages">Pages read</option><option value="hours">Hours listened</option><option value="days">Days with reading</option></select></label>
+        <label class="field"><span id="gTargetL">How many books</span><input id="gTarget" type="number" min="1" step="1" inputmode="numeric" required></label>
+        <label class="field">Time frame<select id="gPeriod"></select></label>
+        <label class="field" id="gFromW" hidden>From<input id="gFrom" type="date"></label>
+        <label class="field" id="gToW" hidden>To<input id="gTo" type="date"></label>
+      </div>
+      <p class="hint" id="gHint"></p>
+      <div class="backup-row"><button class="btn primary" type="submit" id="gSave">Save goal</button><button class="btn" type="button" id="gCancel">Cancel</button><button class="btn danger" type="button" id="gDel" hidden>Delete goal</button></div>
+    </form>
+    <div class="cards" id="goalList"></div>
+  </div>
   <div class="sec-head"><h2 id="statTitle">This month</h2></div>
   <div class="ranges" role="group" aria-label="Time frame">
     <button class="rng" data-r="week">This week</button>
@@ -327,24 +422,31 @@ td .withcv { align-items: center; gap: 10px; }
     <label class="field">From<input type="date" id="cFrom"></label>
     <label class="field">To<input type="date" id="cTo"></label>
   </div>
-  <div class="figs">
+  <div class="figs" id="statFigs">
     <div class="fig1"><span class="v" id="sPages">0</span><span class="l">pages read</span></div>
     <div class="fig1"><span class="v" id="sBooks">0</span><span class="l">books finished</span></div>
     <div class="fig1"><span class="v" id="sPace">0</span><span class="l">pages per day</span></div>
     <div class="fig1"><span class="v" id="sDays">0</span><span class="l" id="sDaysL">days with reading</span></div>
+    <div class="fig1" id="figMin" hidden><span class="v" id="sMin">0</span><span class="l">listened</span></div>
+    <div class="fig1" id="figMinDay" hidden><span class="v" id="sMinDay">0</span><span class="l">listening per day</span></div>
   </div>
   <div class="chart" id="chartBox">
     <div class="tip" id="tip" role="status" hidden></div>
+    <div class="ranges" id="chartMode" role="group" aria-label="Chart shows" style="margin-bottom:10px" hidden>
+      <button class="rng" type="button" data-m="pages" aria-pressed="true">Pages</button>
+      <button class="rng" type="button" data-m="min" aria-pressed="false">Listening time</button>
+    </div>
     <div class="sec-head" style="margin-bottom:10px"><b id="chartTitle">Pages per day</b><span class="status" id="streak"></span></div>
     <div class="bars" id="bars"></div>
     <div class="xl" id="xl"></div>
-    <div class="legend"><span><i></i>Logged pages</span><span><i class="est"></i>Estimated (book finished without daily entries, spread evenly)</span><span>Hover or tap a bar to see which books.</span></div>
+    <div class="legend"><span><i></i>Logged</span><span><i class="est"></i>Estimated (book finished without daily entries, spread evenly)</span><span>Hover or tap a bar to see which books.</span></div>
   </div>
   <div>
     <h2 style="font-size:1.15rem;margin-bottom:6px">Finished in this time frame</h2>
     <ul class="fin" id="finList"></ul>
   </div>
-  <p class="hint">Audiobooks count toward books finished but not toward pages.</p>
+  <p class="hint"><span id="audHint"></span> If you listen to a book you're also reading, that part counts as both.</p>
+  <p class="hint" id="minHint" hidden></p>
 </section>
 
 <style>
@@ -380,8 +482,11 @@ tr:last-child td { border-bottom: 0; }
 </style>
 <section class="view" id="v-books" role="tabpanel" hidden>
   <div class="card imp" id="imp">
-    <h2>Import your reading history</h2>
-    <p class="muted">Bring in the books you've already read. You'll see everything before it's saved, and importing the same file twice won't double anything.</p>
+    <h2>Import your reading</h2>
+    <p class="muted">Bring in books from Goodreads, Libby, Kindle or Audible. Come back with a newer file any time: Pagewell adds what's new, marks books you've finished, and doesn't double anything. You'll see it all before it's saved.</p>
+    <div class="backup-row"><label class="btn primary" for="imp-any">Choose an export file</label><input id="imp-any" type="file" accept=".csv,.zip,.json,text/csv,application/zip,application/json" multiple hidden><span class="status" id="imp-last"></span></div>
+    <p class="hint" id="imp-share" hidden>Quicker on iPhone: open the file you downloaded, tap Share, and choose Pagewell.</p>
+    <p class="muted" style="margin:4px 0 0"><b>Need the file?</b> See how to get it:</p>
     <div class="chips" role="tablist" aria-label="Import from">
       <button class="fchip" type="button" role="tab" data-src="gr" aria-pressed="false">From Goodreads</button>
       <button class="fchip" type="button" role="tab" data-src="lb" aria-pressed="false">From Libby</button>
@@ -551,6 +656,7 @@ const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); retu
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 const today = () => ymd(new Date());
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const niceRange = (a, b) => a.slice(0, 4) === b.slice(0, 4) ? short(a) + "–" + nice(b) : nice(a) + "–" + nice(b);
 const nice = s => { if (!s) return "—"; const d = parse(s); return MON[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); };
 const short = s => { const d = parse(s); return MON[d.getMonth()] + " " + d.getDate(); };
 const fmtN = n => Math.round(n).toLocaleString();
@@ -612,24 +718,118 @@ const bookList = () => Object.entries(books).map(([id, b]) => ({ id, ...b }));
 function entriesFor(id) { return Object.values(logs).filter(e => e.bookId === id).sort((a, b) => a.date < b.date ? -1 : 1); }
 function position(b) { const es = entriesFor(b.id); return es.length ? es[es.length - 1].page : (b.startPage || 0); }
 function total(b) { return b.format === "audio" ? 100 : (b.pages || 0); }
-// day -> {pages, est}
+// ---- audiobook minutes ----
+// Minutes are worked out from the % listened and the audiobook's length, never stored per day, so
+// correcting a length corrects every past day too. Without a length, it's estimated from the page count:
+// about 275 words a page, read aloud at about 155 words a minute.
+const MIN_PER_PAGE = 1.8;
+// a book's page count: its own, the catalog's, or one already looked up (0 = unknown)
+function bookPages(b) {
+  const n = normT(b.title), cat = H_BY_NORM[n];
+  return b.pages || (cat && cat.pages && (!b.author || lastName(cat.a) === lastName(b.author)) ? cat.pages : 0) || pagesCache[n + "|" + lastName(b.author)] || 0;
+}
+// pages an audiobook is worth when "Count audiobooks toward pages" is on, else 0. Worked out, never
+// stored, so turning the setting on or off changes past days too.
+const audioPages = b => b.format === "audio" && settings.audioPages ? bookPages(b) : 0;
+function audioLen(b) {
+  if (b.audioMin > 0) return { min: b.audioMin, est: false };
+  const hc = lenCache[lenKey(b)];
+  if (hc && hc.min > 0) return { min: hc.min, est: false, found: true }; // looked up on Hardcover
+  const pages = bookPages(b);
+  return pages > 0 ? { min: pages * MIN_PER_PAGE, est: true } : null;
+}
+const fmtMin = m => { m = Math.round(m); return m < 60 ? m + " min" : fmtN(Math.floor(m / 60)) + "h" + (m % 60 ? " " + m % 60 + "m" : ""); };
+const aboutMin = (m, est) => (est ? "~" : "") + fmtMin(m);
+// day -> { m: minutes, est: spread evenly because there are no daily entries }, or null if the length is unknown.
+// For a book that's both read and heard, only listening that moves past where you'd already read counts.
+function audioDays(b, es = entriesFor(b.id)) {
+  const L = audioLen(b), out = {}; if (!L) return null;
+  const per = L.min / 100, pc = v => Math.max(0, Math.min(100, v || 0));
+  if (b.format === "audio") {
+    let prev = pc(b.startPage);
+    if (es.length) for (const e of es) { const v = pc(e.pct ?? e.page); out[e.date] = { m: Math.max(0, v - prev) * per, est: false }; prev = Math.max(prev, v); }
+    else if (b.status === "finished" && b.start && b.end) {
+      const n = Math.max(1, daysBetween(b.start, b.end) + 1);
+      for (let i = 0; i < n; i++) out[addDays(b.start, i)] = { m: (100 - prev) * per / n, est: true };
+    }
+    return out;
+  }
+  if (!b.pages) return out;
+  let pos = pc((b.startPage || 0) / b.pages * 100);
+  for (const e of es) {
+    if (e.audioPct != null) {
+      const a = pc(e.audioPct), read = e.readPage != null ? pc(e.readPage / b.pages * 100) : e.pct;
+      // read and listened on the same day: whichever is less far along came first
+      const from = read != null && read < a ? Math.max(pos, read) : pos;
+      out[e.date] = { m: Math.max(0, a - from) * per, est: false };
+      pos = Math.max(pos, a);
+    }
+    pos = Math.max(pos, pc(e.page / b.pages * 100));
+  }
+  return out;
+}
+const lenTried = new Set(); let lenBusy = false;
+// lengths from Hardcover, through the audiobook-length function: key -> { min (0 = not found), at }
+const LEN_KEY = "pagewell-lengths-v1";
+const lenKey = b => normT(b.title) + "|" + lastName(b.author);
+let lenCache = (() => { try { return JSON.parse(localStorage.getItem(LEN_KEY) || "{}"); } catch { return {}; } })();
+let lenOff = false; // the function isn't set up, or the lookup limit is reached: use estimates until the next launch
+const needsLen = b => { if (b.audioMin > 0) return false; const c = lenCache[lenKey(b)]; return !c || (!c.min && Date.now() - c.at > 14 * 864e5); };
+async function fetchLengths() {
+  let found = false;
+  while (!lenOff && col && SB) {
+    const b = bookList().find(x => needsLen(x) && (x.format === "audio" || entriesFor(x.id).some(e => e.audioPct != null))); if (!b) break;
+    let r; try { r = await SB.functions.invoke("audiobook-length", { body: { title: b.title, author: b.author || "" } }); } catch (error) { r = { error }; }
+    if (r.error || !r.data) { lenOff = true; break; }
+    lenCache[lenKey(b)] = { min: r.data.minutes || 0, at: Date.now() };
+    try { localStorage.setItem(LEN_KEY, JSON.stringify(lenCache)); } catch {}
+    if (r.data.minutes) found = true;
+    if (!r.data.cached) await new Promise(ok => setTimeout(ok, 2100)); // Hardcover allows 60 requests a minute; a lookup takes two
+  }
+  return found;
+}
+// audiobooks with no length and no known page count: look the page count up once, one book at a time
+async function findLengths() {
+  if (lenBusy) return; lenBusy = true;
+  let found = false;
+  try {
+    found = await fetchLengths();
+    for (;;) {
+      const b = bookList().find(x => x.format === "audio" && !lenTried.has(x.id) && (!audioLen(x) || (settings.audioPages && !bookPages(x)))); if (!b) break;
+      lenTried.add(b.id);
+      const it = { title: b.title, author: b.author }; await lookupPages(it);
+      if (it.pagesSource !== "guess") found = true;
+    }
+  } finally { lenBusy = false; }
+  if (found) renderAll();
+}
+function readLen(pre) { const h = parseInt($(pre + "H").value, 10) || 0, m = parseInt($(pre + "M").value, 10) || 0; return Math.max(0, h * 60 + m); }
+
+// day -> {pages, est, min, minEst}
 function dailyPages() {
   const m = {};
-  const slot = d => (m[d] || (m[d] = { pages: 0, est: 0, active: false, books: {} }));
+  const slot = d => (m[d] || (m[d] = { pages: 0, est: 0, min: 0, minEst: 0, active: false, books: {} }));
   const add = (d, p, est, title, id) => { const x = slot(d); x.pages += p; if (est) x.est += p; x.active = true; const k = x.books[title] || (x.books[title] = { pages: 0, est: false, audio: false, id }); k.pages += p; if (est) k.est = true; };
   for (const b of bookList()) {
-    const es = entriesFor(b.id);
+    const es = entriesFor(b.id), ap = audioPages(b);
+    for (const [d, v] of Object.entries(audioDays(b, es) || {})) {
+      if (!v.m) continue;
+      const x = slot(d), k = x.books[b.title] || (x.books[b.title] = { pages: 0, est: false, audio: false, id: b.id });
+      x.min += v.m; if (v.est) x.minEst += v.m;
+      k.min = (k.min || 0) + v.m; k.audio = true; k.minAbout = k.minAbout || v.est || audioLen(b).est;
+    }
     if (es.length) {
       let prev = b.startPage || 0;
       for (const e of es) {
-        if (b.format === "audio") { const x = slot(e.date); x.active = true; const k = x.books[b.title] || (x.books[b.title] = { pages: 0, est: false, audio: false, id: b.id }); k.audio = true; continue; }
+        if (b.format === "audio") { const x = slot(e.date); x.active = true; const k = x.books[b.title] || (x.books[b.title] = { pages: 0, est: false, audio: false, id: b.id }); k.audio = true;
+          const v = Math.min(100, e.pct ?? e.page); if (ap) add(e.date, Math.max(0, v - prev) / 100 * ap, false, b.title, b.id); prev = Math.max(prev, v); continue; }
         const d = Math.max(0, e.page - prev); prev = Math.max(prev, e.page);
         add(e.date, d, false, b.title, b.id);
         if (e.audioPct != null) slot(e.date).books[b.title].audio = true;
       }
-    } else if (b.status === "finished" && b.start && b.end && b.pages && b.format !== "audio") {
+    } else if (b.status === "finished" && b.start && b.end && (b.format === "audio" ? ap : b.pages)) {
       const n = Math.max(1, daysBetween(b.start, b.end) + 1);
-      const per = (b.pages - (b.startPage || 0)) / n;
+      const per = (b.format === "audio" ? ap * (100 - (b.startPage || 0)) / 100 : b.pages - (b.startPage || 0)) / n;
       for (let i = 0; i < n; i++) add(addDays(b.start, i), per, true, b.title, b.id);
     }
   }
@@ -837,6 +1037,22 @@ async function fillBlurb(title, author) {
 const NATIVE = !!(window.ReactNativeWebView || window.PAGEWELL_APP);
 const native = msg => { try { window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch {} };
 const STORE_URL = "https://apps.apple.com/app/id6845225701";
+// The website points to the iPhone app, and the app points to the website.
+(() => {
+  $("linkWeb").hidden = !NATIVE; $("linkApp").hidden = NATIVE;
+  $("webCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("https://pagewellapp.com/"); $("webCopy").textContent = "Copied"; }
+    catch { $("webCopy").textContent = "Couldn't copy"; }
+    setTimeout(() => { $("webCopy").textContent = "Copy link"; }, 2000);
+  });
+  const ua = navigator.userAgent, KEY = "pagewell-getapp-hidden";
+  // Safari on iPhone already shows Apple's own banner (the apple-itunes-app tag above); Android has no app yet
+  const homeScreen = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const appleBanner = /iPhone|iPod/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA|DuckDuckGo/.test(ua) && !homeScreen;
+  let closed = false; try { closed = localStorage.getItem(KEY) === "1"; } catch {}
+  $("getApp").hidden = NATIVE || closed || appleBanner || /Android/.test(ua);
+  $("getAppX").addEventListener("click", () => { $("getApp").hidden = true; try { localStorage.setItem(KEY, "1"); } catch {} });
+})();
 // Ask for an App Store rating at a good moment: right after finishing a book, once the person
 // has logged reading on at least 7 different days, and no more than once every 4 months.
 // iOS decides whether the prompt actually appears (at most 3 times a year).
@@ -943,6 +1159,9 @@ window.pagewellNative = {
       if (!d.number_of_pages_median) $("aPages").focus();
     } catch { setStatus("Couldn't look that book up. Check your connection, or type the title."); }
   },
+  fileFailed(text) { fileFailed(text); },
+  importFile(f) { pendingFile = f; if (!col) setStatus("Sign in, and Pagewell will open your file."); runPendingFile(); },
+  shareFailed() { if ($("shMsg")) $("shMsg").textContent = "Couldn't open the share menu. Try again."; },
   status(text) { setStatus(text); }
 };
 // days between the last entry and this one that have no entry of their own
@@ -960,17 +1179,20 @@ function spreadGap(id, date) {
     const d = addDays(g.prev.date, k), page = Math.round(g.prev.page + (g.cur.page - g.prev.page) * k / g.n);
     const e = { bookId: id, date: d, page, spread: true, updated: Date.now() };
     if (b.format === "audio") e.pct = page;
+    else if (g.cur.audioPct != null && g.cur.readPage == null && g.cur.pct == null && b.pages) e.audioPct = Math.round(page / b.pages * 1000) / 10;
     write("log_" + id + "_" + d, e);
   }
   return g.n - 1;
 }
 async function saveSettings(next) {
+  if (col && !col.ready()) { setStatus("Still loading your log. Try that again in a moment."); setTimeout(renderAll, 0); return; }
   settings = next;
   if (!col) return;
   try { await col.doc("settings").set(next); } catch { setStatus("Couldn't save that setting. Check your connection."); }
 }
 function renderLog() {
   if ($("set-spread")) $("set-spread").checked = !!settings.spread;
+  if ($("set-audpages")) $("set-audpages").checked = !!settings.audioPages;
   const date = $("logDate").value || today();
   const cur = bookList().filter(b => b.status === "reading").sort((a, b) => (a.start || "") < (b.start || "") ? -1 : 1);
   if (!cur.length) { $("current").innerHTML = `<div class="empty">Nothing on the go. Start a book below, or tap <b>Start</b> on any title in the hundred.</div>`; return; }
@@ -984,8 +1206,10 @@ function renderLog() {
     const val = today_e ? (isPct ? (today_e.pct ?? "") : (today_e.readPage ?? (today_e.audioPct == null ? today_e.page : ""))) : "";
     const aval = today_e && today_e.audioPct != null ? today_e.audioPct : "";
     const lastAudio = es.filter(e => e.audioPct != null && e.date <= date).slice(-1)[0];
-    const progTxt = b.format === "audio" ? `${Math.round(pct)}% listened` : `Page ${fmtN(pos)} of ${fmtN(tot)} · ${Math.round(pct)}%`;
-    const loggedTxt = today_e ? (b.format === "audio" ? `Logged ${today_e.pct}% for ${short(date)}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, today_e.page - prevPos))} pages${today_e.audioPct != null ? " (incl. audio)" : ""}`) : "";
+    const len = audioLen(b), hears = b.format === "audio" || lastAudio;
+    const mins = today_e && ((audioDays(b, es) || {})[date] || {}).m, minTxt = mins >= 0.5 ? " · " + aboutMin(mins, len.est) : "";
+    const progTxt = b.format === "audio" ? `${Math.round(pct)}% listened${len ? ` · ${aboutMin(len.min * pct / 100, len.est)} of ${fmtMin(len.min)}` : ""}` : `Page ${fmtN(pos)} of ${fmtN(tot)} · ${Math.round(pct)}%`;
+    const loggedTxt = today_e ? (b.format === "audio" ? `Logged ${today_e.pct}% for ${short(date)}${audioPages(b) ? ` · +${fmtN(Math.max(0, today_e.page - prevPos) / 100 * audioPages(b))} pages` : ""}${minTxt}` : `Logged for ${short(date)}: +${fmtN(Math.max(0, today_e.page - prevPos))} pages${today_e.audioPct != null ? " (incl. audio)" : ""}${minTxt}`) : "";
     return `<article class="card" data-id="${esc(b.id)}">
       <div class="card-top"><div class="withcv">${coverHTML(b.title, b.author, "m", b.id)}<span><b${openAttr(b.id)}>${esc(b.title)}</b><div class="muted" style="font-size:14px">${esc(b.author || "")}${b.start ? " · since " + esc(short(b.start)) : ""}</div></span></div><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span></div>
       <div class="prog"><div class="prog-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="prog-line"><span class="num">${esc(progTxt)}</span><span class="logged">${esc(loggedTxt)}</span></div></div>
@@ -997,6 +1221,8 @@ function renderLog() {
         <button class="btn primary" type="submit">Save</button>
         <button class="btn" type="button" data-finish="${esc(b.id)}">Finished it</button>
       </form>
+      <p class="mins" id="mn-${esc(b.id)}" aria-live="polite"></p>
+      ${hears && !(b.audioMin > 0) ? `<p class="mins">${len && len.found ? `Length found on Hardcover: ${fmtMin(len.min)}.` : len ? `Minutes are estimated from a ~${fmtMin(len.min)} audiobook.` : "Minutes need the audiobook's length."} <button class="linkbtn" type="button" data-len="${esc(b.id)}">${len && len.found ? "Change it" : len ? "Set the real length" : "Add it"}</button></p>` : ""}
       <div class="finish" data-finrow="${esc(b.id)}" hidden>
         <label class="field">Finished on<input type="date" value="${esc(date)}" id="fd-${esc(b.id)}"></label>
         <label class="field">Rating (1–10)<input type="number" min="1" max="10" inputmode="numeric" id="fr-${esc(b.id)}"></label>
@@ -1007,15 +1233,12 @@ function renderLog() {
   }).join("");
 }
 $("logDate").addEventListener("change", renderLog);
-$("current").addEventListener("submit", e => {
-  e.preventDefault();
-  const id = e.target.dataset.log; const b = books[id]; if (!b) return;
-  const inp = $("in-" + id), au = $("au-" + id);
+// what's typed on a book's card, as a daily entry (null if both boxes are empty)
+function entryFrom(id, date) {
+  const b = books[id], inp = $("in-" + id), au = $("au-" + id); if (!b || !inp) return null;
   const raw = parseFloat(inp.value), araw = au ? parseFloat(au.value) : NaN;
   const hasMain = isFinite(raw) && raw >= 0, hasAudio = isFinite(araw) && araw >= 0;
-  if (!hasMain && !hasAudio) { inp.focus(); setStatus("Enter where you are in the book, the audiobook, or both."); return; }
-  delete inp.dataset.dirty; if (au) delete au.dataset.dirty;
-  const date = $("logDate").value || today();
+  if (!hasMain && !hasAudio) return null;
   let page = 0, pct = null, readPage = null, audioPct = null;
   if (hasMain) {
     if (b.format === "print") { readPage = Math.min(Math.round(raw), b.pages || Infinity); page = readPage; }
@@ -1029,14 +1252,37 @@ $("current").addEventListener("submit", e => {
   if (pct !== null) entry.pct = pct;
   if (readPage !== null) entry.readPage = readPage;
   if (audioPct !== null) entry.audioPct = audioPct;
+  return entry;
+}
+// while a % is being typed, show how many minutes it comes to
+function previewMins(id) {
+  const out = $("mn-" + id), b = books[id]; if (!out || !b) return;
+  const date = $("logDate").value || today(), e = entryFrom(id, date), full = { id, ...b }, L = audioLen(full);
+  const typed = ["in-", "au-"].some(p => $(p + id) && $(p + id).dataset.dirty);
+  const es = e ? [...entriesFor(id).filter(x => x.date !== date), e].sort((x, y) => x.date < y.date ? -1 : 1) : [];
+  const m = typed && e && L ? ((audioDays(full, es) || {})[date] || {}).m || 0 : 0;
+  out.innerHTML = m >= 0.5 ? `That's <b>${esc(aboutMin(m, L.est))}</b> of listening for ${esc(short(date))}.` : "";
+}
+$("current").addEventListener("input", e => { const f = e.target.closest("[data-log]"); if (f) { e.target.dataset.dirty = "1"; previewMins(f.dataset.log); } });
+$("current").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = e.target.dataset.log; const b = books[id]; if (!b) return;
+  const inp = $("in-" + id), au = $("au-" + id);
+  const date = $("logDate").value || today();
+  const entry = entryFrom(id, date);
+  if (!entry) { inp.focus(); setStatus("Enter where you are in the book, the audiobook, or both."); return; }
+  const page = entry.page, hitBefore = goalsHit();
+  delete inp.dataset.dirty; if (au) delete au.dataset.dirty;
   write("log_" + id + "_" + date, entry);
   if (settings.spread) spreadGap(id, date);
   if (NATIVE) native({ type: "haptic", kind: "success" });
   // saved: put the keyboard away (otherwise the re-render puts focus straight back in the box)
   if (document.activeElement && e.target.contains(document.activeElement)) document.activeElement.blur();
+  celebrate(null, hitBefore);
   if (page >= total({ id, ...b }) && total({ id, ...b }) > 0) { const row = document.querySelector(`[data-finrow="${CSS.escape(id)}"]`); if (row) row.hidden = false; }
 });
 $("current").addEventListener("click", e => {
+  const ln = e.target.closest("[data-len]"); if (ln) { editBook(ln.dataset.len, "eLenH"); return; }
   const sp = e.target.closest("[data-spread]");
   if (sp) { const n = spreadGap(sp.dataset.spread, $("logDate").value || today()); if (n) setStatus("Spread across " + (n + 1) + " days. You can remove any of those entries from the book's Edit screen."); return; }
   const f = e.target.closest("[data-finish]"); if (f) { const row = document.querySelector(`[data-finrow="${CSS.escape(f.dataset.finish)}"]`); if (row) row.hidden = !row.hidden; return; }
@@ -1044,14 +1290,18 @@ $("current").addEventListener("click", e => {
   if (ok) {
     const id = ok.dataset.finok, b = books[id]; if (!b) return;
     const end = $("fd-" + id).value || today(); const r = parseInt($("fr-" + id).value, 10);
-    const nb = { ...b, status: "finished", end };
+    const nb = { ...b, status: "finished", end }, hitBefore = goalsHit(), now = Date.now();
     if (r >= 1 && r <= 10) nb.rating = r;
     // make sure the last position reaches the end
     const tot = total({ id, ...b });
-    if (tot && position({ id, ...b }) < tot && entriesFor(id).length) write("log_" + id + "_" + end, { bookId: id, date: end, page: tot, ...(b.format !== "print" ? { pct: 100 } : {}), updated: Date.now() });
+    if (tot && position({ id, ...b }) < tot && entriesFor(id).length) {
+      const same = logs["log_" + id + "_" + end] || {}, last = entriesFor(id).slice(-1)[0];
+      const heard = b.format !== "audio" && last.audioPct != null && last.readPage == null && last.pct == null;
+      write("log_" + id + "_" + end, { ...same, bookId: id, date: end, page: tot, ...(heard ? { audioPct: 100 } : b.format !== "print" ? { pct: 100 } : { readPage: tot }), updated: now, closing: now, was: logs["log_" + id + "_" + end] || null });
+    }
     write(id, nb);
     if (b.hundredId) markHundred(b.hundredId, b.format === "audio" ? "audio" : "read", true);
-    maybeAskReview();
+    celebrate(id, hitBefore);
     return;
   }
   const p = e.target.closest("[data-pause]");
@@ -1061,8 +1311,9 @@ $("current").addEventListener("click", e => {
 function syncAddForm() {
   const f = $("aFormat").value;
   $("aPagesWrap").hidden = f === "audio";
+  $("aLenWrap").hidden = f !== "audio";
   $("aStartPageWrap").firstChild.textContent = f === "print" ? "Already on page" : "Already at (%)";
-  $("aHint").textContent = f === "kindle" ? "Enter the print page count (it's on the book's Amazon page). Each day you'll type the % your Kindle shows, and it's converted to pages." : f === "audio" ? "Each day you'll log the % listened. Audiobooks count toward books finished, not pages." : "Each day you'll type the page you're on. If you also listen to it on audio, there's a box for the audiobook % too.";
+  $("aHint").textContent = f === "kindle" ? "Enter the print page count (it's on the book's Amazon page). Each day you'll type the % your Kindle shows, and it's converted to pages." : f === "audio" ? "Each day you'll log the % listened, and Pagewell works out the minutes. Your audiobook app shows the length. Leave it blank and Pagewell looks it up, or estimates it from the page count." : "Each day you'll type the page you're on. If you also listen to it on audio, there's a box for the audiobook % too.";
 }
 $("aFormat").addEventListener("change", syncAddForm);
 // ---------- book search (catalog + Open Library) ----------
@@ -1137,13 +1388,18 @@ $("addForm").addEventListener("submit", e => {
   const b = { title, author: $("aAuthor").value.trim(), format: fmt, status: "reading", start: $("aStart").value || today(), startPage, created: Date.now() };
   const cid = coverCache[ckey(title, b.author)]; if (cid) b.coverId = cid;
   if (fmt !== "audio") b.pages = pages;
+  else {
+    const len = readLen("aLen");
+    if (len) b.audioMin = len;
+    else if (pages > 0) pagesCache[normT(title) + "|" + lastName(b.author)] = pages; // picked from search: a basis for the estimate
+  }
   if (h) b.hundredId = h.id;
   write(id, b);
   $("addForm").reset(); $("aStart").value = today(); $("aStartPage").value = 0; syncAddForm();
 });
 
 // ---------- Stats ----------
-let range = "month";
+let range = "month", chartMode = "pages";
 function rangeDates() { return rangeFor(range, $("cFrom").value, $("cTo").value); }
 function rangeFor(range, cFrom, cTo) {
   const t = today(), d = new Date();
@@ -1161,8 +1417,22 @@ function renderStats() {
   $("statTitle").textContent = range === "custom" ? `${nice(from)} to ${nice(to)}` : `${LABELS[range]} · ${nice(from)} to ${nice(to)}`;
   const m = dailyPages();
   const n = daysBetween(from, to) + 1;
-  let pages = 0, active = 0;
-  for (let i = 0; i < n; i++) { const k = addDays(from, i); if (m[k]) { pages += m[k].pages; if (m[k].active) active++; } }
+  let pages = 0, active = 0, mins = 0, about = false;
+  for (let i = 0; i < n; i++) { const k = addDays(from, i); if (m[k]) { pages += m[k].pages; mins += m[k].min; if (Object.values(m[k].books).some(x => x.min && x.minAbout)) about = true; if (m[k].active) active++; } }
+  const heardAny = Object.values(m).some(x => x.min > 0), noLen = bookList().filter(b => b.format === "audio" && !audioLen(b)).length;
+  if (!heardAny) chartMode = "pages";
+  const aud = chartMode === "min";
+  $("figMin").hidden = $("figMinDay").hidden = $("chartMode").hidden = !heardAny;
+  $("statFigs").classList.toggle("six", heardAny); $("chartBox").classList.toggle("aud", aud);
+  document.querySelectorAll("#chartMode .rng").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.m === chartMode)));
+  $("sMin").textContent = aboutMin(mins, about); $("sMinDay").textContent = aboutMin(n ? mins / n : 0, about);
+  const hints = [];
+  if (heardAny) hints.push("Listening time is the audiobook's length times the % you logged, at normal speed." + (about ? " ~ means a length was estimated from the page count. Open a book's Edit screen to set the real one." : ""));
+  if (noLen) hints.push(`${noLen} audiobook${noLen === 1 ? " isn't" : "s aren't"} in your listening time because the length isn't known. Add it from the book's Edit screen.`);
+  const noPg = settings.audioPages ? bookList().filter(b => b.format === "audio" && !bookPages(b)).length : 0;
+  if (noPg) hints.push(`${noPg} audiobook${noPg === 1 ? " isn't" : "s aren't"} in your pages because the page count isn't known. Add it from the book's Edit screen.`);
+  $("audHint").textContent = settings.audioPages ? "Audiobooks count toward pages: the % you listened to times the book's page count. You can turn that off in Settings." : "Audiobooks count toward books finished and listening time, but not toward pages. You can change that in Settings.";
+  $("minHint").textContent = hints.join(" "); $("minHint").hidden = !hints.length;
   const fin = bookList().filter(b => b.status === "finished" && b.end && b.end >= from && b.end <= to).sort((a, b) => a.end < b.end ? -1 : 1);
   $("sPages").textContent = fmtN(pages);
   $("sBooks").textContent = fin.length;
@@ -1174,11 +1444,12 @@ function renderStats() {
   if (unit === "day") for (let i = 0; i < n; i++) { const k = addDays(from, i); buckets.push({ lab: short(k), tip: nice(k), keys: [k] }); }
   else if (unit === "week") { for (let i = 0; i < n; i += 7) { const ks = []; for (let j = i; j < Math.min(n, i + 7); j++) ks.push(addDays(from, j)); buckets.push({ lab: short(ks[0]), tip: "Week of " + nice(ks[0]), keys: ks }); } }
   else { let cur = parse(from); cur = new Date(cur.getFullYear(), cur.getMonth(), 1); const end = parse(to); while (cur <= end) { const y = cur.getFullYear(), mo = cur.getMonth(); const ks = []; const last = new Date(y, mo + 1, 0).getDate(); for (let dd = 1; dd <= last; dd++) { const k = y + "-" + pad(mo + 1) + "-" + pad(dd); if (k >= from && k <= to) ks.push(k); } buckets.push({ lab: MON[mo] + (n > 400 ? " " + String(y).slice(2) : ""), tip: MON[mo] + " " + y, keys: ks }); cur = new Date(y, mo + 1, 1); } }
-  buckets.forEach(b => { b.v = 0; b.e = 0; b.books = {}; b.keys.forEach(k => { if (!m[k]) return; b.v += m[k].pages; b.e += m[k].est; for (const [t, x] of Object.entries(m[k].books)) { const y = b.books[t] || (b.books[t] = { pages: 0, est: false, audio: false, id: x.id }); y.pages += x.pages; y.est = y.est || x.est; y.audio = y.audio || x.audio; } }); });
+  buckets.forEach(b => { b.v = 0; b.e = 0; b.p = 0; b.m = 0; b.books = {}; b.keys.forEach(k => { if (!m[k]) return; b.p += m[k].pages; b.m += m[k].min; b.v += aud ? m[k].min : m[k].pages; b.e += aud ? m[k].minEst : m[k].est; for (const [t, x] of Object.entries(m[k].books)) { const y = b.books[t] || (b.books[t] = { pages: 0, est: false, audio: false, id: x.id }); y.pages += x.pages; y.est = y.est || x.est; y.audio = y.audio || x.audio; if (x.min) { y.min = (y.min || 0) + x.min; y.minAbout = y.minAbout || x.minAbout; } } }); });
   lastBuckets = buckets;
   const max = Math.max(1, ...buckets.map(b => b.v));
-  $("chartTitle").textContent = "Pages per " + unit + " · peak " + fmtN(max === 1 && !buckets.some(b => b.v) ? 0 : max);
-  $("bars").innerHTML = buckets.map((b, i) => `<div class="b${b.e > b.v / 2 ? " est" : ""}" data-i="${i}" tabindex="${Object.keys(b.books).length ? 0 : -1}" aria-label="${esc(b.tip)}: ${fmtN(b.v)} pages"><i style="height:${(b.v / max * 100).toFixed(1)}%"></i></div>`).join("");
+  const peak = max === 1 && !buckets.some(b => b.v) ? 0 : max, fmtB = v => aud ? fmtMin(v) : fmtN(v);
+  $("chartTitle").textContent = (aud ? "Listening" : "Pages") + " per " + unit + " · peak " + fmtB(peak);
+  $("bars").innerHTML = buckets.map((b, i) => `<div class="b${b.e > b.v / 2 ? " est" : ""}" data-i="${i}" tabindex="${Object.keys(b.books).length ? 0 : -1}" aria-label="${esc(b.tip)}: ${aud ? fmtMin(b.v) + " listened" : fmtN(b.v) + " pages"}"><i style="height:${(b.v / max * 100).toFixed(1)}%"></i></div>`).join("");
   hideTip();
   const every = Math.ceil(buckets.length / (window.innerWidth < 600 ? 5 : 9));
   $("xl").innerHTML = buckets.map((b, i) => `<span>${i % every === 0 ? esc(b.lab) : ""}</span>`).join("");
@@ -1204,6 +1475,7 @@ let bvBuckets = [], bvReturn = null, bvId = null;
 function openBook(id) {
   const b0 = books[id]; if (!b0) return;
   const b = { id, ...b0 }, audio = b.format === "audio", unit1 = audio ? "%" : "pages";
+  const md = audioDays(b) || {}, len = audioLen(b), heard = Object.values(md).reduce((a, x) => a + x.m, 0);
   const days = bookDays(b), ks = Object.keys(days).sort();
   const from = b.start || ks[0] || today();
   const to = b.status === "finished" ? (b.end || ks[ks.length - 1] || from) : (ks[ks.length - 1] && ks[ks.length - 1] > today() ? ks[ks.length - 1] : b.status === "reading" ? today() : (ks[ks.length - 1] || from));
@@ -1213,7 +1485,7 @@ function openBook(id) {
   if (unit === "day") for (let i = 0; i < n; i++) { const k = addDays(from, i); buckets.push({ lab: short(k), tip: nice(k), keys: [k] }); }
   else if (unit === "week") for (let i = 0; i < n; i += 7) { const kk = []; for (let j = i; j < Math.min(n, i + 7); j++) kk.push(addDays(from, j)); buckets.push({ lab: short(kk[0]), tip: "Week of " + nice(kk[0]), keys: kk }); }
   else { let cur = parse(from); cur = new Date(cur.getFullYear(), cur.getMonth(), 1); const end = parse(to); while (cur <= end) { const y = cur.getFullYear(), mo = cur.getMonth(), kk = []; for (let dd = 1; dd <= new Date(y, mo + 1, 0).getDate(); dd++) { const k = y + "-" + pad(mo + 1) + "-" + pad(dd); if (k >= from && k <= to) kk.push(k); } buckets.push({ lab: MON[mo] + " " + String(y).slice(2), tip: MON[mo] + " " + y, keys: kk }); cur = new Date(y, mo + 1, 1); } }
-  buckets.forEach(x => { x.v = 0; x.est = false; x.keys.forEach(k => { if (days[k]) { x.v += days[k].v; x.est = x.est || days[k].est; } }); });
+  buckets.forEach(x => { x.v = 0; x.m = 0; x.about = len && len.est; x.est = false; x.keys.forEach(k => { if (md[k]) x.m += md[k].m; if (days[k]) { x.v += days[k].v; x.est = x.est || days[k].est; } }); });
   bvBuckets = buckets;
   const total = Object.values(days).reduce((a, x) => a + x.v, 0), active = Object.values(days).filter(x => x.v > 0 || !x.est).length;
   const best = Object.entries(days).sort((a, c) => c[1].v - a[1].v)[0];
@@ -1227,7 +1499,7 @@ function openBook(id) {
       <div style="display:flex;gap:8px;align-items:center"><span class="chip ${esc(b.format)}">${esc(FMT[b.format] || "")}</span><button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div></div>
     ${blurbBox()}
     <div class="figs">
-      <div class="fig1"><span class="v">${audio ? Math.round(Math.min(100, total)) + "%" : fmtN(Math.round(total))}</span><span class="l">${audio ? "listened" : "pages read"}</span></div>
+      <div class="fig1"><span class="v">${audio ? Math.round(Math.min(100, total)) + "%" : fmtN(Math.round(total))}</span><span class="l">${audio ? "listened" : "pages read"}${heard >= 0.5 ? " · " + aboutMin(heard, len.est) + (audio ? "" : " on audio") : ""}</span></div>
       <div class="fig1"><span class="v">${n}</span><span class="l">${b.status === "finished" ? "days start to finish" : "days so far"}</span></div>
       <div class="fig1"><span class="v">${audio ? (total / n).toFixed(1) + "%" : (total / n).toFixed(1)}</span><span class="l">${audio ? "per day" : "pages per day"}</span></div>
       <div class="fig1"><span class="v">${estAll ? "—" : active}</span><span class="l">${estAll ? "no daily entries" : "days with reading"}</span></div>
@@ -1238,8 +1510,45 @@ function openBook(id) {
       <div class="xl">${buckets.map((x, i) => `<span>${i % every === 0 ? esc(x.lab) : ""}</span>`).join("")}</div>
       <p class="bv-note" id="bvNote">${estAll ? "No daily entries for this book, so its pages are spread evenly from start to finish." : "Hover or tap a bar for that " + unit + "."}</p>
     </div>
-    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button></div>`;
+    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button>${b.status === "finished" && b.end ? `<button class="btn" type="button" id="bvShare">Share</button>` : ""}${b.status !== "reading" ? `<button class="btn" type="button" id="bvReopen">Back to reading</button>` : ""}</div>
+    ${buyBox()}`;
   bvId = id; showBookView(b.title, b.author);
+}
+// ---------- buy links (Bookshop.org affiliate) ----------
+// Links go straight to a book's page, which needs an ISBN. Open Library lists every edition of a book, so
+// this picks a mainstream US print one Bookshop is likely to stock. No confident match: no button.
+const SHOP_ID = "133901", ISBN_KEY = "pagewell-isbn-v1";
+const shopUrl = isbn => "https://bookshop.org/a/" + SHOP_ID + "/" + isbn;
+let isbnCache = (() => { try { return JSON.parse(localStorage.getItem(ISBN_KEY) || "{}"); } catch { return {}; } })();
+const US_PUB = /penguin|vintage|random house|harper|simon|schuster|scribner|farrar|picador|knopf|doubleday|ballantine|bantam|\bdell\b|\btor\b|\bace\b|anchor|back bay|little, brown|grand central|macmillan|st\.? martin|norton|oxford|modern library|everyman|houghton|mariner|ecco|riverhead|viking|berkley|\bdel rey\b|crown|scholastic|hachette|bloomsbury|grove|william morrow|signet|dover|avon|washington square|atria|pocket|orbit|celadon|flatiron|algonquin|graywolf|new directions|nyrb|new york review|hackett|basic books|public ?affairs|broadway|portfolio|free press|plume/i;
+const NOT_US_PUB = /\bplc\b|lcc us|international edition|export|limited|\bltd\b|pan mac|business books|cornerstone|\barrow\b|hodder|faber|transworld|corgi|black swan|headline|orion|canongate|wordsworth|\buk\b|gollancz|century|sphere|abacus|virago|harpercollins publishers|india|australia/i;
+const NOT_US_ISBN = /^978(1529|180|178|184|1035|1447|1382|1350|1444|1408|1409|1405|1473|1987|014[34]4|000[78]|0571|0099|0241|0330|0340|0349|0552|0575|0593[01]0|07475|0861|03938|019[89])/;
+const NOT_THE_BOOK = /graphic|summary|study|guide|workbook|abridged|volume|vol\.|boxed|\bset\b|movie|film|journal|calendar|adapt|young readers/i;
+async function findIsbn(title, author) {
+  const key = normT(title) + "|" + lastName(author), hit = isbnCache[key];
+  if (hit && (hit.i || Date.now() - hit.at < 30 * 864e5)) return hit.i;
+  const get = async u => { const r = await fetch("https://openlibrary.org" + u); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const T = x => normT(mainTitle(x)), first = String(author || "").split(/,|&| and /)[0];
+  const works = (await get("/search.json?title=" + encodeURIComponent(mainTitle(title)) + (first ? "&author=" + encodeURIComponent(first) : "") + "&fields=key,title&limit=2")).docs || [];
+  let best = null;
+  for (const w of works) for (const e of (await get(w.key + "/editions.json?limit=200")).entries || []) {
+    const i = (e.isbn_13 || []).map(x => x.replace(/\D/g, "")).find(x => /^978[01]\d{9}$/.test(x)), f = String(e.physical_format || ""), pub = (e.publishers || []).join(" ");
+    if (!i || NOT_US_ISBN.test(i) || NOT_US_PUB.test(pub) || T(e.title) !== T(title)) continue;
+    if ((e.languages || []).length && !e.languages.some(l => l.key === "/languages/eng")) continue;
+    if (/audio|cd|cassette|mp3|ebook|electronic|kindle|large|library|board/i.test(f) || NOT_THE_BOOK.test([String(e.title).slice(mainTitle(e.title).length), e.subtitle, e.edition_name].join(" "))) continue;
+    const y = +(String(e.publish_date || "").match(/(19|20)\d\d/) || [0])[0];
+    const score = (US_PUB.test(pub) ? 30 : 0) + Math.max(0, Math.min(14, y - 2000)) + (/paper|hard|mass/i.test(f) ? 4 : 0) + (e.covers ? 4 : 0) + (e.number_of_pages ? 3 : 0) + (e.lccn || e.oclc_numbers ? 5 : 0) + (e.identifiers && e.identifiers.goodreads ? 5 : 0);
+    if (score >= 42 && (!best || score > best.score)) best = { i, score };
+  }
+  isbnCache[key] = { i: best ? best.i : "", at: Date.now() };
+  try { localStorage.setItem(ISBN_KEY, JSON.stringify(isbnCache)); } catch {}
+  return isbnCache[key].i;
+}
+const buyBox = () => `<div id="bvBuy" hidden><a class="btn" id="bvBuyLink" target="_blank" rel="noopener sponsored">Buy on Bookshop.org</a><p class="hint" style="margin-top:6px">Pagewell earns a commission if you buy through this link.</p></div>`;
+async function fillBuy(title, author) {
+  const box = $("bvBuy"); if (!box) return;
+  let i = ""; try { i = await findIsbn(title, author); } catch {}
+  if (i && box.isConnected) { $("bvBuyLink").href = shopUrl(i); box.hidden = false; } // still the same book's page
 }
 function showBookView(title, author) {
   bvReturn = document.activeElement;
@@ -1247,6 +1556,7 @@ function showBookView(title, author) {
   $("bookView").scrollTop = 0;
   $("bvClose").focus();
   fillBlurb(title, author);
+  fillBuy(title, author);
 }
 // a book on the list that isn't in the log yet: what it is, why it was picked, and a way to start it
 function openPreview(hid) {
@@ -1257,7 +1567,8 @@ function openPreview(hid) {
     <div class="bv-head"><div class="withcv">${coverHTML(h.t, h.a, "l")}<span><h2 id="bvTitle">${esc(h.t)}</h2><div class="muted" style="font-size:14px">${esc(h.a)} · ${esc(h.y)}${h.pages ? ` · ${h.pages} pages` : ""}</div>${why ? `<div class="bv-why">${esc(why)}</div>` : ""}</span></div>
       <button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div>
     ${blurbBox()}
-    <div class="bv-actions"><button class="btn primary" type="button" id="bvStart" data-hid="${esc(hid)}">Start this book</button></div>`;
+    <div class="bv-actions"><button class="btn primary" type="button" id="bvStart" data-hid="${esc(hid)}">Start this book</button></div>
+    ${buyBox()}`;
   showBookView(h.t, h.a);
 }
 function openSettings() { $("settings").hidden = false; $("setBack").hidden = false; document.body.style.overflow = "hidden"; $("setClose").focus(); }
@@ -1266,16 +1577,33 @@ $("openSettings").addEventListener("click", openSettings);
 $("setClose").addEventListener("click", closeSettings);
 $("setBack").addEventListener("click", closeSettings);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("settings").hidden) closeSettings(); });
+function editBook(id, focusId) {
+  showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
+  editing = id; $("editor").innerHTML = ""; renderEditor(); $("editor").scrollIntoView({ block: "start" });
+  if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
+}
+// Puts a finished or set-aside book back on Today. The 100% entry that "Mark finished" added goes too,
+// unless it has been edited since (its time no longer matches).
+function reopenBook(id, changes) {
+  const b = books[id]; if (!b) return;
+  const nb = { ...b, ...changes, status: "reading" }, key = "log_" + id + "_" + b.end, e = b.end && logs[key];
+  delete nb.end; delete nb.estimated;
+  if (b.status === "finished" && e && e.closing && e.closing === e.updated) write(key, e.was || null);
+  write(id, nb);
+  if (b.status === "finished" && b.hundredId && !bookList().some(x => x.id !== id && x.hundredId === b.hundredId && x.status === "finished")) markHundred(b.hundredId, b.format === "audio" ? "audio" : "read", false);
+}
 function closeBook() { $("bookView").hidden = true; $("bvBack").hidden = true; document.body.style.overflow = ""; if (bvReturn && bvReturn.focus) try { bvReturn.focus(); } catch {} }
 $("bvBack").addEventListener("click", closeBook);
 $("bookView").addEventListener("click", e => {
   if (e.target.id === "bvClose") { closeBook(); return; }
   if (e.target.id === "bvMore") { const open = $("bvBlurbText").classList.toggle("clamp"); e.target.textContent = open ? "Read more" : "Show less"; e.target.setAttribute("aria-expanded", String(!open)); return; }
   if (e.target.id === "bvStart") { const h = H_BY_ID[e.target.dataset.hid]; closeBook(); startFromList(h); return; }
-  if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) { showTab("books"); try { history.replaceState(null, "", "#books"); } catch {} editing = id; renderEditor(); $("editor").scrollIntoView({ block: "start" }); } return; }
+  if (e.target.id === "bvShare") { const id = bvId; closeBook(); if (id) openShare({ book: id }); return; }
+  if (e.target.id === "bvReopen") { const id = bvId; closeBook(); if (id) { reopenBook(id); editing = null; renderEditor(); showTab("log"); try { history.replaceState(null, "", "#log"); } catch {} window.scrollTo(0, 0); } return; }
+  if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) editBook(id); return; }
   const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar);
 });
-function bvShow(el) { const x = bvBuckets[+el.dataset.i]; if (!x) return; const audio = $("bookView").querySelector(".chip.audio"); $("bvNote").textContent = x.tip + ": " + (audio ? Math.round(x.v) + "% listened" : fmtN(Math.round(x.v)) + " pages") + (x.est ? " (estimated)" : ""); }
+function bvShow(el) { const x = bvBuckets[+el.dataset.i]; if (!x) return; const audio = $("bookView").querySelector(".chip.audio"); $("bvNote").textContent = x.tip + ": " + (audio ? Math.round(x.v) + "% listened" : fmtN(Math.round(x.v)) + " pages") + (x.m >= 0.5 ? " · " + aboutMin(x.m, x.about) + (audio ? "" : " on audio") : "") + (x.est ? " (estimated)" : ""); }
 $("bookView").addEventListener("pointerover", e => { const bar = e.target.closest("#bvBars .b"); if (bar && e.pointerType === "mouse") bvShow(bar); });
 $("bookView").addEventListener("focusin", e => { const bar = e.target.closest("#bvBars .b"); if (bar) bvShow(bar); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bookView").hidden) closeBook(); });
@@ -1283,11 +1611,11 @@ let lastBuckets = [];
 function hideTip() { $("tip").hidden = true; document.querySelectorAll(".bars .b.on").forEach(x => x.classList.remove("on")); }
 function showTip(el) {
   const b = lastBuckets[+el.dataset.i]; if (!b) return;
-  const rows = Object.entries(b.books).sort((x, y) => y[1].pages - x[1].pages);
+  const rows = Object.entries(b.books).sort((x, y) => chartMode === "min" ? (y[1].min || 0) - (x[1].min || 0) : y[1].pages - x[1].pages);
   if (!rows.length) { hideTip(); return; }
   document.querySelectorAll(".bars .b.on").forEach(x => x.classList.remove("on")); el.classList.add("on");
   const tip = $("tip");
-  tip.innerHTML = `<b>${esc(b.tip)}</b><span class="tt-total">${fmtN(b.v)} pages</span><ul>${rows.map(([t, x]) => `<li><span>${x.id && books[x.id] ? `<button type="button" class="tt-book" data-book="${esc(x.id)}">${esc(t)}</button>` : esc(t)}${x.audio ? ' <em class="tt-audio">audio</em>' : ""}</span><span class="num">${x.pages >= 0.5 ? fmtN(x.pages) + (x.est ? " est." : "") : (x.audio ? "listened" : "0")}</span></li>`).join("")}</ul><span class="tt-hint">Tap a title to see that book's reading.</span>`;
+  tip.innerHTML = `<b>${esc(b.tip)}</b><span class="tt-total">${[b.p >= 0.5 || !b.m ? fmtN(b.p) + " pages" : "", b.m >= 0.5 ? fmtMin(b.m) + " listened" : ""].filter(Boolean).join(" · ")}</span><ul>${rows.map(([t, x]) => `<li><span>${x.id && books[x.id] ? `<button type="button" class="tt-book" data-book="${esc(x.id)}">${esc(t)}</button>` : esc(t)}${x.audio ? ' <em class="tt-audio">audio</em>' : ""}</span><span class="num">${[x.pages >= 0.5 ? fmtN(x.pages) + (x.min ? " p." : "") + (x.est ? " est." : "") : "", x.min >= 0.5 ? aboutMin(x.min, x.minAbout) : ""].filter(Boolean).join(" · ") || (x.audio ? "listened" : "0")}</span></li>`).join("")}</ul><span class="tt-hint">Tap a title to see that book's reading.</span>`;
   tip.hidden = false;
   const box = $("chartBox").getBoundingClientRect(), r = el.getBoundingClientRect();
   const w = tip.offsetWidth;
@@ -1314,7 +1642,526 @@ document.querySelector(".ranges").addEventListener("click", e => {
   if (range === "custom" && !$("cFrom").value) { $("cFrom").value = addDays(today(), -29); $("cTo").value = today(); }
   renderStats();
 });
+$("chartMode").addEventListener("click", e => { const b = e.target.closest(".rng"); if (b) { chartMode = b.dataset.m; renderStats(); } });
 $("cFrom").addEventListener("change", renderStats); $("cTo").addEventListener("change", renderStats);
+
+// ---------- Goals ----------
+// Kept in settings.goals: { id, type, target, period, year?, from?, to? }. Progress is always worked out
+// from the log. Daily, weekly and monthly goals start over each day, week or month; a year or custom goal runs once.
+const GOAL_UNIT = { books: ["book", "books"], pages: ["page", "pages"], days: ["day", "days"] };
+const goalAmt = (type, n) => type === "hours" ? fmtMin(n) : fmtN(n) + " " + GOAL_UNIT[type][Math.round(n) === 1 ? 0 : 1];
+const goalTarget = g => g.type === "hours" && g.period !== "day" ? g.target * 60 : g.target; // listening is counted in minutes
+function goalRange(g) {
+  const t = today(), d = new Date();
+  if (g.period === "day") return [t, t];
+  if (g.period === "week") { const mon = addDays(t, -((d.getDay() + 6) % 7)); return [mon, addDays(mon, 6)]; }
+  if (g.period === "month") return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
+  if (g.period === "year") return [g.year + "-01-01", g.year + "-12-31"];
+  return [g.from, g.to];
+}
+function goalCount(type, from, to, m) {
+  if (type === "books") return bookList().filter(b => b.status === "finished" && b.end && b.end >= from && b.end <= to).length;
+  let n = 0;
+  for (const [k, x] of Object.entries(m)) if (k >= from && k <= to) n += type === "pages" ? x.pages : type === "hours" ? x.min : x.active ? 1 : 0;
+  return n;
+}
+const goalWhen = g => g.period === "week" ? "this week" : g.period === "month" ? "this month" : g.period === "year" ? "in " + g.year : niceRange(g.from, g.to);
+const goalName = g => g.period === "day" ? (g.type === "hours" ? fmtMin(g.target) + " of listening a day" : goalAmt(g.type, g.target) + " a day") : (g.type === "hours" ? `${fmtN(g.target)} hour${g.target === 1 ? "" : "s"} listened` : g.type === "days" ? `Read on ${goalAmt("days", g.target)}` : goalAmt(g.type, g.target)) + (g.period === "custom" ? ", " : " ") + goalWhen(g);
+function goalInfo(g, m) {
+  const [from, to] = goalRange(g), t = today(), target = goalTarget(g), len = daysBetween(from, to) + 1;
+  const done = goalCount(g.type, from, to, m), hit = Math.round(done) >= target;
+  const state = t < from ? "upcoming" : t > to ? "past" : "active", out = { g, from, to, target, done, hit, state, pct: Math.min(100, done / target * 100) };
+  const left = target - done, end = short(to);
+  if (g.period === "day") {
+    const met = d => Math.round(goalCount(g.type, d, d, { [d]: m[d] || {pages: 0, min: 0} })) >= target;
+    let d = hit ? t : addDays(t, -1); out.streak = 0; while (out.streak < 3650 && met(d)) { out.streak++; d = addDays(d, -1); }
+    out.week = Array.from({ length: 7 }, (_, k) => { const q = addDays(t, k - 6); return { d: q, on: met(q) }; });
+    const run = out.streak > 1 ? `${fmtN(out.streak)} days in a row.` : "";
+    out.need = hit ? run || "Done for today." : `${goalAmt(g.type, Math.ceil(left))} to go today.` + (run ? ` ${run.replace(".", "")} so far.` : "");
+    return out;
+  }
+  if (state === "past") out.need = hit ? "" : `Ended ${nice(to)}, ${goalAmt(g.type, left)} short.`;
+  else if (hit) out.need = "";
+  else if (state === "upcoming") {
+    const per = target / len, every = Math.floor(len / target);
+    out.need = `Starts ${nice(from)}. ` + (g.type === "books" ? (every >= 2 ? `That's a book every ${every} days.` : `That's about ${(target / len * 7).toFixed(1)} books a week.`)
+      : g.type === "days" ? `That's ${goalAmt("days", target)} out of ${len}.` : `That's about ${goalAmt(g.type, Math.ceil(per))} a day.`);
+  } else {
+    const daysLeft = daysBetween(t, to) + 1, gone = len - daysLeft, dl = daysLeft === 1 ? "today is the last day" : daysLeft + " days left";
+    const todayN = g.type === "books" ? 0 : goalCount(g.type, t, t, m);
+    if (g.type === "books") {
+      const every = Math.floor(daysLeft / left);
+      out.need = left === 1 || daysLeft <= 7 ? `Finish ${left} more by ${end} to hit it (${dl}).` : every >= 2 ? `Finish a book every ${every} days to hit it (${dl}).` : `Finish about ${(left / daysLeft * 7).toFixed(1)} books a week to hit it (${dl}).`;
+    } else if (g.type === "days") {
+      const open = daysLeft - (todayN ? 1 : 0);
+      out.need = left > open ? `Out of reach this time: the most you can get to is ${goalAmt("days", done + open)}.` : left === open ? `Read every day through ${end} to hit it.` : `Read on ${left} of the next ${open} days to hit it.`;
+    } else {
+      // set at the start of the day, so the number doesn't move while you log today's reading
+      const per = Math.ceil((target - (done - todayN)) / daysLeft);
+      out.need = `${goalAmt(g.type, per)} a day to hit it (${dl}).` + (Math.round(todayN) ? todayN >= per ? " Today's done." : ` ${goalAmt(g.type, todayN)} so far today.` : "");
+    }
+    if (gone > 0) {
+      const expect = target * gone / len, diff = done - expect;
+      out.mark = expect / target * 100;
+      const near = g.type === "books" || g.type === "days" ? Math.abs(diff) < 1 : Math.abs(diff) < target * 0.02;
+      out.pace = near ? "On pace" : goalAmt(g.type, Math.max(1, Math.floor(Math.abs(diff)))) + (diff > 0 ? " ahead" : " behind");
+    }
+  }
+  return out;
+}
+const goalList = () => Array.isArray(settings.goals) ? settings.goals.filter(g => g && g.target > 0 && (GOAL_UNIT[g.type] || g.type === "hours")) : [];
+const goalFrac = i => i.g.period === "day" ? `${i.g.type === "hours" ? fmtMin(i.done) + " of " + fmtMin(i.target) : fmtN(i.done) + " of " + fmtN(i.target)} today` : i.g.type === "hours" ? `${fmtMin(i.done)} of ${fmtN(i.g.target)}h` : `${fmtN(i.done)} of ${fmtN(i.target)}`;
+function renderGoals() {
+  const m = dailyPages(), order = { active: 0, upcoming: 1, past: 2 };
+  const all = goalList().map(g => goalInfo(g, m)).sort((a, b) => order[a.state] - order[b.state] || (a.to < b.to ? -1 : 1));
+  $("goalList").innerHTML = all.length ? all.map(i => `<article class="card goal${i.state === "past" ? " past" : ""}">
+      <div class="card-top"><b>${esc(goalName(i.g))}</b><span style="display:flex;gap:6px;flex:none">${i.done > 0 || i.streak ? `<button class="btn small" type="button" data-gshare="${esc(i.g.id)}" aria-label="Share goal: ${esc(goalName(i.g))}">Share</button>` : ""}<button class="btn small" type="button" data-goal="${esc(i.g.id)}" aria-label="Edit goal: ${esc(goalName(i.g))}">Edit</button></span></div>
+      <div class="prog"><div class="prog-bar"><i style="width:${i.pct.toFixed(1)}%"></i>${i.mark && !i.hit ? `<u style="left:${i.mark.toFixed(1)}%" title="Where you'd be on an even pace"></u>` : ""}</div>
+      <div class="prog-line"><span class="num">${esc(goalFrac(i))} · ${Math.floor(i.pct)}%</span><span${i.hit ? ' class="hit"' : ""}>${esc(i.hit ? (i.week ? "Done today" : "Goal hit") : i.pace || "")}</span></div></div>
+      ${i.week ? `<div class="dots" role="img" aria-label="Hit on ${i.week.filter(q => q.on).length} of the last 7 days">${i.week.map(q => `<span${q.on ? ' class="on"' : ""} title="${esc(short(q.d))}">${"SMTWTFS"[parse(q.d).getDay()]}</span>`).join("")}</div>` : ""}
+      ${i.need ? `<p>${esc(i.need)}</p>` : ""}</article>`).join("")
+    : $("goalForm").hidden ? `<div class="empty">No goals yet. Set one for books, pages, listening or reading days, and see what it takes to get there.</div>` : "";
+  const act = all.filter(i => i.state === "active");
+  $("goalStrip").hidden = !act.length;
+  $("goalStrip").innerHTML = act.map(i => `<button type="button" aria-label="${esc(goalName(i.g))}: ${esc(goalFrac(i))}. ${esc(i.need || "Goal hit")} See goals">
+      <span class="prog-line"><b>${esc(goalName(i.g))}</b><span class="num">${esc(goalFrac(i))}</span></span>
+      <span class="prog-bar"><i style="width:${i.pct.toFixed(1)}%"></i></span>
+      <span class="${i.hit ? "hit" : "muted"}" style="font-size:13px">${esc(i.hit ? (i.week ? "Done today. " + (i.streak > 1 ? i.need : "") : "Goal hit") : i.need)}</span></button>`).join("");
+}
+let editingGoal = null;
+function syncGoalForm() {
+  const perDay = $("gPeriod").querySelector('[value="day"]'), can = $("gType").value === "pages" || $("gType").value === "hours";
+  perDay.disabled = !can; if (!can && $("gPeriod").value === "day") $("gPeriod").value = "week";
+  const ty = $("gType").value, custom = $("gPeriod").value === "custom", p = $("gPeriod").value;
+  $("gTargetL").textContent = p === "day" ? (ty === "hours" ? "How many minutes a day" : "How many pages a day") : { books: "How many books", pages: "How many pages", hours: "How many hours", days: "How many days" }[ty];
+  $("gFromW").hidden = $("gToW").hidden = !custom; $("gFrom").required = $("gTo").required = custom;
+  $("gHint").textContent = [p === "day" ? "Starts over each day and keeps a streak." : p === "week" ? "Starts over every Monday." : p === "month" ? "Starts over on the 1st of each month." : "",
+    ty === "pages" ? (settings.audioPages ? "Audiobooks count toward this. You can turn that off in Settings." : "Audiobooks don't count toward pages. You can change that in Settings.") : ty === "books" ? "Print, Kindle and audiobooks all count." : ""].filter(Boolean).join(" ");
+}
+function openGoalForm(g) {
+  editingGoal = g ? g.id : null;
+  const y = new Date().getFullYear(), years = [...new Set([y, y + 1, ...(g && g.period === "year" ? [g.year] : [])])].sort();
+  $("gPeriod").innerHTML = `<option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option>${years.map(n => `<option value="${n}">The year ${n}</option>`).join("")}<option value="custom">Custom dates</option>`;
+  $("gfTitle").textContent = g ? "Edit goal" : "New goal";
+  $("gType").value = g ? g.type : "books"; $("gTarget").value = g ? g.target : "";
+  // late in the year, a new goal is most likely for next year
+  $("gPeriod").value = g ? (g.period === "year" ? String(g.year) : g.period) : String(new Date().getMonth() === 11 ? y + 1 : y);
+  $("gFrom").value = g && g.from || today(); $("gTo").value = g && g.to || addDays(today(), 29);
+  $("gTo").setCustomValidity("");
+  $("gDel").hidden = !g; $("gDel").textContent = "Delete goal"; delete $("gDel").dataset.sure;
+  $("goalForm").hidden = false; $("goalNew").hidden = true; syncGoalForm(); renderGoals();
+  $("goalForm").scrollIntoView({ block: "center" }); $("gTarget").focus();
+}
+function closeGoalForm() { $("goalForm").hidden = true; $("goalNew").hidden = false; editingGoal = null; renderGoals(); }
+$("goalNew").addEventListener("click", () => { if (!col) { setStatus("Sign in to set a goal."); window.scrollTo(0, 0); return; } openGoalForm(null); });
+$("gCancel").addEventListener("click", closeGoalForm);
+$("gType").addEventListener("change", syncGoalForm); $("gPeriod").addEventListener("change", syncGoalForm);
+$("gTo").addEventListener("input", () => $("gTo").setCustomValidity(""));
+$("gFrom").addEventListener("input", () => $("gTo").setCustomValidity(""));
+$("gDel").addEventListener("click", () => {
+  if (!$("gDel").dataset.sure) { $("gDel").dataset.sure = "1"; $("gDel").textContent = "Tap again to delete"; return; }
+  saveSettings({ ...settings, goals: goalList().filter(g => g.id !== editingGoal) }); closeGoalForm();
+});
+$("goalForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const target = parseInt($("gTarget").value, 10); if (!(target > 0)) { $("gTarget").focus(); return; }
+  const p = $("gPeriod").value, g = { id: editingGoal || "g" + Date.now().toString(36), type: $("gType").value, target, period: /^\d+$/.test(p) ? "year" : p };
+  if (g.period === "year") g.year = +p;
+  if (g.period === "custom") {
+    g.from = $("gFrom").value; g.to = $("gTo").value;
+    if (g.to < g.from) { $("gTo").setCustomValidity("Pick an end date after the start date."); $("gTo").reportValidity(); return; }
+  }
+  const list = goalList(), at = list.findIndex(x => x.id === g.id);
+  if (at >= 0) list[at] = g; else list.push(g);
+  saveSettings({ ...settings, goals: list }); closeGoalForm();
+});
+$("goalList").addEventListener("click", e => { const s = e.target.closest("[data-gshare]"); if (s) { openShare({ goal: s.dataset.gshare }); return; } const b = e.target.closest("[data-goal]"); if (b) openGoalForm(goalList().find(g => g.id === b.dataset.goal)); });
+$("goalStrip").addEventListener("click", e => { if (e.target.closest("button")) { showTab("stats"); try { history.replaceState(null, "", "#stats"); } catch {} window.scrollTo(0, 0); } });
+
+// ---------- celebrations ----------
+// goals reached right now, one key per goal per period
+function goalsHit() { const m = dailyPages(); return new Set(goalList().map(g => goalInfo(g, m)).filter(i => i.hit && !i.week).map(i => i.g.id + "|" + i.from)); } // daily goals don't get a pop-up every day
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+let celeReturn = null, celeBook = null, celeGoal = null;
+// a book was just finished (bookId), or an entry was saved (null): mark it, plus any goal this pushed over the line
+function celebrate(bookId, before) {
+  const m = dailyPages(), infos = goalList().map(g => goalInfo(g, m));
+  const won = infos.filter(i => i.hit && !i.week && !before.has(i.g.id + "|" + i.from));
+  if (!bookId && !won.length) return;
+  const b = bookId && { id: bookId, ...books[bookId] };
+  let html = "";
+  if (b) {
+    const y = b.end.slice(0, 4), n = goalCount("books", y + "-01-01", y + "-12-31", m), { days } = bookStats(b), L = audioLen(b);
+    const size = b.format === "audio" ? (L ? aboutMin(L.min, L.est) + " listened" : "") : b.pages ? fmtN(b.pages - (b.startPage || 0)) + " pages" : "";
+    html = `${coverHTML(b.title, b.author, "l", b.id)}<div><h2 id="celeTitle">You finished ${esc(b.title)}</h2>
+      <p class="muted" style="margin-top:6px">${esc([size, days && !b.estimated ? "in " + goalAmt("days", days) : ""].filter(Boolean).join(" "))}</p></div>
+      <p><b>${n === 1 ? "Your first book" : `Your ${nth(n)} book`} of ${esc(y)}</b></p>`;
+    const next = infos.find(i => i.g.type === "books" && i.state === "active" && !i.hit && b.end >= i.from && b.end <= i.to);
+    if (next) html += `<p class="muted">${esc(fmtN(next.target - next.done))} to go for ${esc(goalName(next.g))}.</p>`;
+  } else html = `<h2 id="celeTitle">You hit your goal</h2>`;
+  html += won.map(i => `<p class="cele-goal">${b ? "Goal hit: " : ""}${esc(goalName(i.g))}</p>`).join("");
+  html += `<div class="backup-row">${b ? `<button class="btn" type="button" id="celeSee">See your reading</button>` : ""}<button class="btn" type="button" id="celeShare">Share</button><button class="btn primary" type="button" id="celeOk">${b ? "Done" : "Keep going"}</button></div>`;
+  celeBook = bookId; celeGoal = won[0] ? won[0].g.id : null; celeReturn = document.activeElement;
+  $("cele").innerHTML = html; $("cele").hidden = false; $("celeBack").hidden = false; document.body.style.overflow = "hidden";
+  $("celeOk").focus({ preventScroll: true });
+  if (NATIVE) native({ type: "haptic", kind: "success" });
+  confetti();
+}
+function closeCele(then) {
+  if ($("cele").hidden) return;
+  $("cele").hidden = true; $("celeBack").hidden = true; document.body.style.overflow = "";
+  const c = $("confetti"); if (c) c.remove();
+  if (celeReturn && celeReturn.isConnected && celeReturn !== document.body) try { celeReturn.focus({ preventScroll: true }); } catch {}
+  const id = celeBook; celeBook = null;
+  if (then === "share") openShare(id ? { book: id } : { goal: celeGoal }, id ? maybeAskReview : null);
+  else if (then === "see" && id) openBook(id); else if (id) maybeAskReview();
+}
+$("cele").addEventListener("click", e => { if (e.target.closest("#celeSee")) closeCele("see"); else if (e.target.closest("#celeShare")) closeCele("share"); else if (e.target.closest("#celeOk")) closeCele(); });
+$("celeBack").addEventListener("click", () => closeCele());
+document.addEventListener("keydown", e => {
+  if ($("cele").hidden) return;
+  if (e.key === "Escape") closeCele();
+  else if (e.key === "Tab") { // keep focus inside the pop-up
+    const f = [...$("cele").querySelectorAll("button")], i = f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  }
+});
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const old = $("confetti"); if (old) old.remove();
+  const c = document.createElement("canvas"); c.id = "confetti"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c);
+  const r = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight, x = c.getContext("2d");
+  c.width = W * r; c.height = H * r; x.scale(r, r);
+  const css = getComputedStyle(document.documentElement), cols = ["--read", "--audio", "--kindle", "--read-soft", "--audio-soft"].map(v => css.getPropertyValue(v).trim());
+  // little pages, thrown up from both lower corners
+  const ps = Array.from({ length: 110 }, (_, i) => { const l = i % 2, a = (55 + Math.random() * 30) * Math.PI / 180, v = H * (0.95 + Math.random() * 0.75);
+    return { x: l ? -10 : W + 10, y: H * 0.8, vx: Math.cos(a) * v * (l ? 1 : -1) * Math.min(1, W / H + 0.2), vy: -Math.sin(a) * v, s: 5 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, f: Math.random() * 6, c: cols[i % cols.length] }; });
+  let t0 = null, last = 0;
+  requestAnimationFrame(function step(t) {
+    if (!c.isConnected) return;
+    if (t0 === null) { t0 = t; last = t; }
+    const dt = Math.min(0.04, (t - last) / 1000), age = (t - t0) / 1000; last = t;
+    if (age > 3.2) { c.remove(); return; }
+    x.clearRect(0, 0, W, H); x.globalAlpha = Math.min(1, (3.2 - age) / 0.7);
+    for (const p of ps) {
+      p.vy += H * 1.5 * dt; p.vx *= 1 - 0.7 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(age * 7 + p.f)); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s * 0.7, p.s, p.s * 1.4); x.restore();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ---------- sharing ----------
+// Draws a 1080 × 1350 picture on the device (nothing is uploaded), shows it, then hands it to the
+// iPhone's or browser's share sheet. Without one (most computers), it downloads instead.
+const SW = 1080, SH = 1350, S_GOLD = "#f0b15f";
+const S_SERIF = '"Young Serif", Georgia, serif', S_SANS = '"Public Sans", system-ui, sans-serif';
+const SHARE_KEY = "pagewell-share-style";
+let shareStyle = (() => { try { return localStorage.getItem(SHARE_KEY) || "cover"; } catch { return "cover"; } })();
+let shareItem = null, shareBlob = null, shareTurn = 0, shareAfter = null;
+const loadPic = src => new Promise(ok => {
+  const im = new Image(), t = setTimeout(() => ok(null), 7000), end = v => { clearTimeout(t); ok(v); };
+  im.crossOrigin = "anonymous"; im.onload = () => end(im.naturalWidth > 20 ? im : null); im.onerror = () => end(null); im.src = src;
+});
+// the extra query keeps this apart from the page's own copy, which browsers cache without permission to draw it
+const coverPic = (b, size) => { const id = b.coverId || coverCache[ckey(b.title, b.author)]; return id ? loadPic(coverSrc(id, size) + "?default=false") : Promise.resolve(null); };
+function wrapText(x, text, width, lines) {
+  const out = []; let cur = "";
+  for (const w of String(text).split(/\s+/)) { const next = cur ? cur + " " + w : w; if (!cur || x.measureText(next).width <= width) cur = next; else { out.push(cur); cur = w; } }
+  out.push(cur);
+  if (out.length > lines) return null;
+  return out.some(l => x.measureText(l).width > width) ? null : out;
+}
+// the biggest size that fits; past the smallest, cut short with …
+function fitText(x, text, face, sizes, width, lines) {
+  for (const s of sizes) { x.font = s + "px " + face; const l = wrapText(x, text, width, lines); if (l) return { s, l }; }
+  const s = sizes[sizes.length - 1]; let t = String(text);
+  while (t.length > 1 && !wrapText(x, t + "…", width, lines)) t = t.slice(0, -1).trimEnd();
+  return { s, l: wrapText(x, t + "…", width, lines) || [t + "…"] };
+}
+function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
+function drawPic(x, im, l, t, w, h, r) {
+  x.save(); x.shadowColor = "rgba(5,30,23,.45)"; x.shadowBlur = 36; x.shadowOffsetY = 16; x.fillStyle = "#123f34"; roundRect(x, l, t, w, h, r); x.fill(); x.restore();
+  x.save(); roundRect(x, l, t, w, h, r); x.clip();
+  const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+  x.drawImage(im, l + (w - dw) / 2, t + (h - dh) / 2, dw, dh); x.restore();
+}
+// ---------- share pictures: three styles ----------
+const SHARE_STYLES = [["cover", "Cover"], ["card", "Library card"], ["bold", "Bold"]];
+const S_TYPE = '"American Typewriter", "Courier New", Courier, monospace', S_INK = "#2b2a26", S_STAMP = "#b3372c", S_CARD = "#f6efdc";
+// colors taken from the cover, so each picture looks like its book
+function coverTint(im) {
+  const base = { h: 164, s: 50 };
+  if (im) try {
+    const c = document.createElement("canvas"); c.width = 24; c.height = 36; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 24, 36);
+    const px = x.getImageData(0, 0, 24, 36).data, bins = Array.from({ length: 18 }, () => ({ w: 0, h: 0, s: 0 }));
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+      if (d < 0.12 || l < 0.1 || l > 0.93) continue;
+      const h = 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4), s = d / (1 - Math.abs(2 * l - 1)), k = bins[Math.min(17, Math.floor(h / 20))];
+      k.w += d; k.h += h * d; k.s += s * d;
+    }
+    const top = bins.reduce((a, b) => b.w > a.w ? b : a);
+    if (top.w > 12) { base.h = top.h / top.w; base.s = Math.max(30, Math.min(68, top.s / top.w * 100)); }
+    else { base.h = 215; base.s = 14; }
+  } catch {}
+  const hsl = (h, s, l) => `hsl(${Math.round((h + 360) % 360)}, ${Math.round(s)}%, ${l}%)`;
+  return { deep: hsl(base.h, base.s, 17), mid: hsl(base.h, base.s, 27), soft: hsl(base.h, Math.min(60, base.s), 84), pop: base.s < 20 ? S_GOLD : hsl(base.h + 32, 82, 70) };
+}
+// a soft blur made by shrinking and stretching (Safari's canvas has no blur of its own)
+function blurBack(x, im, tint) {
+  x.fillStyle = tint.deep; x.fillRect(0, 0, SW, SH);
+  if (im) {
+    let c = document.createElement("canvas"); c.width = 7; c.height = 9; let q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+    const k = Math.max(7 / im.naturalWidth, 9 / im.naturalHeight); q.drawImage(im, (7 - im.naturalWidth * k) / 2, (9 - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);
+    for (const w of [20, 60, 180, 540]) { const n = document.createElement("canvas"); n.width = w; n.height = w * 1.25; q = n.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(c, 0, 0, n.width, n.height); c = n; }
+    x.imageSmoothingQuality = "high"; x.drawImage(c, -60, -75, SW + 120, SH + 150);
+  }
+  const g = x.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, "rgba(8,10,14,.30)"); g.addColorStop(0.5, "rgba(8,10,14,.58)"); g.addColorStop(1, "rgba(8,10,14,.86)"); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+}
+function coverOrLetter(x, im, b, l, t, w, h, r, tint) {
+  if (im) return drawPic(x, im, l, t, w, h, r);
+  x.save(); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowBlur = 36; x.shadowOffsetY = 16; x.fillStyle = tint.soft; roundRect(x, l, t, w, h, r); x.fill(); x.restore();
+  x.save(); x.textAlign = "center"; x.fillStyle = tint.mid; x.font = Math.round(w * 0.56) + "px " + S_SERIF; x.fillText((mainTitle(b.title).replace(/^(the|a|an)\s+/i, "")[0] || "?").toUpperCase(), l + w / 2, t + h / 2 + w * 0.2); x.restore();
+}
+function shareFoot(x, main, soft) {
+  x.save(); x.textAlign = "left"; x.fillStyle = main; x.font = "44px " + S_SERIF; x.fillText("Pagewell", 80, SH - 56);
+  x.textAlign = "right"; x.fillStyle = soft; x.font = "500 32px " + S_SANS; x.fillText("pagewellapp.com", SW - 80, SH - 58); x.restore();
+}
+function oneLine(x, text, font, width) { x.font = font; let a = String(text); while (a.length > 4 && x.measureText(a).width > width) a = a.replace(/…$/, "").slice(0, -2).trimEnd() + "…"; return a; }
+// the book's own reading days: [[date, amount], …], or [] when the days are only estimated
+function sharedDays(b) {
+  if (!entriesFor(b.id).length) return [];
+  const out = [];
+  for (const [d, v] of Object.entries(dailyPages())) for (const k of Object.values(v.books)) if (k.id === b.id) { const n = b.format === "audio" ? k.min || 0 : k.pages; if (n > 0.4 && (!b.end || d <= b.end)) out.push([d, n]); }
+  return out.sort((a, c) => a[0] < c[0] ? -1 : 1);
+}
+const dayAmt = (b, n) => b.format === "audio" ? fmtMin(n) : fmtN(n) + (Math.round(n) === 1 ? " page" : " pages");
+function drawDays(x, b, days, l, t, w, h, color) {
+  const from = days[0][0], n = daysBetween(from, b.end) + 1, per = Math.ceil(n / 46), bins = new Array(Math.ceil(n / per)).fill(0);
+  days.forEach(([d, v]) => { bins[Math.floor(daysBetween(from, d) / per)] += v; });
+  const top = Math.max(...bins), step = Math.min(64, w / bins.length), bw = Math.max(6, step * 0.68), x0 = l + (w - step * bins.length) / 2;
+  bins.forEach((v, i) => { const bh = v ? Math.max(8, v / top * h) : 4; x.globalAlpha = v ? 1 : 0.35; x.fillStyle = color; roundRect(x, x0 + step * i + (step - bw) / 2, t + h - bh, bw, bh, Math.min(bw / 2, 7, bh / 2)); x.fill(); });
+  x.globalAlpha = 1;
+}
+function bookFacts(b, opt) {
+  const m = dailyPages(), yr = b.end.slice(0, 4), n = goalCount("books", yr + "-01-01", yr + "-12-31", m), { days } = bookStats(b), L = audioLen(b), figs = [];
+  if (b.format === "audio") { if (L) figs.push([aboutMin(L.min, L.est), "listened"]); } else if (b.pages) figs.push([fmtN(b.pages - (b.startPage || 0)), "pages"]);
+  if (days && !b.estimated) figs.push([fmtN(days), days === 1 ? "day" : "days"]);
+  if (n) figs.push([nth(n), "book of " + yr]);
+  if (b.rating && opt.rating) figs.push([b.rating + "/10", "my rating"]);
+  return { figs, n, yr, days: b.estimated ? 0 : days };
+}
+function figureRow(x, figs, y, main, soft) {
+  const w = (SW - 160) / figs.length;
+  figs.forEach(([v, l], i) => { const cx = 80 + w * (i + 0.5); const f = fitText(x, v, S_SERIF, [66, 58, 50, 42], w - 16, 1);
+    x.fillStyle = main; x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], cx, y); x.fillStyle = soft; x.font = "500 30px " + S_SANS; x.fillText(l, cx, y + 48); });
+}
+async function bookCover(x, b, opt, im, tint) {
+  blurBack(x, im, tint);
+  const { figs } = bookFacts(b, opt), days = sharedDays(b), chart = days.length >= 3;
+  const title = fitText(x, mainTitle(b.title), S_SERIF, [76, 66, 58, 50], SW - 160, 2), lh = title.s * 1.14;
+  const rest = 40 + title.l.length * lh + (b.author ? 62 : 0) + 24 + (chart ? 150 : 0) + 150;
+  const ch = Math.min(700, 1190 - 70 - rest), cw = im ? Math.min(560, ch * im.naturalWidth / im.naturalHeight) : ch / 1.5;
+  let y = 70 + Math.max(0, (1190 - 70 - rest - ch) / 2);
+  coverOrLetter(x, im, b, (SW - cw) / 2, y, cw, ch, 12, tint); y += ch + 40;
+  x.fillStyle = "#fff"; x.font = title.s + "px " + S_SERIF; title.l.forEach(l => { y += lh; x.fillText(l, SW / 2, y - lh * 0.2); });
+  x.fillStyle = "rgba(255,255,255,.78)"; if (b.author) { const a = oneLine(x, b.author, "500 36px " + S_SANS, SW - 160); x.fillText(a, SW / 2, y + 44); y += 62; }
+  y += 24; if (chart) { drawDays(x, b, days, 80, y, SW - 160, 110, tint.pop); y += 150; }
+  if (figs.length) figureRow(x, figs, y + 72, "#fff", "rgba(255,255,255,.72)");
+  shareFoot(x, "#fff", "rgba(255,255,255,.72)");
+}
+// a stamped library checkout card
+function paperCard(x, tint, draw) {
+  const g = x.createLinearGradient(0, 0, SW, SH); g.addColorStop(0, tint.mid); g.addColorStop(1, tint.deep); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  const w = 900, h = 1130; x.save(); x.translate(SW / 2, 60 + h / 2 + 12); x.rotate(-0.022); x.translate(-w / 2, -h / 2);
+  x.save(); x.shadowColor = "rgba(0,0,0,.42)"; x.shadowBlur = 46; x.shadowOffsetY = 20; x.fillStyle = S_CARD; roundRect(x, 0, 0, w, h, 16); x.fill(); x.restore();
+  draw(w, h); x.restore(); shareFoot(x, "#fff", "rgba(255,255,255,.75)");
+}
+function stamp(x, cx, cy, top, bottom, turn, k = 1) {
+  x.save(); x.translate(cx, cy); x.rotate(turn); x.scale(k, k); x.globalAlpha = 0.86; x.strokeStyle = x.fillStyle = S_STAMP; x.textAlign = "center";
+  x.font = "bold 62px " + S_TYPE; const w = Math.max(x.measureText(top).width, 330) + 60; x.lineWidth = 7; roundRect(x, -w / 2, -80, w, 160, 14); x.stroke(); x.lineWidth = 2.5; roundRect(x, -w / 2 + 12, -68, w - 24, 136, 8); x.stroke();
+  x.fillText(top, 0, -2); x.font = "bold 42px " + S_TYPE; x.fillText(bottom, 0, 48); x.restore();
+}
+const stampDate = d => short(d).toUpperCase() + " " + d.slice(0, 4);
+async function bookLibrary(x, b, opt, im, tint) {
+  const { n, yr, days } = bookFacts(b, opt), log = sharedDays(b);
+  paperCard(x, tint, (w, h) => {
+    const cw = 230, ch = im ? Math.min(350, cw * im.naturalHeight / im.naturalWidth) : 345, tw = w - 60 - cw - 110;
+    x.textAlign = "left"; x.fillStyle = S_INK;
+    const title = fitText(x, mainTitle(b.title), S_SERIF, [64, 56, 48, 42], tw, 3); let y = 78; x.font = title.s + "px " + S_SERIF;
+    title.l.forEach(l => { y += title.s * 1.14; x.fillText(l, 60, y - 18); });
+    if (b.author) { x.fillStyle = "#6a6455"; x.fillText(oneLine(x, b.author, "34px " + S_TYPE, tw), 60, y + 34); }
+    x.save(); x.translate(w - 60 - cw / 2, 60 + ch / 2); x.rotate(0.05); coverOrLetter(x, im, b, -cw / 2, -ch / 2, cw, ch, 6, tint); x.restore();
+    const ty = 450, rh = 72, rows = 7, mid = 236;
+    x.fillStyle = "#6a6455"; x.font = "bold 28px " + S_TYPE; x.fillText("DATE", 60, ty - 16); x.fillText("READ", mid + 34, ty - 16);
+    x.strokeStyle = "#9db4c4"; x.lineWidth = 2; for (let i = 0; i <= rows; i++) { x.beginPath(); x.moveTo(44, ty + i * rh); x.lineTo(w - 44, ty + i * rh); x.stroke(); }
+    x.strokeStyle = "#d58b80"; x.beginPath(); x.moveTo(mid, ty - 52); x.lineTo(mid, ty + rows * rh); x.stroke();
+    let lines = log.map(([d, v]) => [short(d), dayAmt(b, v)]);
+    if (lines.length > rows) lines = [...lines.slice(0, 3), ["", `… ${lines.length - 6} more days …`], ...lines.slice(-3)];
+    if (!lines.length) lines = [[short(b.start), "started"], [short(b.end), "finished"]];
+    x.fillStyle = S_INK; x.font = "38px " + S_TYPE; lines.forEach(([a, v], i) => { x.fillText(a, 60, ty + (i + 1) * rh - 20); x.fillText(v, mid + 34, ty + (i + 1) * rh - 20); });
+    const facts = [b.format !== "audio" && b.pages ? fmtN(b.pages - (b.startPage || 0)) + " pages" : "", days ? goalAmt("days", days) : "", n ? `${nth(n)} book of ${yr}` : ""].filter(Boolean).join(" · ");
+    const ff = fitText(x, facts, S_TYPE, [34, 31, 28], w - 110, 1); x.fillText(ff.l[0], 60, h - 92); x.font = "34px " + S_TYPE;
+    if (b.rating && opt.rating) x.fillText("My rating: " + b.rating + "/10", 60, h - 44);
+    stamp(x, w - 196, ty + rows * rh - 118, "FINISHED", stampDate(b.end), -0.16, 0.84);
+  });
+}
+async function bookBold(x, b, opt, im, tint) {
+  x.fillStyle = tint.mid; x.fillRect(0, 0, SW, SH);
+  x.fillStyle = tint.deep; x.beginPath(); x.moveTo(0, 760); x.lineTo(SW, 520); x.lineTo(SW, SH); x.lineTo(0, SH); x.closePath(); x.fill();
+  const { figs } = bookFacts(b, opt), cw = 500, ch = im ? Math.min(760, cw * im.naturalHeight / im.naturalWidth) : 750;
+  x.save(); x.translate(SW - 300, 60 + ch / 2); x.rotate(0.09); coverOrLetter(x, im, b, -cw / 2, -ch / 2, cw, ch, 12, tint); x.restore();
+  x.textAlign = "left"; const [big, ...more] = figs.length ? figs : [["Done", ""]];
+  const f = fitText(x, big[0], S_SERIF, [230, 190, 150, 120, 92], 440, 1); x.fillStyle = tint.pop; x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], 72, 330);
+  const drop = Math.max(0, x.measureText(f.l[0]).actualBoundingBoxDescent); let y = 330 + drop + 62;
+  x.fillStyle = "#fff"; x.font = "600 46px " + S_SANS; if (big[1]) x.fillText(big[1], 78, y);
+  more.forEach(([v, l]) => { y += 74; const t = l === "my rating" ? "rated " + v : l.startsWith("book of") ? v + " " + l : v + " " + l; x.fillStyle = "rgba(255,255,255,.86)"; x.fillText(oneLine(x, t, "500 40px " + S_SANS, 400), 78, y); });
+  const title = fitText(x, mainTitle(b.title), S_SERIF, [112, 96, 82, 70, 60], SW - 150, 3), lh = title.s * 1.08; let ty = 1190 - (b.author ? 62 : 0) - title.l.length * lh;
+  x.fillStyle = "#fff"; x.font = title.s + "px " + S_SERIF; title.l.forEach(l => { ty += lh; x.fillText(l, 72, ty - lh * 0.16); });
+  if (b.author) { x.fillStyle = tint.soft; x.fillText(oneLine(x, b.author, "500 40px " + S_SANS, SW - 150), 76, ty + 46); }
+  shareFoot(x, "#fff", tint.soft); x.textAlign = "center";
+}
+const goalSpan = i => i.g.period === "year" ? "in " + i.g.year : i.g.period === "month" ? "in " + parse(i.from).toLocaleString("en-US", { month: "long" }) + " " + i.from.slice(0, 4) : niceRange(i.from, i.to);
+// the words on a goal picture; a daily goal leads with its streak once there is one
+function goalFace(i) {
+  const h = i.g.type === "hours", val = v => h ? fmtMin(v) : fmtN(v);
+  if (i.g.period === "day") {
+    const s = i.streak >= 2;
+    return { label: s ? "On a streak" : "Today", big: s ? fmtN(i.streak) : val(i.done), line: s ? "days in a row" : (h ? "listened today" : Math.round(i.done) === 1 ? "page today" : "pages today"), sub: "My goal: " + goalName(i.g), pct: i.pct, hit: i.hit };
+  }
+  const unit = { books: Math.round(i.done) === 1 && i.hit ? "book" : "books", pages: "pages", hours: "listened", days: "days of reading" }[i.g.type], goal = h ? fmtN(i.g.target) + " hours" : fmtN(i.target);
+  return { label: i.hit ? "Goal hit" : "My reading goal", big: val(i.done), line: (i.hit ? "" : "of " + goal + " ") + unit + " " + goalSpan(i), sub: i.hit ? (Math.round(i.done) > i.target ? "My goal was " + goal : "Right on target") : Math.floor(i.pct) + "% of the way", pct: i.pct, hit: i.hit };
+}
+// covers of what was read toward the goal, newest first
+async function goalPics(i, max) {
+  const m = dailyPages(), seen = new Map(), from = i.g.period === "day" ? addDays(today(), -Math.max(6, (i.streak || 1) - 1)) : i.from;
+  if (i.g.type === "books") bookList().filter(b => b.status === "finished" && b.end && b.end >= from && b.end <= i.to).sort((a, b) => a.end < b.end ? 1 : -1).forEach(b => seen.set(b.id, b));
+  else Object.keys(m).filter(d => d >= from && d <= i.to).sort().reverse().forEach(d => Object.values(m[d].books).forEach(k => { if (k.id && books[k.id] && !seen.has(k.id) && (i.g.type !== "hours" || k.audio)) seen.set(k.id, { id: k.id, ...books[k.id] }); }));
+  return (await Promise.all([...seen.values()].slice(0, max + 4).map(b => coverPic(b, "M")))).filter(Boolean).slice(0, max);
+}
+function bigNumber(x, text, cx, y, width, sizes) { const f = fitText(x, text, S_SERIF, sizes, width, 1); x.font = f.s + "px " + S_SERIF; const q = x.measureText(f.l[0]); return { t: f.l[0], font: x.font, w: q.width, up: q.actualBoundingBoxAscent, down: Math.max(0, q.actualBoundingBoxDescent), cx, y }; }
+async function goalCover(x, i, pics, tint) {
+  const F = goalFace(i);
+  if (pics.length >= 6) { // a wall of covers
+    const cols = 4, w = SW / cols, h = w * 1.5; for (let r = 0; r < 4; r++) for (let c = 0; c < cols; c++) { const im = pics[(r * cols + c + r) % pics.length], k = Math.max(w / im.naturalWidth, h / im.naturalHeight); x.save(); x.beginPath(); x.rect(c * w, r * h - 60, w + 1, h + 1); x.clip(); x.drawImage(im, c * w + (w - im.naturalWidth * k) / 2, r * h - 60 + (h - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); x.restore(); }
+    const g = x.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, "rgba(8,10,14,.22)"); g.addColorStop(0.25, "rgba(8,10,14,.74)"); g.addColorStop(0.72, "rgba(8,10,14,.74)"); g.addColorStop(0.86, "rgba(8,10,14,.45)"); g.addColorStop(1, "rgba(8,10,14,.92)"); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  } else blurBack(x, pics[0], tint);
+  const row = pics.length && pics.length < 6 ? pics : [], pw = 168, ph = 252, gap = 26, n = bigNumber(x, F.big, 0, 0, SW - 160, [330, 280, 220, 170, 130]);
+  let y = 60 + (1180 - 60 - (60 + 34 + n.up + n.down + 110 + 90 + 90 + (row.length ? ph + 60 : 0))) / 2;
+  x.fillStyle = tint.pop; x.font = "600 44px " + S_SANS; x.fillText(F.label, SW / 2, y + 40); y += 94;
+  x.fillStyle = "#fff"; x.font = n.font; x.fillText(n.t, SW / 2, y + n.up); y += n.up + n.down + 34;
+  const f = fitText(x, F.line, S_SERIF, [58, 50, 44, 38], SW - 160, 1); x.font = f.s + "px " + S_SERIF; x.fillText(f.l[0], SW / 2, y + 50); y += 100;
+  x.fillStyle = "rgba(255,255,255,.22)"; roundRect(x, 140, y, SW - 280, 24, 12); x.fill(); if (F.pct > 0) { x.fillStyle = tint.pop; roundRect(x, 140, y, Math.max(24, (SW - 280) * F.pct / 100), 24, 12); x.fill(); }
+  x.fillStyle = "rgba(255,255,255,.78)"; x.font = "500 34px " + S_SANS; x.fillText(F.sub, SW / 2, y + 78); y += 100;
+  row.forEach((im, k) => drawPic(x, im, (SW - row.length * pw - (row.length - 1) * gap) / 2 + k * (pw + gap), y + 40, pw, ph, 8));
+  shareFoot(x, "#fff", "rgba(255,255,255,.72)");
+}
+async function goalLibrary(x, i, pics, tint) {
+  const F = goalFace(i), m = dailyPages(), day = i.g.period === "day", h = i.g.type === "hours";
+  const val = (d, a) => goalCount(i.g.type, d, a || d, m), cells = [];
+  if (i.g.type === "books" && i.target <= 40) { // one box per book, stamped with the day it was finished
+    const ends = bookList().filter(b => b.status === "finished" && b.end && b.end >= i.from && b.end <= i.to).map(b => b.end).sort();
+    for (let k = 0; k < Math.min(48, Math.max(i.target, ends.length)); k++) cells.push({ top: String(k + 1), mark: ends[k] ? short(ends[k]) : "" });
+  } else if (day || daysBetween(i.from, i.to) < 42) { // one box per day
+    const a = day ? addDays(today(), -27) : i.from, n = day ? 28 : daysBetween(i.from, i.to) + 1;
+    for (let k = 0; k < n; k++) { const d = addDays(a, k), v = d <= today() ? val(d) : 0; cells.push({ top: k === 0 || d.endsWith("-01") ? short(d) : String(+d.slice(8)), mark: day ? (v >= i.target ? "✓" : v > 0 ? (h ? fmtMin(v) : fmtN(v)) : "") : v > 0 ? (i.g.type === "days" ? "✓" : h ? fmtMin(v) : fmtN(v)) : "", dim: day && v < i.target }); }
+  } else { // one box per month
+    for (let d = i.from.slice(0, 7) + "-01", k = 0; d <= i.to && k < 24; k++) { const nx = ymd(new Date(+d.slice(0, 4), +d.slice(5, 7), 1)), a = d < i.from ? i.from : d, z = addDays(nx, -1), v = a <= today() ? goalCount(i.g.type, a, z > i.to ? i.to : z, m) : 0; cells.push({ top: MON[+d.slice(5, 7) - 1], mark: v ? (h ? fmtMin(v) : fmtN(v)) : "" }); d = nx; }
+  }
+  paperCard(x, tint, (w, H) => {
+    x.textAlign = "left"; x.fillStyle = S_INK; const t = fitText(x, day ? goalName(i.g) : goalName(i.g).replace("this month", goalSpan(i)).replace("this week", goalSpan(i)), S_SERIF, [66, 58, 50, 42], w - 120, 2); let y = 74; x.font = t.s + "px " + S_SERIF; t.l.forEach(l => { y += t.s * 1.14; x.fillText(l, 60, y - 16); });
+    x.fillStyle = "#6a6455"; x.fillText(oneLine(x, day ? (i.streak ? `${fmtN(i.streak)} ${i.streak === 1 ? "day" : "days in a row"}` : "Last 4 weeks") : i.hit ? `${F.big} ${goalSpan(i)}` : `${F.big} so far, ${F.sub}`, "36px " + S_TYPE, w - 120), 60, y + 40); y += 84;
+    const cols = cells.length > 25 ? 7 : cells.length > 16 ? 5 : cells.length > 12 ? 4 : 3, rows = Math.ceil(cells.length / cols), cw = (w - 120) / cols, ch = Math.min(cw * 1.5, (H - y - 70) / rows);
+    cells.forEach((c, k) => {
+      const l = 60 + (k % cols) * cw, tp = y + Math.floor(k / cols) * ch; x.strokeStyle = "#9db4c4"; x.lineWidth = 2; x.strokeRect(l, tp, cw, ch);
+      x.textAlign = "left"; x.fillStyle = "#8a8371"; x.font = Math.min(26, ch * 0.24) + "px " + S_TYPE; x.fillText(c.top, l + 10, tp + Math.min(30, ch * 0.28));
+      if (c.mark) { x.save(); x.translate(l + cw / 2, tp + ch * 0.64); x.rotate(((k * 37) % 13 - 6) / 60); x.textAlign = "center"; x.fillStyle = c.dim ? "#8a8371" : S_STAMP; x.globalAlpha = 0.9; const s = fitText(x, c.mark, S_TYPE, c.mark === "✓" ? [ch * 0.6] : [46, 40, 34, 28, 24, 20], cw - 22, 1); x.font = (c.dim ? "" : "bold ") + Math.min(s.s, ch * 0.62) + "px " + S_TYPE; x.fillText(s.l[0], 0, s.s * 0.33); x.restore(); }
+    });
+    if (i.hit && !day) stamp(x, w - 250, H - 190, "GOAL HIT", i.g.period === "year" ? String(i.g.year) : i.g.period === "month" ? MON[+i.from.slice(5, 7) - 1].toUpperCase() + " " + i.from.slice(0, 4) : "BY " + stampDate(i.to), -0.15, 0.95);
+  });
+}
+async function goalBold(x, i, pics, tint) {
+  const F = goalFace(i); x.fillStyle = tint.mid; x.fillRect(0, 0, SW, SH);
+  // the whole picture fills up like a glass, to how far along the goal is
+  const lvl = SH - SH * Math.max(4, F.pct) / 100, wave = () => { x.beginPath(); x.moveTo(0, lvl + 26); x.bezierCurveTo(SW * 0.3, lvl - 40, SW * 0.6, lvl + 70, SW, lvl); x.lineTo(SW, SH); x.lineTo(0, SH); x.closePath(); };
+  x.fillStyle = tint.pop; wave(); x.fill();
+  let low = 0;
+  const paint = (main, soft) => {
+    x.textAlign = "left"; x.fillStyle = main; x.font = "600 48px " + S_SANS; x.fillText(F.label, 76, 150);
+    const n = bigNumber(x, F.big, 0, 0, SW - 140, [520, 440, 360, 290, 230, 180, 140]); x.font = n.font; x.fillText(n.t, 64, 260 + n.up);
+    let y = 260 + n.up + n.down + 40; const f = fitText(x, F.line, S_SERIF, [84, 72, 62, 54], SW - 150, 2); x.font = f.s + "px " + S_SERIF; f.l.forEach(l => { y += f.s * 1.12; x.fillText(l, 72, y); });
+    x.fillStyle = soft; const s = fitText(x, F.sub, S_SANS, [42, 38, 34], SW - 150, 2); x.font = "600 " + s.s + "px " + S_SANS; y += 24; s.l.forEach(l => { y += 52; x.fillText(l, 76, y); });
+    low = y; shareFoot(x, main, soft);
+  };
+  paint("#fff", tint.soft); x.save(); wave(); x.clip(); x.fillStyle = tint.pop; x.fillRect(0, 0, SW, SH); paint(tint.deep, tint.deep); x.restore(); x.textAlign = "center";
+  const ph = Math.min(300, SH - 150 - low - 60), pw = ph / 1.5, k = Math.min(pics.length, 5, Math.floor((SW - 120) / (pw + 24)));
+  if (ph >= 180) pics.slice(0, k).forEach((im, q) => drawPic(x, im, 76 + q * (pw + 24), SH - 150 - ph, pw, ph, 8));
+}
+async function drawShare(item, opt) {
+  const c = document.createElement("canvas"); c.width = SW; c.height = SH; const x = c.getContext("2d");
+  try { await Promise.race([Promise.all([document.fonts.load('60px "Young Serif"'), document.fonts.load('500 30px "Public Sans"'), document.fonts.load('600 30px "Public Sans"')]), new Promise(ok => setTimeout(ok, 3000))]); } catch {}
+  x.textAlign = "center"; x.textBaseline = "alphabetic";
+  if (item.book) {
+    const b = { id: item.book, ...books[item.book] }, im = await coverPic(b, "L");
+    await ({ card: bookLibrary, bold: bookBold }[opt.style] || bookCover)(x, b, opt, im, coverTint(im));
+  } else {
+    const i = goalInfo(goalList().find(q => q.id === item.goal), dailyPages()), pics = await goalPics(i, 14);
+    await ({ card: goalLibrary, bold: goalBold }[opt.style] || goalCover)(x, i, pics, coverTint(opt.style === "cover" && pics.length >= 6 ? null : pics[0]));
+  }
+  return c;
+}
+const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch { return false; } };
+const shareName = () => "pagewell-" + (slug(shareItem.book ? mainTitle((books[shareItem.book] || {}).title || "book") : "goal").slice(0, 40) || "book") + ".jpg";
+async function paintShare() {
+  const turn = ++shareTurn; shareBlob = null; $("shGo").disabled = true; $("shMsg").textContent = "Making your picture…";
+  try {
+    const c = await drawShare(shareItem, { rating: !$("shRate") || $("shRate").checked, style: shareStyle });
+    const blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("no picture")), "image/jpeg", 0.92));
+    if (turn !== shareTurn) return;
+    shareBlob = blob;
+    const im = $("shPic"); if (im.dataset.url) URL.revokeObjectURL(im.dataset.url);
+    im.src = im.dataset.url = URL.createObjectURL(blob); im.hidden = false; $("shGo").disabled = false; $("shMsg").textContent = "";
+  } catch { if (turn === shareTurn) $("shMsg").textContent = "Couldn't make the picture. Close this and try again."; }
+}
+function openShare(item, after) {
+  shareItem = item; shareAfter = after || null;
+  const b = item.book && books[item.book]; if (item.book && !b) return;
+  const alt = b ? `Picture to share: finished ${b.title}` : "Picture to share: your reading goal";
+  $("share").innerHTML = `<div class="bv-head"><h2 id="shTitle">Share</h2><button class="btn small" type="button" id="shClose">Close</button></div>
+    <div class="sh-frame"><img id="shPic" alt="${esc(alt)}" hidden></div>
+    <div class="chips" id="shStyles" role="group" aria-label="Style">${SHARE_STYLES.map(([k, l]) => `<button class="fchip" type="button" data-style="${k}" aria-pressed="${k === shareStyle}">${l}</button>`).join("")}</div>
+    ${b && b.rating ? `<label class="check"><input type="checkbox" id="shRate" checked> Include my rating</label>` : ""}
+    <p class="status" id="shMsg" role="status"></p>
+    <div class="backup-row"><button class="btn primary" type="button" id="shGo" disabled>${NATIVE || canShareFiles() ? "Share picture" : "Download picture"}</button></div>`;
+  $("share").hidden = false; $("shareBack").hidden = false; document.body.style.overflow = "hidden"; $("shClose").focus({ preventScroll: true });
+  paintShare();
+}
+function closeShare() {
+  if ($("share").hidden) return;
+  shareTurn++; const u = $("shPic").dataset.url; if (u) URL.revokeObjectURL(u);
+  $("share").hidden = true; $("shareBack").hidden = true; $("share").innerHTML = ""; document.body.style.overflow = "";
+  const f = shareAfter; shareAfter = null; if (f) f();
+}
+async function sendShare() {
+  const blob = shareBlob, name = shareName(); if (!blob) return;
+  if (NATIVE) {
+    const r = new FileReader(); r.onload = () => native({ type: "shareImage", filename: name, data: String(r.result).split(",")[1] }); r.readAsDataURL(blob); return;
+  }
+  if (canShareFiles()) {
+    try { await navigator.share({ files: [new File([blob], name, { type: "image/jpeg" })] }); }
+    catch (e) { if (!e || e.name !== "AbortError") $("shMsg").textContent = "Couldn't open the share menu. Press and hold the picture to save it."; }
+    return;
+  }
+  const a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  $("shMsg").textContent = "Saved to your downloads.";
+}
+$("share").addEventListener("click", e => { const st = e.target.closest("[data-style]");
+  if (st) { shareStyle = st.dataset.style; try { localStorage.setItem(SHARE_KEY, shareStyle); } catch {} $("shStyles").querySelectorAll("[data-style]").forEach(q => q.setAttribute("aria-pressed", String(q === st))); paintShare(); return; }
+  if (e.target.id === "shClose") closeShare(); else if (e.target.id === "shGo") sendShare(); });
+$("share").addEventListener("change", e => { if (e.target.id === "shRate") paintShare(); });
+$("shareBack").addEventListener("click", closeShare);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeShare(); });
 
 // ---------- All books ----------
 let editing = null;
@@ -1322,7 +2169,8 @@ let bRange = "all";
 function bookStats(b) {
   const endD = b.status === "finished" ? b.end : (b.status === "reading" ? today() : null);
   const days = b.start && endD ? Math.max(1, daysBetween(b.start, endD) + 1) : null;
-  const read = b.format === "audio" ? null : (b.status === "finished" ? (b.pages || 0) - (b.startPage || 0) : position(b) - (b.startPage || 0));
+  const ap = audioPages(b);
+  const read = b.format === "audio" ? (ap ? ((b.status === "finished" ? 100 : position(b)) - (b.startPage || 0)) / 100 * ap : null) : (b.status === "finished" ? (b.pages || 0) - (b.startPage || 0) : position(b) - (b.startPage || 0));
   return { days, read, pace: days && read != null ? read / days : null };
 }
 function renderBooks() {
@@ -1352,7 +2200,7 @@ function renderBooks() {
   }[sort];
   all.sort(cmp);
   const filtered = bRange !== "all" || st || fm || q;
-  const finN = all.filter(b => b.status === "finished").length, pg = all.reduce((a, b) => a + (b.format === "audio" ? 0 : (S.get(b.id).read || 0)), 0);
+  const finN = all.filter(b => b.status === "finished").length, pg = all.reduce((a, b) => a + (S.get(b.id).read || 0), 0);
   $("bSummary").textContent = filtered ? `Showing ${all.length} of ${everything.length} books${bRange !== "all" ? " read " + (bRange === "custom" ? "from " + nice(from) + " to " + nice(to) : LABELS[bRange].toLowerCase()) : ""} · ${finN} finished · ${fmtN(pg)} pages` : "";
   $("bookRows").innerHTML = all.length ? all.map(b => {
     const { days, read } = S.get(b.id);
@@ -1369,6 +2217,7 @@ function renderEditor() {
   const b = editing && books[editing] ? { id: editing, ...books[editing] } : null;
   if (!b) { $("editor").innerHTML = ""; return; }
   const es = entriesFor(b.id).slice().reverse();
+  const len = audioLen(b), hasLen = b.audioMin > 0, estM = len ? Math.round(len.min) : 0;
   $("editor").innerHTML = `<form class="editor" id="edForm">
     <div class="sec-head"><h2 style="font-size:1.15rem">Edit ${esc(b.title)}</h2><button class="btn small" type="button" id="edClose">Close</button></div>
     <div class="grid2">
@@ -1376,10 +2225,11 @@ function renderEditor() {
       <label class="field">Author<input id="eAuthor" value="${esc(b.author || "")}"></label>
       <label class="field">Format<select id="eFormat">${Object.entries(FMT).map(([k, v]) => `<option value="${k}"${b.format === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="field">Pages<input id="ePages" type="number" min="1" value="${esc(b.pages || "")}"></label>
+      <div class="field"><span>Audiobook length</span><span class="len"><input id="eLenH" type="number" min="0" inputmode="numeric" aria-label="Audiobook length, hours" placeholder="${len && !hasLen ? (len.est ? "~" : "") + Math.floor(estM / 60) + " h" : "hours"}" value="${hasLen ? Math.floor(b.audioMin / 60) : ""}"><input id="eLenM" type="number" min="0" max="59" inputmode="numeric" aria-label="Audiobook length, minutes" placeholder="${len && !hasLen ? estM % 60 + " min" : "min"}" value="${hasLen ? b.audioMin % 60 : ""}"></span></div>
       <label class="field">Status<select id="eStatus">${[["reading", "Reading"], ["finished", "Finished"], ["paused", "Set aside"]].map(([k, v]) => `<option value="${k}"${b.status === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       <label class="field">Rating (1–10)<input id="eRating" type="number" min="1" max="10" value="${esc(b.rating || "")}"></label>
       <label class="field">Started<input id="eStart" type="date" value="${esc(b.start || "")}"></label>
-      <label class="field">Finished<input id="eEnd" type="date" value="${esc(b.end || "")}"></label>
+      <label class="field" id="eEndW"${b.status === "finished" ? "" : " hidden"}>Finished<input id="eEnd" type="date" value="${esc(b.end || "")}"></label>
     </div>
     <div class="row-btns"><button class="btn primary" type="submit">Save changes</button><button class="btn danger" type="button" id="edDel">Delete book</button></div>
     <div id="delConfirm" hidden class="row-btns"><span>Delete this book and its ${es.length} daily entr${es.length === 1 ? "y" : "ies"}?</span><button class="btn danger" type="button" id="edDelYes">Yes, delete</button><button class="btn" type="button" id="edDelNo">Keep it</button></div>
@@ -1415,19 +2265,25 @@ $("editor").addEventListener("click", e => {
   else if (e.target.id === "edDelYes") { const id = editing; entriesFor(id).forEach(x => write("log_" + id + "_" + x.date, null)); write(id, null); editing = null; renderAll(); }
   else { const d = e.target.closest("[data-delog]"); if (d) write(d.dataset.delog, null); }
 });
+// only a finished book has a finish date
+$("editor").addEventListener("change", e => { if (e.target.id !== "eStatus") return; const fin = e.target.value === "finished"; $("eEndW").hidden = !fin; if (fin && !$("eEnd").value) $("eEnd").value = today(); });
 $("editor").addEventListener("submit", e => {
   e.preventDefault();
   const id = editing, b = books[id]; if (!b) return;
   $("editor").querySelectorAll("[data-dirty]").forEach(el => delete el.dataset.dirty);
   const nb = { ...b, title: $("eTitle").value.trim() || b.title, author: $("eAuthor").value.trim(), format: $("eFormat").value, status: $("eStatus").value, start: $("eStart").value || b.start };
   const p = parseInt($("ePages").value, 10); if (p > 0) nb.pages = p;
+  const len = readLen("eLen"); if (len) nb.audioMin = len; else delete nb.audioMin;
   const r = parseInt($("eRating").value, 10); if (r >= 1 && r <= 10) nb.rating = r; else delete nb.rating;
   const end = $("eEnd").value; if (end) nb.end = end; else delete nb.end;
   if (nb.status === "finished" && !nb.end) nb.end = today();
+  if (nb.status !== "finished") delete nb.end;
+  if (nb.status === "reading" && b.status === "finished") { reopenBook(id, nb); setStatus("Saved."); return; }
+  const hitBefore = goalsHit();
   write(id, nb);
   if (nb.hundredId && nb.status === "finished" && b.status !== "finished") markHundred(nb.hundredId, nb.format === "audio" ? "audio" : "read", true);
   setStatus("Saved.");
-  if (nb.status === "finished" && b.status !== "finished") maybeAskReview();
+  if (nb.status === "finished" && b.status !== "finished") celebrate(id, hitBefore);
 });
 
 // ---------- Hundred ----------
@@ -1517,7 +2373,7 @@ function keep(box, fn) {
   if (fid) { const el = document.getElementById(fid); if (el && box.contains(el)) el.focus({ preventScroll: true }); }
 }
 ["current", "editor"].forEach(id => $(id).addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; }));
-function renderAll() { keep($("current"), renderLog); renderStats(); keep($("editor"), renderBooks); renderHundred(); }
+function renderAll() { keep($("current"), renderLog); $("current").querySelectorAll("[data-log]").forEach(f => previewMins(f.dataset.log)); findLengths(); renderStats(); renderGoals(); renderImpLast(); keep($("editor"), renderBooks); renderHundred(); }
 
 // ---------- catalog: [title, author, year, pages, tags] ----------
 // Tags: literary scifi fantasy mystery thriller horror romance historical humor adventure dystopia war drama
@@ -2025,7 +2881,7 @@ function fromGoodreads(text) {
     else {
       it.status = "finished";
       it.end = gdDate(r["date read"]);
-      if (!it.end) { it.end = gdDate(r["date added"]) || today(); it.estimated = true; it.note = "no finish date; used date added"; }
+      if (!it.end) { it.end = gdDate(r["date added"]) || today(); it.estimated = true; it.noEnd = true; it.note = "no finish date; used date added"; }
       it.start = gdDate(r["date started"]);
       if (!it.start) { it.start = estStart(it.end, pages, format); it.estimated = true; }
     }
@@ -2228,6 +3084,7 @@ async function fromAudible(files) {
     g.days[d] = (g.days[d] || 0) + ms;
     const len = +r.book_length_milliseconds, pos = +r.end_position_milliseconds;
     if (len > 0 && pos >= 0) g.pct[d] = Math.max(g.pct[d] || 0, Math.min(100, pos / len * 100));
+    if (len > 0) g.len = Math.max(g.len || 0, len);
     if (d > latest) latest = d;
   }
   const out = [];
@@ -2238,6 +3095,7 @@ async function fromAudible(files) {
     const maxPct = Math.max(0, ...Object.values(g.pct));
     const finished = L.finished || maxPct >= 95;
     const it = { src: "audible", key: "au" + slug(asin).slice(0, 20), title: cleanTitle(L.title || g.name), author: String(L.authors || "").split(/,\s*/).slice(0, 2).join(" & "), format: "audio", pages: 0, estimated: false };
+    if (g.len >= 60000) it.audioMin = Math.round(g.len / 60000);
     let end = "";
     if (finished) { end = real.find(d => (g.pct[d] || 0) >= 95) || real[real.length - 1]; }
     const run = lastRun(real, end, 45);
@@ -2258,9 +3116,9 @@ async function fromAudible(files) {
 
 // For a book you've already logged some days of: add the days the export knows about that you didn't log,
 // splitting the pages between your own entries by reading time. Your entries are never changed.
-function fillLogs(b, it) {
+function fillLogs(b, it, finish) {
   const es = entriesFor(b.id), audio = b.format === "audio";
-  const pts = [{ date: b.start || (es[0] && es[0].date), page: audio ? 0 : (b.startPage || 0) }, ...es.map(e => ({ date: e.date, page: audio ? (e.pct ?? e.page) : e.page }))]
+  const pts = [{ date: b.start || (es[0] && es[0].date), page: audio ? 0 : (b.startPage || 0) }, ...es.map(e => ({ date: e.date, page: audio ? (e.pct ?? e.page) : e.page })), ...(finish ? [finish] : [])]
     .filter(p => p.date).sort((a, c) => a.date < c.date ? -1 : 1);
   const logged = new Set(es.map(e => e.date)), rows = [];
   for (let i = 0; i < pts.length - 1; i++) {
@@ -2308,6 +3166,79 @@ function importLogs(bookId, it) {
 }
 
 let impItems = [];
+// What a newer export knows about a book you already have: that you finished it, or a rating you haven't
+// given here. It never replaces a date or rating of your own.
+function changesFor(ex, it) {
+  const c = {}, es = entriesFor(ex.id), last = es[es.length - 1];
+  // a finish from before you started it here is an earlier read; Libby only knows about returns
+  if (ex.status !== "finished" && it.status === "finished" && !it.nofinish && !it.noEnd && it.src !== "libby" && it.end >= (ex.start || "")) c.end = last && last.date > it.end ? last.date : it.end;
+  if (it.rating && !ex.rating && (ex.status === "finished" || c.end)) c.rating = it.rating;
+  return c.end || c.rating ? c : null;
+}
+// daily entries that take a book you're part-way through up to its finish
+function finishRows(ex, it, end) {
+  const es = entriesFor(ex.id), audio = ex.format === "audio", tot = audio ? 100 : (ex.pages || it.pages || 0);
+  if (!es.length) return importLogs(ex.id, { ...it, format: ex.format, pages: tot });
+  if (!tot) return [];
+  const rows = it.days && it.days.length ? fillLogs(ex, it, { date: end, page: tot }) : [];
+  if (position(ex) < tot) {
+    const id = "log_" + ex.id + "_" + end, last = es[es.length - 1], heard = !audio && last.audioPct != null && last.readPage == null && last.pct == null;
+    rows.push({ id, data: { ...(logs[id] || {}), bookId: ex.id, date: end, page: tot, ...(heard ? { audioPct: 100 } : ex.format !== "print" ? { pct: 100 } : { readPage: tot }), source: it.src, updated: Date.now() } });
+  }
+  return rows;
+}
+// an audiobook still on the go: Audible knows the exact % for days after your last entry
+function laterDays(ex, it) {
+  if (it.src !== "audible" || ex.format !== "audio" || ex.status === "finished") return [];
+  const last = entriesFor(ex.id).slice(-1)[0]; if (!last) return [];
+  let top = last.pct ?? last.page; const rows = [];
+  for (const [d, , p] of it.days) if (d > last.date && p > top) { top = p; rows.push({ id: "log_" + ex.id + "_" + d, data: { bookId: ex.id, date: d, page: p, pct: p, source: it.src, updated: Date.now() } }); }
+  return rows;
+}
+const unchanged = it => it.dupe && !it.updateId && !it.fillId && !it.change;
+// which app a file came from, by what's inside it
+async function fileKind(files) {
+  const parts = await exportFiles(files);
+  if (parts.some(f => /reading-insights-sessions[^/]*\.csv$/i.test(f.path))) return "kindle";
+  if (parts.some(f => /listening[^/]*\/[^/]*\.csv$|listening[^/]*\.csv$/i.test(f.path) && !/library\.csv$/i.test(f.path))) return "audible";
+  for (const f of parts.slice(0, 8)) {
+    const t = (await f.text()).trimStart().replace(/^\ufeff/, ""), head = t.slice(0, 2000).split(/[\r\n]/)[0].toLowerCase();
+    if (/exclusive shelf/.test(head)) return "goodreads";
+    if (/"app"\s*:\s*"pagewell"/.test(t.slice(0, 200))) throw new Error("That's a Pagewell backup. To load it, open Settings and use Restore from a backup.");
+    if ((/title/.test(head) && /timestamp|activity/.test(head)) || (/^[[{]/.test(t) && /"timeline"|"activity"/.test(t.slice(0, 5000)))) return "libby";
+  }
+  throw new Error("Pagewell doesn't recognize that file. Choose the export from Goodreads, Libby, Kindle or Audible. The steps below show how to get each one.");
+}
+async function importAny(files) {
+  if (!files.length) return;
+  $("imp-preview").innerHTML = `<p class="status">Reading your file…</p>`; showPreview();
+  let kind; try { kind = await fileKind(files); } catch (e) { $("imp-preview").innerHTML = `<p class="status" role="status">${esc((e && e.message) || "Couldn't read that file.")}</p>`; return; }
+  await startImport(kind, files); showPreview();
+}
+// a file sent to the iPhone app from the share menu, kept until the log has loaded
+let pendingFile = null;
+function clearScreen() {
+  shareAfter = null; celeBook = null; // no review prompt on the way out
+  closeShare(); closeCele(); closeBook(); if (!$("settings").hidden) closeSettings();
+}
+function fileFailed(text) {
+  clearScreen(); showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
+  $("imp-preview").innerHTML = `<p class="status" role="alert">${esc(text)}</p>`; showPreview();
+}
+const showPreview = () => $("imp-preview").scrollIntoView({ block: "start" });
+function runPendingFile() {
+  if (!pendingFile || !col || !col.ready()) return;
+  const { name, data } = pendingFile; pendingFile = null;
+  clearScreen(); showTab("books"); try { history.replaceState(null, "", "#books"); } catch {}
+  let f; try { f = new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], name); } catch { fileFailed("Couldn't read that file. Try again with Choose an export file, above."); return; }
+  importAny([f]);
+}
+const IMP_NAME = { goodreads: "Goodreads", libby: "Libby", kindle: "Kindle", audible: "Audible" };
+function noteImport(src) { saveSettings({ ...settings, imports: { ...(settings.imports || {}), [src]: today() } }); renderImpLast(); }
+function renderImpLast() {
+  const all = Object.entries(settings.imports || {}).filter(([k]) => IMP_NAME[k]).sort((a, b) => a[1] < b[1] ? 1 : -1);
+  $("imp-last").textContent = all.length ? "Last updated: " + all.map(([k, d]) => { const n = daysBetween(d, today()); return IMP_NAME[k] + " " + (n <= 0 ? "today" : n === 1 ? "yesterday" : n < 30 ? n + " days ago" : short(d) + " (time for a new file?)"); }).join(", ") : "";
+}
 function existingKeys() {
   const m = new Map(); for (const b of bookList()) m.set(normT(b.title) + "|" + lastName(b.author), b); return m;
 }
@@ -2326,15 +3257,17 @@ async function startImport(kind, input) {
     let ex = have.get(normT(it.title) + "|" + lastName(it.author));
     if (!ex && !it.author) { const t = titleOnlyMatch(it.title); if (t.length === 1) ex = t[0]; }
     if (!ex && it.author) { const t = titleOnlyMatch(it.title).filter(b => !b.author); if (t.length === 1) ex = t[0]; }
-    const out = { ...it, dupe: !!ex };
+    const out = { ...it, dupe: !!ex }, ch = ex && changesFor(ex, it);
+    if (ch) { out.change = ch; out.exBook = ex; }
     // an existing book with no daily entries can take the exact days from Kindle / Audible
     if (ex && it.days && it.days.length && it.status === "finished" && ex.status === "finished" && !entriesFor(ex.id).length) { out.updateId = ex.id; out.updateBook = ex; }
-    else if (ex && it.days && it.days.length && entriesFor(ex.id).length) { const f = fillLogs({ id: ex.id, ...ex }, it); if (f.length) { out.fillId = ex.id; out.fillRows = f; } }
+    else if (ex && !(ch && ch.end) && it.days && it.days.length && entriesFor(ex.id).length) { const f = [...fillLogs({ id: ex.id, ...ex }, it), ...laterDays(ex, it)]; if (f.length) { out.fillId = ex.id; out.fillRows = f; } }
     return out;
   });
-  impItems.forEach(it => { it.pick = it.dupe ? !!(it.updateId || it.fillId) : it.status !== "paused"; const h = H_BY_NORM[normT(it.title)]; if (h) it.hundredId = h.id; if (it.updateBook && it.updateBook.pages) it.pages = it.updateBook.pages; });
-  impItems.sort((a, b) => (b.end || b.start || "").localeCompare(a.end || a.start || ""));
-  const need = impItems.filter(it => it.format !== "audio" && !(it.pages > 0));
+  impItems.forEach(it => { it.pick = it.dupe ? !unchanged(it) : it.status !== "paused"; const h = H_BY_NORM[normT(it.title)]; if (h) it.hundredId = h.id; const own = it.updateBook || it.exBook; if (own && own.pages) it.pages = own.pages; });
+  impItems.sort((a, b) => unchanged(a) - unchanged(b) || (b.end || b.start || "").localeCompare(a.end || a.start || ""));
+  if (impItems.length && impItems.every(unchanged)) noteImport(impItems[0].src);
+  const need = impItems.filter(it => it.format !== "audio" && !(it.pages > 0) && !unchanged(it));
   let done = 0;
   const show = () => { box.innerHTML = `<p class="status">Found ${impItems.length} books. Looking up page counts… ${done} of ${need.length}</p>`; };
   if (need.length) show();
@@ -2342,17 +3275,19 @@ async function startImport(kind, input) {
     await Promise.all(need.slice(i, i + 6).map(it => lookupPages(it).then(() => { done++; show(); })));
   }
   renderImp();
-  const guessed = impItems.filter(it => it.format !== "audio" && it.pagesSource === "guess").length;
+  const guessed = impItems.filter(it => !unchanged(it) && it.format !== "audio" && it.pagesSource === "guess").length;
   if (guessed) $("imp-msg").textContent = guessed + (guessed === 1 ? " book" : " books") + " not found online, so set to 300 pages (dashed box). Change it if you know the real count.";
 }
 function renderImp() {
   const box = $("imp-preview");
   if (!impItems.length) { box.innerHTML = `<p class="status">No finished or current books found in that file.</p>`; return; }
-  const dupes = impItems.filter(i => i.dupe && !i.updateId && !i.fillId).length, upd = impItems.filter(i => i.updateId || i.fillId).length, src = impItems[0].src;
+  const dupes = impItems.filter(unchanged).length, upd = impItems.filter(i => i.updateId || i.fillId).length, fins = impItems.filter(i => i.change && i.change.end).length, rates = impItems.filter(i => i.change && i.change.rating).length, fresh = impItems.filter(i => !i.dupe).length, src = impItems[0].src;
   const msg = $("imp-msg") ? $("imp-msg").textContent : "";
   const onList = new Set(activeList().map(b => b.id));
   box.innerHTML = `
-    <p class="status"><strong>${impItems.length}</strong> books found${dupes ? ` · ${dupes} already in Pagewell (left unticked)` : ""}${upd ? ` · ${upd} already in Pagewell will get the reading days you didn't log (your own entries stay as they are)` : ""}.
+    <h3 class="imp-h">Your ${esc(IMP_NAME[src] || "")} file</h3>
+    <p>${dupes === impItems.length ? "You're up to date. There's nothing to import." : "Check the list, then tap <b>Import ticked books</b>. Nothing is saved until you do."}</p>
+    <p class="status"><strong>${impItems.length}</strong> ${impItems.length === 1 ? "book" : "books"} found${fresh ? ` · ${fresh} new` : ""}${fins ? ` · ${fins} to mark finished` : ""}${rates ? ` · ${rates} new rating${rates === 1 ? "" : "s"}` : ""}${dupes ? ` · ${dupes} already up to date (left unticked)` : ""}${upd ? ` · ${upd} already in Pagewell will get the reading days you didn't log (your own entries stay as they are)` : ""}.
       ${src === "libby" ? "Libby only knows what you borrowed, so untick anything you didn't finish." : ""}
       ${src === "kindle" || src === "audible" ? "Days come from " + (src === "kindle" ? "Kindle" : "Audible") + "'s own record of when you " + (src === "kindle" ? "read" : "listened") + ". Books with no finish recorded are left unticked; tick any you did finish." : ""}
       Dates marked ≈ are estimated.</p>
@@ -2364,10 +3299,10 @@ function renderImp() {
     </div>
     <p class="status" id="imp-msg" role="status">${esc(msg)}</p>
     <div class="imp-list">${impItems.map((it, i) => `
-      <label class="imp-row${it.dupe && !it.updateId && !it.fillId ? " dupe" : ""}">
+      <label class="imp-row${unchanged(it) ? " dupe" : ""}">
         <input type="checkbox" data-i="${i}" ${it.pick ? "checked" : ""}>
         <span class="imp-main"><strong>${esc(it.title)}</strong> <span class="muted">${esc(it.author)}</span>
-          <span class="imp-sub">${it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + (it.nofinish ? (it.format === "audio" ? "last listened " : "last read ") : "") + nice(it.end)}${it.rating ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.days && it.days.length ? " · " + it.days.length + (it.format === "audio" ? " listening" : " reading") + (it.days.length === 1 ? " day" : " days") : ""}${it.nofinish ? " · no finish recorded; tick it if you finished" : ""}${it.updateId ? " · already in Pagewell: adds its exact days" : it.fillId ? " · already in Pagewell: fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : it.dupe ? " · already in Pagewell" : ""}</span></span>
+          <span class="imp-sub">${it.change && !it.updateId ? "Already in Pagewell" : it.status === "reading" ? "Reading since " + nice(it.start) : (it.estimated ? "≈ " : "") + nice(it.start) + " → " + (it.nofinish ? (it.format === "audio" ? "last listened " : "last read ") : "") + nice(it.end)}${it.rating && !unchanged(it) ? " · " + it.rating / 2 + "★" : ""}${it.hundredId && onList.has(it.hundredId) ? " · on your " + (isCustom() ? "list" : "Hundred Shelf") : ""}${it.days && it.days.length ? " · " + it.days.length + (it.format === "audio" ? " listening" : " reading") + (it.days.length === 1 ? " day" : " days") : ""}${it.nofinish ? " · no finish recorded; tick it if you finished" : ""}${it.change ? " · " + [it.change.end ? "marks it finished " + nice(it.change.end) : "", it.change.rating ? "adds your rating" : ""].filter(Boolean).join(" and ") + (it.fillId ? ", and fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : "") : it.updateId ? " · already in Pagewell: adds its exact days" : it.fillId ? " · already in Pagewell: fills in " + it.fillRows.length + (it.fillRows.length === 1 ? " day" : " days") + " you didn't log" : it.dupe ? " · already in Pagewell" : ""}</span></span>
         <select data-f="${i}" aria-label="Format">${["print", "kindle", "audio"].map(f => `<option value="${f}" ${it.format === f ? "selected" : ""}>${FMT[f]}</option>`).join("")}</select>
         <input class="imp-pages num" data-p="${i}" inputmode="numeric" placeholder="pages" aria-label="Pages" value="${it.pages > 0 ? it.pages : ""}" title="${it.pagesSource === "guess" ? "Estimated" : "Page count"}" ${it.pagesSource === "guess" ? 'data-guess="1"' : ""} ${it.format === "audio" ? "hidden" : ""}>
       </label>`).join("")}</div>`;
@@ -2388,16 +3323,26 @@ async function doImport() {
   picked.forEach((it, n) => {
     if (it.nofinish) { it.status = "finished"; delete it.nofinish; }
     if (it.status === "finished" && it.end && it.start > it.end) it.start = it.end;
+    if (it.change && !it.updateId) {
+      const { id, ...ub } = it.exBook;
+      if (it.change.end) { ub.status = "finished"; ub.end = it.change.end; if (ub.format !== "audio" && !(ub.pages > 0)) ub.pages = it.pages; logRows.push(...finishRows({ id, ...ub }, it, it.change.end)); }
+      if (it.change.rating) ub.rating = it.change.rating;
+      rows.push({ id, data: ub }); if (it.fillId) logRows.push(...it.fillRows);
+      return;
+    }
     if (it.fillId) { logRows.push(...it.fillRows); return; }
     if (it.updateId) {
       const ub = { ...it.updateBook, start: it.start, end: it.end, format: it.format === "audio" ? "audio" : it.updateBook.format, importedFrom: it.updateBook.importedFrom || it.src };
+      delete ub.id; if (it.change && it.change.rating) ub.rating = it.change.rating;
       delete ub.estimated; if (it.format !== "audio" && !(ub.pages > 0)) ub.pages = it.pages;
+      if (it.audioMin && !ub.audioMin) ub.audioMin = it.audioMin;
       rows.push({ id: it.updateId, data: ub }); logRows.push(...importLogs(it.updateId, { ...it, pages: ub.pages }));
       return;
     }
     const b = { title: it.title, author: it.author, format: it.format, status: it.status, start: it.start, startPage: 0, created: now + n, importedFrom: it.src };
     if (it.end && it.status === "finished") b.end = it.end;
     if (it.format !== "audio") b.pages = it.pages;
+    if (it.audioMin) b.audioMin = it.audioMin;
     if (it.rating) b.rating = it.rating;
     if (it.estimated) b.estimated = true;
     if (it.pagesSource) b.pagesSource = it.pagesSource;
@@ -2412,8 +3357,9 @@ async function doImport() {
   try {
     await col.bulk([...rows, ...logRows]);
     rows.forEach(r => { if (r.data && r.data.hundredId && r.data.status === "finished") markHundred(r.data.hundredId, r.data.format === "audio" ? "audio" : "read", true); });
-    const filledN = picked.filter(i => i.fillId).length;
-    impItems = []; $("imp-preview").innerHTML = `<p class="status">${rows.length ? `Imported ${rows.length} books` : ""}${rows.length && filledN ? " and " : ""}${filledN ? `filled in missing days for ${filledN} book${filledN === 1 ? "" : "s"}` : ""} (${logRows.length} days of reading). They're in the table below and in Stats.</p>`;
+    const filledN = picked.filter(i => i.fillId && !i.change).length, src = picked[0].src;
+    impItems = []; $("imp-preview").innerHTML = `<p class="status">${rows.length ? `Saved ${rows.length} book${rows.length === 1 ? "" : "s"}` : ""}${rows.length && filledN ? " and " : ""}${filledN ? `filled in missing days for ${filledN} book${filledN === 1 ? "" : "s"}` : ""} (${logRows.length} day${logRows.length === 1 ? "" : "s"} of reading). They're in the table below and in Stats.</p>`;
+    noteImport(src); showPreview();
   } catch (e) { $("imp-go").disabled = false; $("imp-msg").textContent = "Import stopped: " + ((e && e.message) || "unknown error") + ". You can run it again; nothing will be doubled."; }
 }
 async function readPicked(input, kind) {
@@ -2425,6 +3371,8 @@ document.querySelectorAll("#imp [data-src]").forEach(b => b.addEventListener("cl
   document.querySelectorAll("#imp [data-src]").forEach(x => x.setAttribute("aria-pressed", String(x === b && open)));
   ["gr", "lb", "kd", "au"].forEach(k => { $("steps-" + k).hidden = !(open && b.dataset.src === k); });
 }));
+$("imp-any").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; importAny(fs); });
+$("imp-share").hidden = !(NATIVE && /iPhone|iPod/.test(navigator.userAgent));
 $("imp-gr").addEventListener("change", e => readPicked(e.target, "goodreads"));
 $("imp-lb").addEventListener("change", e => readPicked(e.target, "libby"));
 $("imp-kd").addEventListener("change", e => readPicked(e.target, "kindle"));
@@ -2463,7 +3411,7 @@ renderAll();
 const SB = window.supabase ? window.supabase.createClient("https://aulsevmerzhjmhvijiib.supabase.co", "sb_publishable_iESM3YbPXwHlflYnK_BAEA__Vl99u5d", { auth: { persistSession: true, autoRefreshToken: true } }) : null;
 
 function makeCol(sb, userId) {
-  let docs = new Map(); const listeners = [];
+  let docs = new Map(), loaded = false; const listeners = [];
   const emit = () => { const snap = { docs: [...docs].map(([id, v]) => ({ id, data: () => v })) }; listeners.forEach(f => f(snap)); };
   async function load() {
     const all = []; let from = 0;
@@ -2472,10 +3420,10 @@ function makeCol(sb, userId) {
       if (error) throw error;
       all.push(...data); if (data.length < 1000) break; from += 1000;
     }
-    docs = new Map(all.map(r => [r.id, r.data])); emit();
+    docs = new Map(all.map(r => [r.id, r.data])); loaded = true; emit();
   }
   return {
-    load,
+    load, ready: () => loaded,
     doc: id => ({
       set: async data => {
         const { error } = await sb.from("docs").upsert({ user_id: userId, id, data, updated_at: new Date().toISOString() });
@@ -2543,6 +3491,7 @@ function startSync() {
     syncWidget();
     syncQuickActions();
     runPendingQuick();
+    runPendingFile();
   }, () => setStatus("Couldn't reach your saved log. Check your connection and reload."));
 }
 
@@ -2672,6 +3621,7 @@ if (NATIVE) {
   $("rem-on").addEventListener("change", saveRem);
   $("rem-time").addEventListener("change", saveRem);
 }
+$("set-audpages").addEventListener("change", e => { saveSettings({ ...settings, audioPages: e.target.checked }); renderAll(); syncWidget(); });
 $("set-spread").addEventListener("change", e => saveSettings({ ...settings, spread: e.target.checked }));
 $("rs-go").addEventListener("click", () => restoreFrom($("rs-text").value));
 $("rs-file").addEventListener("change", async e => {

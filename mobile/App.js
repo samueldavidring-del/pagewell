@@ -60,8 +60,26 @@ async function shareFile(filename, content) {
   const file = new File(Paths.cache, safe);
   if (file.exists) file.delete();
   file.create();
-  file.write(String(content || ""));
+  await file.write(String(content || ""));
   await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json", dialogTitle: "Save your Pagewell backup" });
+}
+
+// a picture made by the web app (base64 JPEG), handed to the share sheet
+async function shareImage(filename, data) {
+  const file = new File(Paths.cache, String(filename || "pagewell.jpg").replace(/[^\w.-]+/g, "-"));
+  if (file.exists) file.delete();
+  file.create();
+  await file.write(Uint8Array.from(atob(String(data || "")), c => c.charCodeAt(0)));
+  await Sharing.shareAsync(file.uri, { mimeType: "image/jpeg", UTI: "public.jpeg", dialogTitle: "Share from Pagewell" });
+}
+
+// a file sent here from the share menu (iOS puts a copy in the app's Inbox folder)
+async function readShared(url) {
+  const file = new File(url), name = decodeURIComponent(String(url).split("/").pop() || "export");
+  try {
+    if ((file.size || 0) > 30 * 1024 * 1024) throw new Error("too big");
+    return { name, data: await file.base64() };
+  } finally { if (/\/Inbox\//.test(url)) try { file.delete(); } catch {} }
 }
 
 const isAppPage = url => {
@@ -120,7 +138,7 @@ function Main() {
   const run = useCallback(js => { if (web.current) web.current.injectJavaScript(js + "; true;"); }, []);
   const callWeb = useCallback((method, arg) => {
     const js = `window.pagewellNative && window.pagewellNative.${method}(${arg === undefined ? "" : JSON.stringify(arg)})`;
-    if (loaded.current) run(js); else pending.current = js;
+    if (loaded.current) run(js); else pending.current = (pending.current ? pending.current + "; " : "") + js;
   }, [run]);
   const openTab = useCallback(tab => callWeb("openTab", tab), [callWeb]);
 
@@ -139,6 +157,19 @@ function Main() {
     return () => sub.remove();
   }, [onQuickAction]);
 
+  // an export sent from Files or Safari: read it, then show the import preview
+  useEffect(() => {
+    let last = "", at = 0; // iOS can report the same file twice on a cold start
+    const open = url => {
+      if (!/^file:/i.test(String(url || "")) || (url === last && Date.now() - at < 5000)) return;
+      last = url; at = Date.now();
+      readShared(url).then(f => callWeb("importFile", f)).catch(() => callWeb("fileFailed", "Couldn't open that file. Try again with Choose an export file, above."));
+    };
+    Linking.getInitialURL().then(open).catch(() => {});
+    const sub = Linking.addEventListener("url", e => open(e.url));
+    return () => sub.remove();
+  }, [callWeb]);
+
   // tapping the evening reminder opens the Today tab, whether the app was closed or not
   useEffect(() => {
     Notifications.getLastNotificationResponseAsync().then(r => { if (r) openTab((r.notification.request.content.data || {}).tab || "log"); }).catch(() => {});
@@ -150,6 +181,7 @@ function Main() {
     let msg; try { msg = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (msg.type === "haptic") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     else if (msg.type === "share") shareFile(msg.filename, msg.content).catch(() => run(`window.pagewellNative && window.pagewellNative.status("Couldn't open the share sheet. Try Copy backup instead.")`));
+    else if (msg.type === "shareImage") shareImage(msg.filename, msg.data).catch(() => run(`window.pagewellNative && window.pagewellNative.shareFailed()`));
     else if (msg.type === "scan") setScanning(true);
     else if (msg.type === "review") {
       try { if (await StoreReview.hasAction()) await StoreReview.requestReview(); } catch {}

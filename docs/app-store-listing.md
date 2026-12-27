@@ -12,6 +12,21 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 | Content rights | Yes, the app shows third-party content: book titles, page counts and covers from Open Library (openlibrary.org), which offers them for free use. |
 | Age rating | Answer "None" / "No" to every question → 4+ |
 
+## Version 1.2.0
+**What's New in This Version (4,000)**
+```
+• Goals: aim for books, pages, listening hours or reading days, by the day, week, month, year or your own dates. See how close you are and what it takes to get there.
+• Finish a book and Pagewell celebrates with you.
+• Share a picture of a finished book or a goal, in three styles: the cover, a stamped library card, or big and bold.
+• Count audiobooks toward pages: a new setting turns 50% of a 500-page audiobook into 250 pages.
+• Buy a book from its page through Bookshop.org, which supports independent bookstores. Pagewell earns a commission.
+• Easier imports: send a Goodreads, Kindle, Audible or Libby file to Pagewell from the Share menu. Importing a newer file adds new books and updates the ones you already have.
+• Listening time: log an audiobook's % and Pagewell works out the minutes. See your total listening time in Stats, switch the chart between pages and listening, and see the time on each book's page.
+• Real audiobook lengths: Pagewell looks up how long an audiobook is (thanks to Hardcover), uses the length from your Audible import, or lets you type it in. Otherwise it estimates from the page count.
+• Pagewell on the web: Settings now links to pagewellapp.com, where your log stays in sync.
+• Fixed: finishing a book no longer clears the audiobook % you logged that day.
+```
+
 ## Version 1.1.0 (changes from 1.0)
 The name, subtitle and keywords can only change when a new version is submitted. Paste these into the 1.1 version page; everything not listed here stays as it was.
 
@@ -48,7 +63,7 @@ No brand names (Goodreads, Kindle, Libby, Audible) in keywords: Apple rejects ot
 
 **Description (4,000)**
 ```
-Pagewell is a reading log built around one idea: read a little, most days. Instead of timing your sessions, it shows how many pages you read and how many days you showed up, so you can see your consistency grow week by week.
+Pagewell is a reading log built around one idea: read a little, every day. Instead of timing your sessions, it shows how many pages you read and how many days you showed up, so you can see your consistency grow week by week.
 
 LOG IN SECONDS
 • Type the page you're on, or your Kindle or audiobook %, and Pagewell works out what you read today
@@ -66,9 +81,15 @@ STAY CONSISTENT
 • Home Screen and Lock Screen widgets with your pages this week, the days you read and your streak
 • An optional evening reminder that names the books you're reading
 
+SET GOALS AND CELEBRATE
+• Aim for books, pages, listening hours or reading days, by the day, week, month, year or your own dates
+• See if you're on pace and what it takes to get there, with a streak for daily goals
+• Finish a book, enjoy the confetti, and share a picture with its cover and your stats
+
 BRING YOUR HISTORY
 • Import your library from a Goodreads export or your Libby timeline
 • Load the Kindle and Audible data you can request from Amazon to fill in the real days you read and listened
+• Import a newer file any time to add new books and mark the ones you've finished
 • You see every book before it's saved, and importing twice never creates duplicates
 
 FIND WHAT TO READ NEXT
@@ -77,10 +98,12 @@ FIND WHAT TO READ NEXT
 • Search almost any book to start it, with page counts and covers filled in for you
 
 PRIVATE BY DESIGN
-• No ads, no tracking and no social feed
+• No tracking and no social feed. You choose what to share
 • Your reading log is yours alone. Download a full backup or delete your account at any time from Settings
 
 Pagewell works on iPhone and on the web, and your log stays in sync between them.
+
+If you buy a book through a Bookshop.org link in the app, Pagewell earns a commission.
 ```
 
 | Field | Value |
