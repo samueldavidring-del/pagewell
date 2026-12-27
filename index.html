@@ -187,7 +187,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <div class="getapp" id="getApp" hidden>
       <img src="icons/icon-192.png" width="40" height="40" alt="">
       <p><b>Pagewell for iPhone</b><span class="muted">Widgets, reminders and a barcode scanner. Same account, same log.</span></p>
-      <a class="btn primary small" href="https://apps.apple.com/app/id6845225701" target="_blank" rel="noopener">Get the app</a>
+      <a class="btn primary small" href="https://apps.apple.com/app/apple-store/id6845225701?pt=128548692&amp;ct=website&amp;mt=8" target="_blank" rel="noopener">Get the app</a>
       <button class="getapp-x" type="button" id="getAppX" aria-label="Hide this">×</button>
     </div>
   </header>
@@ -383,7 +383,7 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
     <div id="linkApp" hidden data-own>
       <h3>Pagewell for iPhone</h3>
       <p class="muted">Adds Home Screen widgets, an evening reminder and a barcode scanner. Sign in with this same account and everything stays in sync.</p>
-      <div class="backup-row"><a class="btn" href="https://apps.apple.com/app/id6845225701" target="_blank" rel="noopener">Get it on the App Store</a></div>
+      <div class="backup-row"><a class="btn" href="https://apps.apple.com/app/apple-store/id6845225701?pt=128548692&amp;ct=website&amp;mt=8" target="_blank" rel="noopener">Get it on the App Store</a></div>
     </div>
     <div id="nativeReminder" hidden data-own>
       <h3>Evening reminder</h3>
@@ -1121,7 +1121,7 @@ const STORE_URL = "https://apps.apple.com/app/id6845225701";
   // Safari on iPhone already shows Apple's own banner (the apple-itunes-app tag above); Android has no app yet
   const homeScreen = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
   const appleBanner = /iPhone|iPod/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA|DuckDuckGo/.test(ua) && !homeScreen;
-  let closed = false; try { closed = localStorage.getItem(KEY) === "1"; } catch {}
+  let closed = false; try { closed = localStorage.getItem(KEY) === "1" || localStorage.getItem("pw-app-banner-closed") === "1"; } catch {}
   $("getApp").hidden = NATIVE || closed || appleBanner || /Android/.test(ua);
   $("getAppX").addEventListener("click", () => { $("getApp").hidden = true; try { localStorage.setItem(KEY, "1"); } catch {} });
 })();
@@ -4033,20 +4033,6 @@ else {
   s.src = "https://static.cloudflareinsights.com/beacon.min.js";
   s.setAttribute("data-cf-beacon", '{"token": "6c16677e3d7540b88295ca5c3c424adc"}');
   document.body.appendChild(s);
-
-  // "Get the iPhone app" banner, website only
-  try { if (localStorage.getItem("pw-app-banner-closed") === "1") return; } catch (e) {}
-  var b = document.createElement("div");
-  b.id = "appBanner";
-  b.style.cssText = "display:flex;align-items:center;gap:10px;justify-content:space-between;margin:12px auto 0;max-width:960px;padding:10px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:10px;font-size:15px;box-sizing:border-box;width:calc(100% - 24px)";
-  b.innerHTML = '<span><b>Pagewell is on the App Store.</b> Get the iPhone app for reminders and widgets.</span>' +
-    '<span style="display:flex;gap:6px;flex-shrink:0"><a class="btn small primary" href="https://apps.apple.com/app/apple-store/id6845225701?pt=128548692&ct=website&mt=8">Get the app</a>' +
-    '<button class="btn small" type="button" aria-label="Dismiss">\u2715</button></span>';
-  b.querySelector("button").onclick = function () {
-    b.remove();
-    try { localStorage.setItem("pw-app-banner-closed", "1"); } catch (e) {}
-  };
-  document.body.insertBefore(b, document.body.firstChild);
 })();
 </script>
 <!-- End Cloudflare Web Analytics -->
