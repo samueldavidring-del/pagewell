@@ -3684,6 +3684,7 @@ function renderFamily() {
   const form = `<form class="addform" id="kidForm" autocomplete="off"><b>${ed ? "Edit " + esc(ed.name) : "Add a child"}</b>
       <label class="field">First name or nickname<input id="kidName" maxlength="30" required value="${esc(ed ? ed.name : "")}"></label>
       <div class="field"><span>Color</span><div class="swatches" role="group" aria-label="Color">${KID_COLORS.map(c => `<button type="button" data-swatch="${c}" data-color="${c}" aria-label="${c}" aria-pressed="${c === fam.color}"><i></i></button>`).join("")}</div></div>
+      ${ed ? "" : `<label class="check"><input type="checkbox" id="kidOk" required> <span>I'm an adult, and I'm this child's parent or guardian.</span></label>`}
       <div class="backup-row"><button class="btn primary" type="submit">${ed ? "Save" : "Add"}</button><button class="btn" type="button" data-fam="cancel">Cancel</button>${ed && hasOther(ed) ? `<button class="btn" type="button" data-fam="leave">Leave this log</button>` : ""}${ed ? `<button class="btn danger" type="button" data-fam="delete">Delete</button>` : ""}</div>
       ${ed && peopleOf(ed).length ? `<div><b style="font-size:14px">People on this log</b><ul class="fin kids">${peopleOf(ed).map(p => `<li><span><span><b>${esc(p.name || "Parent")}</b><span class="muted">${p.role === "helper" ? "Helper" : "Parent"} · ${esc(p.email)}</span></span></span>${p.role === "helper" ? `<button class="btn small" type="button" data-remove="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button>` : ""}</li>`).join("")}</ul></div>` : ""}
       ${ed ? `<p class="hint">Deleting removes ${esc(ed.name)}'s log for ${peopleOf(ed).length ? "everyone on it" : "you"}. You can bring it back for 30 days.${hasOther(ed) ? " Leaving removes it from your account only." : ""}</p>` : ""}</form>`;
@@ -3728,6 +3729,7 @@ $("family").addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.id === "kidForm") {
     const name = $("kidName").value.trim(), color = fam.color, id = fam.edit; if (!name) { $("kidName").focus(); return; }
+    if (id === "new" && !$("kidOk").checked) { famSay("Tick the box to confirm you're the parent or guardian."); return; }
     if (id === "new") famDo(() => rpc("add_child", { child_name: name, child_color: color }), () => famSet({ edit: null, msg: name + "'s log is ready. Close Settings and tap " + name + " at the top to open it." }));
     else famDo(() => rpc("edit_child", { child: id, child_name: name, child_color: color }), () => famSet({ edit: null, msg: "Saved." }));
   } else if (e.target.id === "invForm") {
