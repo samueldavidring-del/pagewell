@@ -12,6 +12,18 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 | Content rights | Yes, the app shows third-party content: book titles, page counts and covers from Open Library (openlibrary.org), which offers them for free use. |
 | Age rating | Answer "None" / "No" to every question → 4+ |
 
+## Version 1.3.0
+**What's New in This Version (4,000)**
+```
+• Reading logs for your children: keep a separate log for each child inside your own account. Tap their name at the top to switch.
+• Picture books take one tap each time you read them, and rereads count.
+• Track minutes read for school reading logs, and set goals for books, minutes, pages or reading days.
+• Share a child's log with their other parent, so you can both add to it.
+• Invite helpers, like a grandparent or nanny. They can add books and log reading, and you can remove them at any time.
+• Your own reading log stays separate and private.
+```
+The description below has a new READ WITH YOUR KIDS section and a new line under PRIVATE BY DESIGN. Paste it in with this version.
+
 ## Version 1.2.0
 **What's New in This Version (4,000)**
 ```
@@ -86,6 +98,11 @@ SET GOALS AND CELEBRATE
 • See if you're on pace and what it takes to get there, with a streak for daily goals
 • Finish a book, enjoy the confetti, and share a picture with its cover and your stats
 
+READ WITH YOUR KIDS
+• Keep a separate log for each child in your own account
+• Log picture books with one tap, or track minutes for school
+• Share a child's log with their other parent, and invite grandparents or a nanny to help
+
 BRING YOUR HISTORY
 • Import your library from a Goodreads export or your Libby timeline
 • Load the Kindle and Audible data you can request from Amazon to fill in the real days you read and listened
@@ -99,7 +116,8 @@ FIND WHAT TO READ NEXT
 
 PRIVATE BY DESIGN
 • No tracking and no social feed. You choose what to share
-• Your reading log is yours alone. Download a full backup or delete your account at any time from Settings
+• Your own reading log is private. A child's log is shared only with the people you invite
+• Download a full backup or delete your account at any time from Settings
 
 Pagewell works on iPhone and on the web, and your log stays in sync between them.
 
@@ -133,6 +151,7 @@ The camera is used only to read book barcodes. Notifications are local and only 
 
 ## App privacy (privacy "nutrition label")
 - Do you collect data? **Yes**
+- **Contact Info → Name** (from 1.3: a child's first name or nickname, and what the family calls each person on a child's log): App Functionality · linked to the user · not used for tracking
 - **Contact Info → Email Address**: App Functionality · linked to the user · not used for tracking
 - **User Content → Other User Content** (reading log: books, progress, ratings, lists): App Functionality · linked · not tracking
 - **Identifiers → User ID** (account ID): App Functionality · linked · not tracking
