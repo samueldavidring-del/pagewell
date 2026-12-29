@@ -15,7 +15,7 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 ## Version 1.3.0
 **What's New in This Version (4,000)**
 ```
-• Reading logs for your children: keep a separate log for each child inside your own account. Tap their name at the top to switch.
+• Keep a reading log for each child, separate from yours and inside your own account. Tap their name at the top to switch.
 • Picture books take one tap each time you read them, and rereads count.
 • Track minutes read for school reading logs, and set goals for books, minutes, pages or reading days.
 • Share a child's log with their other parent, so you can both add to it.
