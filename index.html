@@ -263,6 +263,18 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max
 input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .field[hidden] { display: none; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.libform { display: grid; gap: 10px; justify-items: stretch; }
+.libform > .btn { justify-self: start; }
+.libform [hidden], .libform[hidden] { display: none; }
+.libhits { display: grid; gap: 8px; justify-items: start; }
+.libhits:empty { display: none; }
+.libsteps { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14.5px; }
+.libsteps .btn { margin-top: 6px; }
+.liblist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.liblist li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.liblab { font-size: 13px; font-weight: 600; color: var(--muted); }
+#bvLib { display: grid; gap: 10px; justify-items: start; }
+#bvLib > .libform { justify-self: stretch; }
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 </style>
 <section class="view" id="v-log" role="tabpanel">
@@ -399,6 +411,8 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
     <h3>Audiobooks</h3>
     <label class="check"><input type="checkbox" id="set-audpages"> Count audiobooks toward pages read</label>
     <p class="muted">On: listening to 50% of a 500-page book counts as 250 pages, in your stats and your goals, for past books too. Off: audiobooks only count as listening time and finished books.</p>
+    <div data-own><h3>Your libraries</h3>
+    <div id="setLib" class="libform"></div></div>
     <h3>Back up your data</h3>
     <p class="muted">Download everything (books, daily entries and settings) as one file. Keep it somewhere safe, or load it back in below.<span id="kidBackup" hidden> This is your own log. To back up a child's, tap their name at the top first, then come back here.</span></p>
     <div class="backup-row">
@@ -1619,6 +1633,7 @@ function openBook(id) {
       <p class="bv-note" id="bvNote">${estAll ? "No daily entries for this book, so its pages are spread evenly from start to finish." : "Hover or tap a bar for that " + unit + "."}</p>
     </div>
     <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; daily entries</button>${b.status === "finished" && b.end ? `<button class="btn" type="button" id="bvShare">Share</button>` : ""}${b.status !== "reading" ? `<button class="btn" type="button" id="bvReopen">Back to reading</button>` : ""}</div>
+    ${libbyBox()}
     ${buyBox()}`;
   bvId = id; showBookView(b.title, b.author);
 }
@@ -1658,12 +1673,114 @@ async function fillBuy(title, author) {
   let i = ""; try { i = await findIsbn(title, author); } catch {}
   if (i && box.isConnected) { $("bvBuyLink").href = shopUrl(i); box.hidden = false; } // still the same book's page
 }
+// ---------- Find in Libby ----------
+// Opens Libby's own search for the book at the reader's library. Libby names each library with a short code
+// (plcmc for Charlotte Mecklenburg), and that code is the first part of the library's overdrive.com address.
+// Libby doesn't document this link format, so if the button ever stops working, look at libbyUrl first.
+// Saved in your own settings as libs: [{ c: code, n: name }]. Children's logs use yours, so there's one place to set them up.
+// Every code in LIBRARIES was opened in Libby and showed that library (Dec 29, 2026). Check a new one the same way.
+const LIBRARIES = [
+  ["austinlibrary", "Austin Public Library", "Austin", "texas"], ["bpl", "Boston Public Library", "Boston", "massachusetts"],
+  ["brooklyn", "Brooklyn Public Library", "Brooklyn", "new york nyc"], ["plcmc", "Charlotte Mecklenburg Library", "Charlotte", "north carolina cml"],
+  ["chipublib", "Chicago Public Library", "Chicago", "illinois"], ["clevnet", "CLEVNET", "CLEVNET", "cleveland ohio"],
+  ["dallaslibrary", "Dallas Public Library", "Dallas", "texas"], ["denver", "Denver Public Library", "Denver", "colorado"],
+  ["dclibrary", "District of Columbia Public Library", "DC", "washington dc"], ["freelibrary", "Free Library of Philadelphia", "Philadelphia", "pennsylvania"],
+  ["phoenix", "Greater Phoenix Digital Library", "Phoenix", "arizona"], ["kcls", "King County Library System", "King County", "washington seattle"],
+  ["lapl", "Los Angeles Public Library", "Los Angeles", "california la"], ["nashville", "Nashville Public Library", "Nashville", "tennessee"],
+  ["nypl", "New York Public Library", "New York", "nyc manhattan bronx staten island"], ["ocls", "Orange County Library System", "Orange County", "orlando florida"],
+  ["sfpl", "San Francisco Public Library", "San Francisco", "california sf"], ["spl", "Seattle Public Library", "Seattle", "washington"]
+];
+const libsIn = v => (v && Array.isArray(v.libs) ? v.libs : []).filter(l => l && /^[a-z0-9][a-z0-9-]*$/.test(l.c || ""));
+let myLibs = [];
+function libbyUrl(code, title, author) {
+  const last = lastName(author), q = (mainTitle(title) + " " + (/^(jr|sr|i{1,3}|iv)\.?$/.test(last) ? "" : last)).replace(/[\/\\?#%&"“”]+/g, " ").replace(/\s+/g, " ").trim();
+  return "https://libbyapp.com/search/" + code + "/search/query-" + encodeURIComponent(q) + "/page-1";
+}
+// the library's code from a pasted overdrive.com or libbyapp.com address, or "" if there isn't one
+function libFromLink(text) {
+  const m = String(text || "").trim().toLowerCase().match(/(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(\/[^\s?#]*)?/); if (!m) return "";
+  const host = m[1], path = m[2] || "";
+  if (/^(www\.)?libbyapp\.com$/.test(host)) return (path.match(/^\/(?:library|search)\/([a-z0-9][a-z0-9-]*)/) || [])[1] || "";
+  const sub = (host.match(/^([a-z0-9][a-z0-9-]*)\.overdrive\.com$/) || [])[1] || "";
+  return /^(www|link|help|api|company|developer|marketplace|share|resources|static|m)$/.test(sub) ? "" : sub;
+}
+const libForm = p => `<div class="libform" data-libform="${p}">
+  <label class="field">Your library's name or city<input id="${p}Q" autocomplete="off" enterkeyhint="search" maxlength="60"></label>
+  <div class="libhits" id="${p}Hits"></div>
+  <button class="btn small" type="button" data-lib="other" data-p="${p}" id="${p}Other">My library isn't listed</button>
+  <div class="libform" id="${p}Steps" hidden>
+    <p class="hint">OverDrive, the company behind Libby, has a list of every library that uses it.</p>
+    <ol class="libsteps"><li>Look up your library.<br><button class="btn" type="button" data-lib="find" data-p="${p}">Open OverDrive's list ↗</button></li>
+    <li>Next to your library, tap <b>See Digital Collection</b>. When its page opens, copy the web address.</li>
+    <li>Come back and paste it here.</li></ol>
+    <label class="field">Library's web address<input id="${p}Link" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourlibrary.overdrive.com"></label>
+    <label class="field">Name to show on the button<input id="${p}Name" autocomplete="off" maxlength="24"></label>
+    <div class="backup-row"><button class="btn primary" type="button" data-lib="save" data-p="${p}">Save library</button></div>
+  </div>
+  <p class="status" id="${p}Msg" role="status"></p></div>`;
+const libbyBox = () => `<div id="bvLib"></div>`;
+let bvBook = null;
+function fillLibby(open, fresh) {
+  const box = $("bvLib"); if (!box || !bvBook) return;
+  const link = (l, text) => `<a class="btn" href="${esc(libbyUrl(l.c, bvBook.title, bvBook.author))}" target="_blank" rel="noopener"${text === l.n ? ` aria-label="Find in Libby at ${esc(l.n)}"` : ""}>${esc(text)}</a>`;
+  if (myLibs.length) box.innerHTML = (myLibs.length === 1 ? link(myLibs[0], "Find in Libby") : `<div class="liblab">Find in Libby at</div><div class="backup-row">${myLibs.map(l => link(l, l.n)).join("")}</div>`) + (fresh ? `<p class="hint">Use more than one library? Add the others in Settings.</p>` : "");
+  else if (!open) box.innerHTML = `<button class="btn" type="button" data-lib="setup">Find in Libby</button>`;
+  else if (kid) box.innerHTML = `<p class="hint">First, choose your library. Close this book, tap <b>You</b> at the top, then open Settings. It works for every log after that.</p>`;
+  else box.innerHTML = `<h3>Choose your library</h3><p class="hint">You only do this once.</p>${libForm("bl")}`;
+}
+function renderLibSetting(adding) {
+  $("setLib").innerHTML = (myLibs.length ? `<p class="muted">Each book has a Find in Libby button for these.</p><ul class="liblist">${myLibs.map(l => `<li><span><b>${esc(l.n)}</b><br><span class="muted">${esc(l.c)}.overdrive.com</span></span><button class="btn small" type="button" data-lib="remove" data-c="${esc(l.c)}" aria-label="Remove ${esc(l.n)}">Remove</button></li>`).join("")}</ul>`
+    : `<p class="muted">Adds a Find in Libby button to every book, so you can see if your library has it.</p>`)
+    + (adding || !myLibs.length ? libForm("sl") : `<div class="backup-row"><button class="btn" type="button" data-lib="add">Add another library</button></div>`);
+}
+async function saveLibs(list) {
+  if (kid) return false;
+  const next = { ...settings, libs: list }; await saveSettings(next);
+  if (settings !== next && JSON.stringify(libsIn(settings)) !== JSON.stringify(list)) return false;
+  myLibs = list; return true;
+}
+async function addLib(p, c, n) {
+  const msg = $(p + "Msg");
+  if (myLibs.some(l => l.c === c)) { msg.textContent = "You've already added that library."; return; }
+  if (!(await saveLibs([...myLibs, { c, n }]))) { msg.textContent = "Pagewell is still loading your log. Try that again in a moment."; return; }
+  if (p === "bl") { fillLibby(false, true); const a = $("bvLib").querySelector("a"); if (a) a.focus(); } else { renderLibSetting(); const a = $("setLib").querySelector('[data-lib="add"]'); if (a) a.focus(); }
+}
+function showLibHits(p) {
+  const words = normT($(p + "Q").value).split(" ").filter(w => w && !/^(public|library|libraries|the|of|county|city)$/.test(w));
+  const hits = words.length ? LIBRARIES.filter(([c, n, , k]) => { const t = (normT(n) + " " + k).split(" "); return words.every(w => t.some(x => x.startsWith(w))); }) : [];
+  $(p + "Hits").innerHTML = hits.map(([c, n]) => `<button class="btn" type="button" data-lib="pick" data-p="${p}" data-c="${c}">${esc(n)}</button>`).join("");
+  $(p + "Msg").textContent = words.length && !hits.length && $(p + "Steps").hidden ? "Not in Pagewell's list. Tap My library isn't listed to add it." : "";
+}
+async function onLibClick(e) {
+  const t = e.target.closest("[data-lib]"); if (!t) return;
+  const act = t.dataset.lib, p = t.dataset.p;
+  if (act === "setup") { fillLibby(true); if ($("blQ")) $("blQ").focus(); return; }
+  if (act === "add") { renderLibSetting(true); $("slQ").focus(); return; }
+  if (act === "remove") { await saveLibs(myLibs.filter(l => l.c !== t.dataset.c)); renderLibSetting(); return; }
+  if (act === "pick") { const l = LIBRARIES.find(x => x[0] === t.dataset.c); await addLib(p, l[0], l[2]); return; }
+  if (act === "other") { $(p + "Steps").hidden = false; t.hidden = true; $(p + "Msg").textContent = ""; return; }
+  if (act === "find") {
+    const q = $(p + "Q").value.trim(), a = document.createElement("a");
+    a.href = "https://www.overdrive.com/libraries" + (q ? "?q=" + encodeURIComponent(q) : ""); a.target = "_blank"; a.rel = "noopener"; a.click(); return;
+  }
+  const code = libFromLink($(p + "Link").value);
+  if (!code) { $(p + "Msg").textContent = "That isn't a library's address. It should look like yourlibrary.overdrive.com. Make sure your library's own page has finished opening before you copy it."; return; }
+  const known = LIBRARIES.find(x => x[0] === code);
+  await addLib(p, code, $(p + "Name").value.trim() || (known ? known[2] : code));
+}
+const onLibType = e => { const m = /^(bl|sl)Q$/.exec(e.target.id); if (m) showLibHits(m[1]); };
+$("bookView").addEventListener("input", onLibType);
+$("setLib").addEventListener("input", onLibType);
+$("bookView").addEventListener("click", onLibClick);
+$("setLib").addEventListener("click", onLibClick);
 function showBookView(title, author) {
+  bvBook = { title, author };
   bvReturn = document.activeElement;
   $("bookView").hidden = false; $("bvBack").hidden = false; document.body.style.overflow = "hidden";
   $("bookView").scrollTop = 0;
   $("bvClose").focus();
   fillBlurb(title, author);
+  fillLibby();
   fillBuy(title, author);
 }
 // a book on the list that isn't in the log yet: what it is, why it was picked, and a way to start it
@@ -1676,10 +1793,11 @@ function openPreview(hid) {
       <button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div>
     ${blurbBox()}
     <div class="bv-actions"><button class="btn primary" type="button" id="bvStart" data-hid="${esc(hid)}">Start this book</button></div>
+    ${libbyBox()}
     ${buyBox()}`;
   showBookView(h.t, h.a);
 }
-function openSettings() { if (kidsOn && !joinCode) Promise.all([loadKids(), loadSent()]).then(() => { if (!fam.edit && !fam.pick && !fam.link && !fam.join) renderFamily(); }); $("settings").hidden = false; $("setBack").hidden = false; document.body.style.overflow = "hidden"; $("setClose").focus(); }
+function openSettings() { renderLibSetting(); if (kidsOn && !joinCode) Promise.all([loadKids(), loadSent()]).then(() => { if (!fam.edit && !fam.pick && !fam.link && !fam.join) renderFamily(); }); $("settings").hidden = false; $("setBack").hidden = false; document.body.style.overflow = "hidden"; $("setClose").focus(); }
 function closeSettings() { $("settings").hidden = true; $("setBack").hidden = true; document.body.style.overflow = ""; $("openSettings").focus(); }
 $("openSettings").addEventListener("click", openSettings);
 $("setClose").addEventListener("click", closeSettings);
@@ -3661,7 +3779,8 @@ function openPicture(id) {
     <div class="figs"><div class="fig1"><span class="v">${fmtN(b.reads)}</span><span class="l">${b.reads === 1 ? "time read" : "times read"}</span></div><div class="fig1"><span class="v">${fmtN(list.length)}</span><span class="l">${list.length === 1 ? "day" : "different days"}</span></div>
       <div class="fig1"><span class="v" style="font-size:1.1rem">${b.reads ? esc(nice(b.start)) : "—"}</span><span class="l">first read</span></div><div class="fig1"><span class="v" style="font-size:1.1rem">${b.reads ? esc(nice(b.end)) : "—"}</span><span class="l">last read</span></div></div>
     ${list.length ? `<ul class="fin">${list.slice(0, 30).map(([d, n]) => `<li><span>${esc(nice(d))}</span><span class="num muted">${n > 1 ? "×" + n : ""}</span></li>`).join("")}</ul>` : ""}
-    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; reads</button></div>`;
+    <div class="bv-actions"><button class="btn" type="button" id="bvEdit">Edit book &amp; reads</button></div>
+    ${libbyBox()}`;
   bvId = id; bvBuckets = []; showBookView(b.title, b.author);
 }
 const pictureEditor = (b, es) => `<form class="editor" id="edForm">
@@ -3854,6 +3973,7 @@ function startSync() {
       if (!tgt) continue; if (v) tgt[id] = v; else delete tgt[id];
     }
     books = nb; logs = nl; mins = nm;
+    if (!kid) myLibs = libsIn(settings);
     if (first && kid) { first = false; setStatus("Showing " + whose() + " log."); }
     else if (first) {
       first = false;
@@ -3958,7 +4078,7 @@ $("del-go").addEventListener("click", async () => {
 async function onSession(session) {
   if (recovering) return;
   if (!session) {
-    if (col) col.close(); col = null; uid = null; kid = null; kids = []; applyProfile(); $("acct").hidden = true; $("delAcct").hidden = true; $("delSignedOut").hidden = false; showAuth(true); return;
+    if (col) col.close(); col = null; uid = null; kid = null; kids = []; myLibs = []; applyProfile(); $("acct").hidden = true; $("delAcct").hidden = true; $("delSignedOut").hidden = false; showAuth(true); return;
   }
   $("delAcct").hidden = false; $("delSignedOut").hidden = true;
   if (uid === session.user.id) return;

@@ -21,6 +21,7 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 • Share a child's log with their other parent, so you can both add to it.
 • Invite helpers, like a grandparent or nanny. They can add books and log reading, and you can remove them at any time.
 • Your own reading log stays separate and private.
+• Find in Libby: choose your libraries once, then open any book in Libby to see if they have it.
 ```
 The description below has a new READ WITH YOUR KIDS section and a new line under PRIVATE BY DESIGN. Paste it in with this version.
 
