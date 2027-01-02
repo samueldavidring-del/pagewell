@@ -101,8 +101,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .restore { width: 100%; min-height: 90px; font: 13px/1.4 var(--f-mono); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--ink); }
 .suggest-wrap { position: relative; display: grid; gap: 6px; }
 .title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#aScan { flex: none; white-space: nowrap; }
 #aScan svg { vertical-align: -3px; margin-right: 2px; }
-.suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 340px; overflow: auto; }
+.suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 340px; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.suggest-wrap:not(:focus-within) .suggest { max-height: min(55vh, 480px); }
 .suggest li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: grid; gap: 2px; }
 .suggest li[aria-selected="true"], .suggest li:hover { background: var(--bg); }
 .suggest li b { font-size: 15px; color: var(--ink); }
@@ -1484,17 +1486,25 @@ function localByAuthor(q, title) {
   const n = normT(q), t = normT(title); if (!n) return [];
   return CATALOG.filter(b => normT(b.a).includes(n) && (!t || normT(b.t).includes(t))).slice(0, 6).map(sugRow);
 }
+// asks again if the first try fails or takes too long, and uses whichever answers first
+function searchTwice(url) {
+  const get = () => fetch(url).then(r => { if (!r.ok) throw new Error("search " + r.status); return r.json(); });
+  const first = get();
+  const second = new Promise((ok, no) => {
+    let sent = false, done = false; const go = () => { if (sent || done) return; sent = true; get().then(ok, no); };
+    setTimeout(go, 2500); first.then(() => { done = true; }, () => setTimeout(go, 300));
+  });
+  return Promise.any([first, second]);
+}
 async function remoteSearch(params, limit, keep) {
-  const r = await fetch("https://openlibrary.org/search.json?" + params + "&fields=title,author_name,first_publish_year,number_of_pages_median,edition_count,cover_i&limit=" + limit);
-  if (!r.ok) throw new Error("search " + r.status);
-  const j = await r.json();
+  const j = await searchTwice("https://openlibrary.org/search.json?" + params + "&fields=title,author_name,first_publish_year,number_of_pages_median,edition_count,cover_i&limit=" + limit);
   return (j.docs || []).filter(d => d.title).sort((a, b) => (b.edition_count || 0) - (a.edition_count || 0)).slice(0, keep)
     .map(d => ({ t: d.title, a: (d.author_name || []).slice(0, 2).join(" & "), y: d.first_publish_year ? String(d.first_publish_year) : "", pages: d.number_of_pages_median || 0, cover: d.cover_i || 0 }));
 }
 const remoteMatches = q => remoteSearch("q=" + encodeURIComponent(q), 12, 8);
 // the * matches a name that is still being typed
 const plainWords = v => v.replace(/[^\p{L}\p{N}'’. -]+/gu, " ").trim();
-const remoteByAuthor = (q, title) => remoteSearch("author=" + encodeURIComponent(plainWords(q) + "*") + (plainWords(title) ? "&title=" + encodeURIComponent(plainWords(title)) : ""), 30, 20);
+const remoteByAuthor = (q, title) => remoteSearch("author=" + encodeURIComponent(plainWords(q) + "*") + (plainWords(title) ? "&title=" + encodeURIComponent(plainWords(title)) : ""), 50, 40);
 function onSugType(e) {
   const box = e.target, byAuthor = box.id === "aAuthor", q = box.value.trim(), title = byAuthor ? $("aTitle").value.trim() : "";
   sugBox = box; clearTimeout(sugTimer); const seq = ++sugSeq;
@@ -1505,7 +1515,7 @@ function onSugType(e) {
     try {
       const remote = await (byAuthor ? remoteByAuthor(q, title) : remoteMatches(q));
       if (seq !== sugSeq) return;
-      const seen = new Set(), merged = [...local, ...remote].filter(b => { const k = normT(b.t) + "|" + lastName(b.a); return !seen.has(k) && seen.add(k); }).slice(0, byAuthor ? 15 : 9);
+      const seen = new Set(), merged = [...local, ...remote].filter(b => { const k = normT(b.t) + "|" + lastName(b.a); return !seen.has(k) && seen.add(k); }).slice(0, byAuthor ? 30 : 9);
       showSug(merged, merged.length ? "" : "No matches. You can still type the title and author yourself.");
     } catch { if (seq === sugSeq) showSug(local, "Couldn't search online. You can still type the title and author yourself."); }
   }, 300);
@@ -1534,8 +1544,14 @@ function onSugKey(e) {
 ["aTitle", "aAuthor"].forEach(id => {
   $(id).addEventListener("input", onSugType);
   $(id).addEventListener("keydown", onSugKey);
-  $(id).addEventListener("blur", () => { sugSeq++; clearTimeout(sugTimer); setTimeout(() => { if (sugBox.id === id && document.activeElement !== sugBox) hideSug(); }, 150); });
 });
+// The list outlives the keyboard, so you can close it and scroll. Tapping or moving anywhere else closes the list.
+function closeSug(e) {
+  if (e.target === sugBox || (e.target.closest && e.target.closest("#aSuggest"))) return;
+  clearTimeout(sugTimer); sugSeq++; if (!$("aSuggest").hidden) hideSug();
+}
+document.addEventListener("pointerup", closeSug); // a scroll ends in pointercancel, so it doesn't count
+document.addEventListener("focusin", closeSug);
 $("addForm").addEventListener("submit", e => {
   e.preventDefault();
   const title = $("aTitle").value.trim(); if (!title) return;
