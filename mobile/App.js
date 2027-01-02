@@ -134,12 +134,30 @@ function Main() {
   // a call into the web app made before the page has loaded waits here until it has
   const pending = useRef(null);
   const loaded = useRef(false);
+  const lastCall = useRef(null);
+  // which copy of the web view is showing; a new number replaces it with a fresh one
+  const [page, setPage] = useState(0);
+  const livePage = useRef(0);
 
   const run = useCallback(js => { if (web.current) web.current.injectJavaScript(js + "; true;"); }, []);
   const callWeb = useCallback((method, arg) => {
     const js = `window.pagewellNative && window.pagewellNative.${method}(${arg === undefined ? "" : JSON.stringify(arg)})`;
-    if (loaded.current) run(js); else pending.current = (pending.current ? pending.current + "; " : "") + js;
+    if (loaded.current) { lastCall.current = { js, at: Date.now() }; run(js); } else pending.current = (pending.current ? pending.current + "; " : "") + js;
   }, [run]);
+
+  // iOS shuts down the page to save memory while the app sits in the background. reload() can't bring
+  // it back (the page came from a string, not an address) and leaves a white screen with a spinner,
+  // so start a fresh web view. Removing the old one reports another shutdown: ignore all but the live one.
+  const restartPage = useCallback(from => {
+    if (from !== livePage.current) return;
+    livePage.current = from + 1;
+    loaded.current = false;
+    // a quick action or reminder tap that reopened the app may have gone to the dead page: send it again, once
+    const c = lastCall.current;
+    lastCall.current = null;
+    if (c && Date.now() - c.at < 10000) pending.current = c.js + (pending.current ? "; " + pending.current : "");
+    setPage(from + 1);
+  }, []);
   const openTab = useCallback(tab => callWeb("openTab", tab), [callWeb]);
 
   // quick actions: tapping a book opens its log entry; "Start a book" opens the add form
@@ -211,6 +229,7 @@ function Main() {
         </View>
       ) : (
         <WebView
+          key={page}
           ref={web}
           source={{ html: WEB, baseUrl: SITE }}
           originWhitelist={["*"]}
@@ -230,7 +249,7 @@ function Main() {
           }}
           onLoadStart={() => { loaded.current = false; }}
           onLoadEnd={() => { loaded.current = true; if (pending.current) { run(pending.current); pending.current = null; } }}
-          onContentProcessDidTerminate={() => web.current && web.current.reload()}
+          onContentProcessDidTerminate={() => restartPage(page)}
           onError={() => setFailed(true)}
         />
       )}
