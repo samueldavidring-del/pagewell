@@ -22,6 +22,11 @@ Paste these into App Store Connect. Character counts were checked against Apple'
 • Invite helpers, like a grandparent or nanny. They can add books and log reading, and you can remove them at any time.
 • Your own reading log stays separate and private.
 • Find in Libby: choose your libraries once, then open any book in Libby to see if they have it.
+• Shuffle your reading list: keep the books you like and swap the rest for new ideas.
+• Not for me: take a book off your lists for good. Changed your mind? Put it back any time.
+• Your own list and the Classic 100 now sit side by side in the new Lists tab.
+• Can't remember the title? Type the author's name to see their books.
+• See everything you've read or listened to on a list with one tap, and less text at the top of every page.
 ```
 The description below has a new READ WITH YOUR KIDS section and a new line under PRIVATE BY DESIGN. Paste it in with this version.
 
@@ -112,6 +117,7 @@ BRING YOUR HISTORY
 
 FIND WHAT TO READ NEXT
 • Answer five quick questions and get a list of 10, 20, 50 or 100 books chosen around your tastes and the books you've already read, with a reason for every pick
+• Keep the ones you like and shuffle the rest for new ideas
 • Or work through the Classic 100, a hundred books worth a lifetime
 • Search almost any book to start it, with page counts and covers filled in for you
 
