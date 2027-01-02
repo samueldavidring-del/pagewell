@@ -183,7 +183,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <div class="topbar"><h1>Pagewell</h1>
       <button class="cog" type="button" id="openSettings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
-    <p class="lede" data-own>Your reading log. Record where you are each day, see how many pages and books you got through in any stretch, and work your way down the hundred.</p>
+    <p class="lede" id="intro" hidden>Your reading log. Record where you are each day, see how many pages and books you got through in any stretch, and find what to read next.</p>
     <div class="getapp" id="getApp" hidden>
       <img src="icons/icon-192.png" width="40" height="40" alt="">
       <p><b>Pagewell for iPhone</b><span class="muted">Widgets, reminders and a barcode scanner. Same account, same log.</span></p>
@@ -196,7 +196,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <button class="tab" role="tab" data-tab="log" aria-selected="true">Today</button>
     <button class="tab" role="tab" data-tab="stats" aria-selected="false">Stats</button>
     <button class="tab" role="tab" data-tab="books" aria-selected="false">All books</button>
-    <button class="tab" role="tab" data-tab="hundred" aria-selected="false" data-own>The Hundred Shelf</button>
+    <button class="tab" role="tab" data-tab="hundred" aria-selected="false" data-own>Lists</button>
   </nav></div>
   <p class="status" id="status" style="margin:10px 0 0">Loading your reading log…</p>
   <form class="auth" id="auth" hidden>
@@ -291,10 +291,10 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
   <form class="addform" id="addForm" autocomplete="off">
     <h2 style="font-size:1.15rem" id="addTitle">Start a book</h2>
     <div class="grid2">
-      <div class="field suggest-wrap" style="grid-column:1/-1"><span class="title-row"><label for="aTitle">Title</label><button class="btn small" type="button" id="aScan" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scan barcode</button></span>
-        <input id="aTitle" required placeholder="Search any book by title or author" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aSuggest" autocomplete="off" spellcheck="false">
+      <div class="field suggest-wrap" style="grid-column:1/-1"><span class="title-row"><label for="aTitle">Find a book by title or author</label><button class="btn small" type="button" id="aScan" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scan barcode</button></span>
+        <input id="aTitle" required placeholder="Start typing either one" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aSuggest" autocomplete="off" spellcheck="false">
         <ul class="suggest" id="aSuggest" role="listbox" hidden></ul></div>
-      <label class="field">Author<input id="aAuthor"></label>
+      <div class="field suggest-wrap"><label for="aAuthor">Author</label><input id="aAuthor" placeholder="Type a name to see their books" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aSuggest" autocomplete="off" spellcheck="false"></div>
       <label class="field">Format<select id="aFormat"><option value="print">Paperback / hardcover</option><option value="kindle">Kindle</option><option value="audio">Audiobook</option></select></label>
       <label class="field" id="aPagesWrap"><span id="aPagesL">Pages in the book</span><input id="aPages" type="number" min="1" inputmode="numeric"></label>
       <label class="field" id="aStartPageWrap">Already on page<input id="aStartPage" type="number" min="0" inputmode="numeric" value="0"></label>
@@ -438,7 +438,9 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
       <p class="status" id="del-msg" role="status"></p>
     </div>
     <p class="muted" id="delSignedOut" data-own>Sign in to delete your account.</p>
-    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Pagewell · web version 2026.12.22</p>
+    <h3>About Pagewell</h3>
+    <p class="muted">Your reading log. Record where you are each day, see how many pages and books you got through in any stretch, and find what to read next.</p>
+    <p class="muted" id="appVersion" style="margin-top:16px;font-size:12px">Pagewell · web version 2027.01.02</p>
   </div>
 </div>
 <div class="bv-back" id="bvBack" hidden></div>
@@ -655,29 +657,53 @@ li.done .t2 b { color: var(--muted); }
 .tog svg, .act svg { width: 14px; height: 14px; flex: none; }
 .tog.read[aria-pressed="true"] { background: var(--read-soft); color: var(--read); border-color: var(--read); }
 .tog.audio[aria-pressed="true"] { background: var(--audio-soft); color: var(--audio); border-color: var(--audio); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; max-width: 420px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+.seg button { border: 0; background: none; border-radius: 8px; min-height: 40px; font: 600 14px var(--f-body); color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--read-soft); color: var(--read); }
+#wizard { scroll-margin-top: 76px; }
+.pitch { position: relative; background: var(--read-soft); border-radius: 12px; padding: 14px 48px 14px 16px; display: grid; gap: 6px; font-size: 14.5px; }
+.pitch h3 { margin: 0; font: 400 1.15rem var(--f-display); } .pitch p { margin: 0; max-width: 62ch; }
+.pitch [data-peek] { font-weight: 600; }
+.pitch .getapp-x { position: absolute; top: 6px; right: 6px; margin: 0; }
+.act.keep[aria-pressed="true"] { background: var(--read-soft); color: var(--read); border-color: var(--read); }
+@media (max-width: 560px) {
+  li.book { position: relative; }
+  li.book:has(.cskip) .t2 { padding-right: 36px; }
+  .act.cskip { position: absolute; top: 6px; right: 0; width: 40px; height: 40px; padding: 0; justify-content: center; border: 0; background: none; }
+  .act.cskip span, .act.cskip svg { display: none; } .act.cskip::before { content: "×"; font-size: 20px; line-height: 1; }
+}
+li.book.gone { grid-template-columns: minmax(0, 1fr) auto; color: var(--muted); font-size: 14px; }
+li.book.gone .acts { grid-column: auto; }
+.listbar .lmsg { flex: 1 1 100%; color: var(--read); font-weight: 600; } .listbar .lmsg:empty { display: none; }
 .act.on { color: var(--kindle); border-color: var(--kindle); background: var(--kindle-soft); }
 @media (max-width: 560px) { .ledger { gap: 8px; } .meter { padding: 10px; } .meter .n2 { font-size: 1.1rem; } li.book { grid-template-columns: 2rem minmax(0, 1fr); } .acts { grid-column: 2; justify-content: flex-start; } }
 </style>
 <section class="view" id="v-hundred" role="tabpanel" hidden>
-  <div class="listbar" id="listbar"></div>
+  <div class="seg" role="group" aria-label="Which list" id="seg">
+    <button type="button" data-view="mine" aria-pressed="false">My list</button>
+    <button type="button" data-view="classic" aria-pressed="true">Classic 100</button>
+  </div>
   <div class="card wizard" id="wizard" hidden></div>
-  <p class="lede" id="hlede">One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap a title to see what it's about, <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.</p>
+  <div class="pitch" id="pitch" hidden></div>
+  <div class="listbar" id="listbar"></div>
   <div class="ledger" id="hledger" aria-live="polite">
     <div class="meter m-read"><span class="lab">Read</span><span class="n2" id="c-read">0<small>/100</small></span><div class="bar"><i id="b-read"></i></div></div>
     <div class="meter m-audio"><span class="lab">Listened</span><span class="n2" id="c-audio">0<small>/100</small></span><div class="bar"><i id="b-audio"></i></div></div>
-    <div class="meter m-any"><span class="lab">Either</span><span class="n2" id="c-any">0<small>/100</small></span><div class="bar"><i id="b-any"></i></div></div>
+    <div class="meter m-any"><span class="lab">Done</span><span class="n2" id="c-any">0<small>/100</small></span><div class="bar"><i id="b-any"></i></div></div>
   </div>
   <div class="hcontrols" id="hcontrols">
     <div class="chips" role="group" aria-label="Show">
       <button class="fchip" data-f="all" aria-pressed="true">All</button>
       <button class="fchip" data-f="todo" aria-pressed="false">Not yet</button>
+      <button class="fchip" data-f="done" aria-pressed="false">Done</button>
       <button class="fchip" data-f="read" aria-pressed="false">Read</button>
       <button class="fchip" data-f="audio" aria-pressed="false">Listened</button>
+      <button class="fchip" data-f="skip" aria-pressed="false" id="skipChip" hidden>Not for me</button>
     </div>
     <input class="search" id="q" type="search" placeholder="Search title or author" aria-label="Search title or author">
   </div>
   <div id="list"></div>
-  <p class="hint" id="hhint">Years are first publication; for works in translation, the original.</p>
+  <p class="hint" id="hhint">Tap a title to see what it's about. <b>Not for me</b> (× on a phone's Classic 100) takes a book off your lists. Finishing a book in your log checks it off here. <b>Copy</b> copies the title, to paste into Libby. Years are first publication; for works in translation, the original.</p>
 </section>
 </div>
 
@@ -698,6 +724,8 @@ const H_BY_ID = Object.fromEntries(HUNDRED.map(b => [b.id, b]));
 const H_BY_TITLE = Object.fromEntries(HUNDRED.map(b => [b.t.toLowerCase(), b]));
 
 const ICON = {
+  keep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+  skip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg>',
   read: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>',
   audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="1.5"/><rect x="17" y="14" width="5" height="7" rx="1.5"/></svg>',
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
@@ -923,11 +951,13 @@ function dailyPages() {
 }
 
 // ---------- tabs ----------
+const justSkipped = new Set(); // hidden a moment ago: their rows stay as an Undo until you move on
 const TABS = ["log", "stats", "books", "hundred"];
 function showTab(t) {
   if (!TABS.includes(t) || (kid && t === "hundred")) t = "log";
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
   TABS.forEach(x => { $("v-" + x).hidden = x !== t; });
+  if (justSkipped.size) { justSkipped.clear(); renderHundred(); }
 }
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { showTab(b.dataset.tab); try { history.replaceState(null, "", "#" + b.dataset.tab); } catch {} }));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
@@ -1302,7 +1332,7 @@ function renderLog() {
   const date = $("logDate").value || today();
   const cur = bookList().filter(b => b.status === "reading").sort((a, b) => (a.start || "") < (b.start || "") ? -1 : 1);
   if (!cur.length && kid) { $("current").innerHTML = bookList().some(b => b.format === "picture") ? "" : `<div class="empty">Nothing in ${esc(kid.name)}'s log yet. Add a book below.</div>`; return; }
-  if (!cur.length) { $("current").innerHTML = `<div class="empty">Nothing on the go. Start a book below, or tap <b>Start</b> on any title in the hundred.</div>`; return; }
+  if (!cur.length) { $("current").innerHTML = `<div class="empty">Nothing on the go. Start a book below, or tap <b>Start</b> on any title in <b>Lists</b>.</div>`; return; }
   $("current").innerHTML = cur.map(b => {
     const pos = position(b), tot = total(b), pct = tot ? Math.min(100, pos / tot * 100) : 0;
     const today_e = logs[dayKey(b.id, date)];
@@ -1431,65 +1461,81 @@ function syncAddForm() {
 }
 $("aFormat").addEventListener("change", syncAddForm);
 // ---------- book search (catalog + Open Library) ----------
-let sugItems = [], sugIdx = -1, sugSeq = 0, sugTimer = null;
+let sugItems = [], sugIdx = -1, sugSeq = 0, sugTimer = null, sugBox = $("aTitle"); // sugBox: the field being searched from
 function showSug(list, note) {
   sugItems = list; sugIdx = -1;
   const ul = $("aSuggest");
-  if (!list.length && !note) { ul.hidden = true; $("aTitle").setAttribute("aria-expanded", "false"); return; }
+  ["aTitle", "aAuthor"].forEach(id => { $(id).setAttribute("aria-expanded", "false"); $(id).removeAttribute("aria-activedescendant"); });
+  if (!list.length && !note) { ul.hidden = true; return; }
+  if (ul.parentElement !== sugBox.parentElement) sugBox.parentElement.appendChild(ul);
   list.forEach(b => { if (b.cover) { coverCache[ckey(b.t, b.a)] = b.cover; } });
   ul.innerHTML = list.map((b, i) => `<li role="option" id="sug-${i}" data-i="${i}" aria-selected="false"><span class="withcv" style="align-items:center">${coverHTML(b.t, b.a, "s")}<span style="display:grid;gap:2px"><b>${esc(b.t)}</b><span>${esc([b.a, b.y, b.pages ? b.pages + " pages" : ""].filter(Boolean).join(" · "))}</span></span></span></li>`).join("")
     + (note ? `<li class="s-note" aria-disabled="true">${esc(note)}</li>` : "");
-  ul.hidden = false; $("aTitle").setAttribute("aria-expanded", "true");
+  ul.hidden = false; sugBox.setAttribute("aria-expanded", "true");
 }
 function hideSug() { showSug([]); }
+const sugRow = b => ({ t: b.t, a: b.a, y: b.y, pages: b.pages, hid: b.id });
 function localMatches(q) {
   const n = normT(q); if (!n) return [];
-  return CATALOG.filter(b => normT(b.t).includes(n) || normT(b.a).includes(n)).slice(0, 4).map(b => ({ t: b.t, a: b.a, y: b.y, pages: b.pages, hid: b.id }));
+  return CATALOG.filter(b => normT(b.t).includes(n) || normT(b.a).includes(n)).slice(0, 4).map(sugRow);
 }
-async function remoteMatches(q) {
-  const r = await fetch("https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&fields=title,author_name,first_publish_year,number_of_pages_median,edition_count,cover_i&limit=12");
+// from the Author box: their books, narrowed by whatever is in the Title box
+function localByAuthor(q, title) {
+  const n = normT(q), t = normT(title); if (!n) return [];
+  return CATALOG.filter(b => normT(b.a).includes(n) && (!t || normT(b.t).includes(t))).slice(0, 6).map(sugRow);
+}
+async function remoteSearch(params, limit, keep) {
+  const r = await fetch("https://openlibrary.org/search.json?" + params + "&fields=title,author_name,first_publish_year,number_of_pages_median,edition_count,cover_i&limit=" + limit);
+  if (!r.ok) throw new Error("search " + r.status);
   const j = await r.json();
-  return (j.docs || []).filter(d => d.title).sort((a, b) => (b.edition_count || 0) - (a.edition_count || 0)).slice(0, 8)
+  return (j.docs || []).filter(d => d.title).sort((a, b) => (b.edition_count || 0) - (a.edition_count || 0)).slice(0, keep)
     .map(d => ({ t: d.title, a: (d.author_name || []).slice(0, 2).join(" & "), y: d.first_publish_year ? String(d.first_publish_year) : "", pages: d.number_of_pages_median || 0, cover: d.cover_i || 0 }));
 }
-$("aTitle").addEventListener("input", () => {
-  const q = $("aTitle").value.trim();
-  clearTimeout(sugTimer);
-  if (q.length < 2) { hideSug(); return; }
-  const local = localMatches(q);
-  showSug(local, "Searching all books…");
-  const seq = ++sugSeq;
+const remoteMatches = q => remoteSearch("q=" + encodeURIComponent(q), 12, 8);
+// the * matches a name that is still being typed
+const plainWords = v => v.replace(/[^\p{L}\p{N}'’. -]+/gu, " ").trim();
+const remoteByAuthor = (q, title) => remoteSearch("author=" + encodeURIComponent(plainWords(q) + "*") + (plainWords(title) ? "&title=" + encodeURIComponent(plainWords(title)) : ""), 30, 20);
+function onSugType(e) {
+  const box = e.target, byAuthor = box.id === "aAuthor", q = box.value.trim(), title = byAuthor ? $("aTitle").value.trim() : "";
+  sugBox = box; clearTimeout(sugTimer); const seq = ++sugSeq;
+  if (q.length < (byAuthor ? 3 : 2)) { hideSug(); return; }
+  const local = byAuthor ? localByAuthor(q, title) : localMatches(q);
+  showSug(local, byAuthor ? "Searching for their books…" : "Searching all books…");
   sugTimer = setTimeout(async () => {
     try {
-      const remote = await remoteMatches(q);
+      const remote = await (byAuthor ? remoteByAuthor(q, title) : remoteMatches(q));
       if (seq !== sugSeq) return;
-      const seen = new Set(local.map(b => normT(b.t) + "|" + lastName(b.a)));
-      const merged = [...local, ...remote.filter(b => !seen.has(normT(b.t) + "|" + lastName(b.a)))].slice(0, 9);
+      const seen = new Set(), merged = [...local, ...remote].filter(b => { const k = normT(b.t) + "|" + lastName(b.a); return !seen.has(k) && seen.add(k); }).slice(0, byAuthor ? 15 : 9);
       showSug(merged, merged.length ? "" : "No matches. You can still type the title and author yourself.");
     } catch { if (seq === sugSeq) showSug(local, "Couldn't search online. You can still type the title and author yourself."); }
   }, 300);
-});
+}
 function pickSug(i) {
   const b = sugItems[i]; if (!b) return;
+  clearTimeout(sugTimer); sugSeq++;
   $("aTitle").value = b.t; $("aAuthor").value = b.a || "";
-  if (b.pages) $("aPages").value = b.pages;
+  $("aPages").value = b.pages || "";
   hideSug();
   if (!b.pages) { const it = { title: b.t, author: b.a }; lookupPages(it).then(() => { if (it.pagesSource !== "guess" && !$("aPages").value && $("aTitle").value === b.t) $("aPages").value = it.pages; }); }
   $("aFormat").focus();
 }
 $("aSuggest").addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); pickSug(+li.dataset.i); } });
-$("aTitle").addEventListener("keydown", e => {
+function onSugKey(e) {
   if ($("aSuggest").hidden || !sugItems.length) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
     sugIdx = (sugIdx + (e.key === "ArrowDown" ? 1 : -1) + sugItems.length) % sugItems.length;
     $("aSuggest").querySelectorAll("li[data-i]").forEach((li, i) => li.setAttribute("aria-selected", String(i === sugIdx)));
-    $("aTitle").setAttribute("aria-activedescendant", "sug-" + sugIdx);
+    sugBox.setAttribute("aria-activedescendant", "sug-" + sugIdx);
     document.getElementById("sug-" + sugIdx).scrollIntoView({ block: "nearest" });
   } else if (e.key === "Enter" && sugIdx >= 0) { e.preventDefault(); pickSug(sugIdx); }
   else if (e.key === "Escape") hideSug();
+}
+["aTitle", "aAuthor"].forEach(id => {
+  $(id).addEventListener("input", onSugType);
+  $(id).addEventListener("keydown", onSugKey);
+  $(id).addEventListener("blur", () => { sugSeq++; clearTimeout(sugTimer); setTimeout(() => { if (sugBox.id === id && document.activeElement !== sugBox) hideSug(); }, 150); });
 });
-$("aTitle").addEventListener("blur", () => setTimeout(hideSug, 150));
 $("addForm").addEventListener("submit", e => {
   e.preventDefault();
   const title = $("aTitle").value.trim(); if (!title) return;
@@ -1786,13 +1832,13 @@ function showBookView(title, author) {
 // a book on the list that isn't in the log yet: what it is, why it was picked, and a way to start it
 function openPreview(hid) {
   const h = H_BY_ID[hid]; if (!h) return;
-  const why = isCustom() && listDoc.reasons && listDoc.reasons[hid];
+  const why = reasonFor(hid);
   bvId = null; bvBuckets = [];
   $("bookView").innerHTML = `
     <div class="bv-head"><div class="withcv">${coverHTML(h.t, h.a, "l")}<span><h2 id="bvTitle">${esc(h.t)}</h2><div class="muted" style="font-size:14px">${esc(h.a)} · ${esc(h.y)}${h.pages ? ` · ${h.pages} pages` : ""}</div>${why ? `<div class="bv-why">${esc(why)}</div>` : ""}</span></div>
       <button class="btn small" type="button" id="bvClose" aria-label="Close">Close</button></div>
     ${blurbBox()}
-    <div class="bv-actions"><button class="btn primary" type="button" id="bvStart" data-hid="${esc(hid)}">Start this book</button></div>
+    <div class="bv-actions"><button class="btn primary" type="button" id="bvStart" data-hid="${esc(hid)}">Start this book</button>${hstate.read[hid] || hstate.audio[hid] ? "" : `<button class="btn" type="button" id="bvSkip" data-hid="${esc(hid)}">${isSkipped(hid) ? "Put back on my lists" : "Not for me"}</button>`}</div>
     ${libbyBox()}
     ${buyBox()}`;
   showBookView(h.t, h.a);
@@ -1824,6 +1870,7 @@ $("bookView").addEventListener("click", e => {
   if (e.target.id === "bvClose") { closeBook(); return; }
   if (e.target.id === "bvMore") { const open = $("bvBlurbText").classList.toggle("clamp"); e.target.textContent = open ? "Read more" : "Show less"; e.target.setAttribute("aria-expanded", String(!open)); return; }
   if (e.target.id === "bvStart") { const h = H_BY_ID[e.target.dataset.hid]; closeBook(); startFromList(h); return; }
+  if (e.target.id === "bvSkip") { const id = e.target.dataset.hid, on = !isSkipped(id); closeBook(); setSkip(id, on); return; }
   if (e.target.id === "bvShare") { const id = bvId; closeBook(); if (id) openShare({ book: id }); return; }
   if (e.target.id === "bvReopen") { const id = bvId; closeBook(); if (id) { reopenBook(id); editing = null; renderEditor(); showTab("log"); try { history.replaceState(null, "", "#log"); } catch {} window.scrollTo(0, 0); } return; }
   if (e.target.id === "bvEdit") { const id = bvId; closeBook(); if (id) editBook(id); return; }
@@ -2525,50 +2572,75 @@ $("editor").addEventListener("submit", e => {
 
 // ---------- Hundred ----------
 let hfilter = "all", query = "";
+const isDone = id => !!(hstate.read[id] || hstate.audio[id]);
 function hmatch(b) {
   const r = !!hstate.read[b.id], a = !!hstate.audio[b.id];
+  if (isSkipped(b.id) && !(justSkipped.has(b.id) && hfilter !== "done")) return false;
   if (hfilter === "todo" && (r || a)) return false;
+  if (hfilter === "done" && !(r || a)) return false;
   if (hfilter === "read" && !r) return false;
   if (hfilter === "audio" && !a) return false;
-  if (query && !(b.t + " " + b.a).toLowerCase().includes(query)) return false;
-  return true;
+  return qmatch(b);
+}
+const qmatch = b => !query || (b.t + " " + b.a).toLowerCase().includes(query);
+const readingIds = () => new Set(bookList().filter(b => b.status === "reading" && b.hundredId).map(b => b.hundredId));
+function setFilter(f) { hfilter = f; justSkipped.clear(); renderHundred(); }
+const PITCH_KEY = "pagewell-hide-pitch", STARTERS = ["Animal Farm", "The Metamorphosis", "Of Mice and Men", "The Stranger", "The Old Man and the Sea", "Candide"];
+let pitchOff = (() => { try { return localStorage.getItem(PITCH_KEY) === "1"; } catch { return false; } })();
+function renderPitch(show) {
+  $("pitch").hidden = !show; if (!show) return;
+  const reading = readingIds(), easy = STARTERS.map(t => H_BY_TITLE[t.toLowerCase()]).filter(b => b && !isDone(b.id) && !isSkipped(b.id) && !reading.has(b.id) && !loggedFor(b)).slice(0, 3);
+  $("pitch").innerHTML = `<h3>Why read the classics?</h3>
+    <p>These are the books people kept passing on, some for nearly 3,000 years. Read a few and you'll start spotting them everywhere: in films, in jokes, in the books you already love. No need to finish all hundred.</p>
+    ${easy.length ? `<p>Short ones to start with: ${easy.map(b => `<span data-peek="${esc(b.id)}" role="button" tabindex="0">${esc(b.t)}</span>`).join(", ")}</p>` : ""}
+    <button class="getapp-x" type="button" id="pitchX" aria-label="Hide this">×</button>`;
 }
 function renderHundred() {
-  syncTabLabel(); renderListBar();
-  const reading = new Set(bookList().filter(b => b.status === "reading" && b.hundredId).map(b => b.hundredId));
-  const L = activeList(), total = L.length, custom = isCustom();
-  $("hlede").innerHTML = custom
-    ? `Your personal list of ${total}, picked from your answers and your reading history. Finishing one in your log checks it off here automatically. Tap a title to see what it's about, <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`
-    : `One hundred books worth a lifetime, leaning hard on the classics. Finishing one in your log checks it off here automatically. Tap a title to see what it's about, <b>Start</b> to begin one, or <b>Copy</b> to search for it in Libby.`;
+  const mine = isMine(), L = activeList().filter(b => !isSkipped(b.id)), total = L.length, empty = mine && !hasMine();
+  const skipped = Object.keys(skips).map(id => H_BY_ID[id]).filter(b => b && isSkipped(b.id));
+  if (hfilter === "skip" && !skipped.length) hfilter = "all";
+  renderListBar();
+  document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.view === "mine") === mine)));
+  document.querySelectorAll(".hcontrols .fchip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.f === hfilter)));
+  $("skipChip").hidden = !skipped.length; $("skipChip").textContent = "Not for me (" + skipped.length + ")";
+  ["hledger", "hcontrols", "list", "hhint"].forEach(id => $(id).hidden = wizardOpen || (empty && !(id !== "hledger" && id !== "hhint" && skipped.length)));
+  renderPitch(!mine && !wizardOpen && !pitchOff);
+  const reading = readingIds(), keep = (listDoc && listDoc.keep) || {};
+  const title = b => { const lb = loggedFor(b); return `<b${lb ? openAttr(lb.id) : ` data-peek="${esc(b.id)}" role="button" tabindex="0" title="See what this book is about"`}>${esc(b.t)}</b>`; };
   const row = (b, n) => {
-    const r = !!hstate.read[b.id], a = !!hstate.audio[b.id], on = reading.has(b.id);
-    const why = custom && listDoc.reasons && listDoc.reasons[b.id];
+    if (isSkipped(b.id) && hfilter !== "skip") return `<li class="book gone"><span>${esc(b.t)} is off your lists.</span><span class="acts"><button class="act" data-unskip="${b.id}" aria-label="Undo hiding ${esc(b.t)}">Undo</button></span></li>`;
+    const r = !!hstate.read[b.id], a = !!hstate.audio[b.id], on = reading.has(b.id), why = reasonFor(b.id), free = !r && !a && !on;
     return `<li class="book${r || a ? " done" : ""}"><span class="n">${String(n).padStart(3, "0")}</span>
-        <span class="t2 withcv">${coverHTML(b.t, b.a, "s")}<span><b${(() => { const lb = loggedFor(b); return lb ? openAttr(lb.id) : ` data-peek="${esc(b.id)}" role="button" tabindex="0" title="See what this book is about"`; })()}>${esc(b.t)}</b><span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span></span>
-        <span class="acts">
+        <span class="t2 withcv">${coverHTML(b.t, b.a, "s")}<span>${title(b)}<span class="meta">${esc(b.a)} · <span class="num" style="font-size:12px">${esc(b.y)}</span>${b.pages ? ` · <span class="num" style="font-size:12px">${b.pages} pp</span>` : ""}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</span></span>
+        <span class="acts">${hfilter === "skip" ? `<button class="act" data-unskip="${b.id}" aria-label="Put back: ${esc(b.t)}">Put back</button>` : `
           <button class="tog read" data-k="read" data-id="${b.id}" aria-pressed="${r}" aria-label="Read: ${esc(b.t)}">${ICON.read}Read</button>
           <button class="tog audio" data-k="audio" data-id="${b.id}" aria-pressed="${a}" aria-label="Listened: ${esc(b.t)}">${ICON.audio}Listened</button>
           <button class="act${on ? " on" : ""}" data-start="${b.id}" aria-label="Start reading: ${esc(b.t)}">${ICON.start}<span>${on ? "Reading" : "Start"}</span></button>
           <button class="act" data-copy="${esc(b.t)}" aria-label="Copy title: ${esc(b.t)}">${ICON.copy}<span>Copy</span></button>
+          ${mine && free ? `<button class="act keep" data-keep="${b.id}" aria-pressed="${!!keep[b.id]}" aria-label="Keep when shuffling: ${esc(b.t)}">${ICON.keep}${keep[b.id] ? "Kept" : "Keep"}</button>` : ""}
+          ${free ? `<button class="act${mine ? "" : " cskip"}" title="Not for me" data-skip="${b.id}" aria-label="Not for me: ${esc(b.t)}">${ICON.skip}<span>Not for me</span></button>` : ""}`}
         </span></li>`;
   };
+  const sect = (name, note, rows) => `<section class="era" style="margin-top:12px"><h3>${esc(name)}<span>${note}</span></h3><ol class="hl">${rows}</ol></section>`;
   let html = "";
-  if (custom) {
-    const shown = L.map((b, i) => [b, i + 1]).filter(([b]) => hmatch(b));
-    const done = L.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
-    if (shown.length) html = `<section class="era" style="margin-top:12px"><h3>${esc(listDoc.name || "My list")}<span>${done} of ${total} done</span></h3><ol class="hl">${shown.map(([b, n]) => row(b, n)).join("")}</ol></section>`;
+  if (hfilter === "skip") {
+    const shown = skipped.filter(qmatch).sort((a, b) => a.t.localeCompare(b.t));
+    if (shown.length) html = sect("Not for me", skipped.length + (skipped.length === 1 ? " book" : " books"), shown.map((b, i) => row(b, i + 1)).join(""));
+  } else if (mine) {
+    let n = 0; const shown = activeList().map(b => [b, isSkipped(b.id) ? 0 : ++n]).filter(([b]) => hmatch(b));
+    if (shown.length) html = sect(listDoc.name || "My list", `${L.filter(b => isDone(b.id)).length} of ${total} done`, shown.map(([b, n]) => row(b, n)).join(""));
   } else {
     ERAS.forEach(([era]) => {
-      const all = HUNDRED.filter(b => b.era === era), shown = all.filter(hmatch);
-      if (!shown.length) return;
-      const done = all.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
-      html += `<section class="era" style="margin-top:12px"><h3>${esc(era)}<span>${done} of ${all.length} done</span></h3><ol class="hl">${shown.map(b => row(b, b.n)).join("")}</ol></section>`;
+      const all = L.filter(b => b.era === era), shown = HUNDRED.filter(b => b.era === era && hmatch(b));
+      if (shown.length) html += sect(era, `${all.filter(b => isDone(b.id)).length} of ${all.length} done`, shown.map(b => row(b, b.n)).join(""));
     });
   }
-  $("list").innerHTML = html || `<p class="empty">Nothing matches. Try another filter or search.</p>`;
-  const cr = L.filter(b => hstate.read[b.id]).length, ca = L.filter(b => hstate.audio[b.id]).length, ce = L.filter(b => hstate.read[b.id] || hstate.audio[b.id]).length;
+  $("list").innerHTML = html || (empty ? "" : `<p class="empty">Nothing matches. Try another filter or search.</p>`);
+  const cr = L.filter(b => hstate.read[b.id]).length, ca = L.filter(b => hstate.audio[b.id]).length, ce = L.filter(b => isDone(b.id)).length;
   [["read", cr], ["audio", ca], ["any", ce]].forEach(([k, v]) => { $("c-" + k).innerHTML = `${v}<small>/${total}</small>`; $("b-" + k).style.width = (total ? v / total * 100 : 0) + "%"; });
 }
+$("pitch").addEventListener("click", e => { if (e.target.id !== "pitchX") return; pitchOff = true; try { localStorage.setItem(PITCH_KEY, "1"); } catch {} renderHundred(); });
+$("seg").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
 function startFromList(h) {
   if (!h) return;
   if (bookList().some(b => b.status === "reading" && b.hundredId === h.id)) { showTab("log"); return; }
@@ -2578,7 +2650,14 @@ function startFromList(h) {
 }
 $("v-hundred").addEventListener("click", async e => {
   const chip = e.target.closest(".hcontrols .fchip");
-  if (chip) { hfilter = chip.dataset.f; document.querySelectorAll(".hcontrols .fchip").forEach(c => c.setAttribute("aria-pressed", String(c === chip))); renderHundred(); return; }
+  if (chip) { setFilter(chip.dataset.f); return; }
+  const sk = e.target.closest("[data-skip], [data-unskip]");
+  if (sk) { setSkip(sk.dataset.skip || sk.dataset.unskip, !!sk.dataset.skip); return; }
+  const kp = e.target.closest("[data-keep]");
+  if (kp) {
+    const id = kp.dataset.keep, keep = { ...listDoc.keep }; if (keep[id]) delete keep[id]; else keep[id] = true;
+    listMsg = ""; saveList({ ...listDoc, keep }); const again = document.querySelector(`[data-keep="${CSS.escape(id)}"]`); if (again) again.focus({ preventScroll: true }); return;
+  }
   const tog = e.target.closest(".tog");
   if (tog) { markHundred(tog.dataset.id, tog.dataset.k, !hstate[tog.dataset.k][tog.dataset.id]); renderHundred(); return; }
   const st = e.target.closest("[data-start]");
@@ -2876,17 +2955,41 @@ MORE_BOOKS.forEach(([t, a, y, p, tg]) => {
 const FICTION_ONLY = ["literary", "scifi", "fantasy", "romance", "historical", "dystopia", "drama", "horror", "thriller"];
 CATALOG.forEach(b => { b.nf = b.tags.some(t => NF_TAGS.has(t)) && !b.tags.some(t => FICTION_ONLY.includes(t)); });
 
-let listDoc = null;   // { mode: "classic" | "custom", name, items: [id], reasons: {id: text}, answers, created }
-const isCustom = () => !!(listDoc && listDoc.mode === "custom" && Array.isArray(listDoc.items) && listDoc.items.length);
-const activeList = () => isCustom() ? listDoc.items.map(id => H_BY_ID[id]).filter(Boolean) : HUNDRED;
-async function saveList(doc) {
-  listDoc = doc; renderAll(); syncTabLabel();
-  if (!col) { setStatus("Sign in to save your list."); return; }
-  try { await col.doc("list").set(doc); setStatus("List saved."); } catch { setStatus("Couldn't save your list. Check your connection and try again."); }
+let listDoc = null;   // { mode, name, items: [id], reasons: {id: text}, answers, created, keep: {id: true}, seen: [id] }
+let skips = {};       // id -> true: books marked "Not for me", left out of every list
+const VIEW_KEY = "pagewell-list-view"; // which list is open, on this device
+let listView = (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return null; } })();
+let prevList = null, listMsg = "", shuffling = false;
+const hasMine = () => !!(listDoc && Array.isArray(listDoc.items) && listDoc.items.length);
+const isMine = () => listView ? listView === "mine" : hasMine() && listDoc.mode === "custom";
+const activeList = () => !isMine() ? HUNDRED : hasMine() ? listDoc.items.map(id => H_BY_ID[id]).filter(Boolean) : [];
+const reasonFor = id => isMine() && hasMine() && listDoc.reasons && listDoc.reasons[id];
+const isSkipped = id => !!skips[id] && !hstate.read[id] && !hstate.audio[id]; // reading it after all brings it back
+function setView(v) {
+  listView = v; try { localStorage.setItem(VIEW_KEY, v); } catch {}
+  justSkipped.clear(); listMsg = ""; if (hfilter === "skip") hfilter = "all";
+  if (wizardOpen) openWizard(false); else renderHundred();
 }
-function syncTabLabel() {
-  const t = document.querySelector('.tab[data-tab="hundred"]');
-  if (t) t.textContent = isCustom() ? (listDoc.name || "My List") : "The Hundred Shelf";
+// saves one document after any others in line, and keeps showing it if a sync lands first
+function putDoc(id, data, ok, bad) {
+  if (!col) { setStatus("Sign in to save your lists."); return Promise.resolve(); }
+  const into = col; pending.set(id, data);
+  return chain = chain.then(async () => {
+    try { await into.doc(id).set(data); setStatus(ok); } catch { setStatus(bad); }
+    if (pending.get(id) === data) pending.delete(id);
+  });
+}
+const stillLoading = () => { if (!col || col.ready()) return false; setStatus("Still loading your log. Try that again in a moment."); return true; };
+function saveList(doc) {
+  if (kid || stillLoading()) return Promise.resolve();
+  listDoc = doc; renderAll();
+  return putDoc("list", doc, "List saved.", "Couldn't save your list. Check your connection and try again.");
+}
+function setSkip(id, on) {
+  if (kid || stillLoading() || !H_BY_ID[id]) return;
+  skips = { ...skips }; if (on) { skips[id] = true; justSkipped.add(id); } else { delete skips[id]; justSkipped.delete(id); }
+  listMsg = ""; renderHundred();
+  putDoc("skips", { ids: skips }, "Saved.", "Couldn't save that change. Check your connection and try again.");
 }
 
 // subjects (from Open Library) -> our tags
@@ -2939,7 +3042,8 @@ async function readHistory(progress) {
   return out;
 }
 
-function buildList(ans, hist) {
+// fixed: already on the list and staying. avoid: just shown, so not again. seen: shown before, so less likely. jitter: how much luck
+function buildList(ans, hist, { fixed = [], avoid = [], seen = [], jitter = 0 } = {}) {
   const N = ans.size;
   const done = new Set([...Object.keys(hstate.read), ...Object.keys(hstate.audio)]);
   hist.forEach(h => { if (h.catId) done.add(h.catId); });
@@ -2947,7 +3051,8 @@ function buildList(ans, hist) {
   const histTag = {}; hist.forEach(h => h.tags.forEach(t => histTag[t] = (histTag[t] || 0) + 1));
   const maxT = Math.max(1, ...Object.values(histTag)); Object.keys(histTag).forEach(t => histTag[t] /= maxT);
   const want = new Set(ans.tags), stretch = ans.history === "new";
-  const pool = CATALOG.filter(c => !done.has(c.id) && !readTitles.has(normT(c.t))).map(c => {
+  const stay = new Set(fixed), shown = new Set(avoid), before = new Set(seen);
+  const pool = CATALOG.filter(c => !stay.has(c.id) && !isSkipped(c.id) && !done.has(c.id) && !readTitles.has(normT(c.t))).map(c => {
     let s = 0;
     const asked = c.tags.filter(t => want.has(t));
     if (asked.length) s += 1.5 + 0.5 * Math.min(1, asked.length - 1);
@@ -2962,12 +3067,16 @@ function buildList(ans, hist) {
     else if (ans.length === "long") s += c.pages >= 500 ? 0.9 : 0;
     if (c.classic100) s += 0.35;
     s += ((c.id.length * 7919) % 100) / 1000;
-    return { c, s, asked, sameAuthor };
+    if (before.has(c.id)) s -= 1.2;
+    s += Math.random() * jitter;
+    return { c, s, asked, sameAuthor, avoid: shown.has(c.id) };
   });
   const nfShare = { fiction: 0.15, mix: 0.4, nonfiction: 0.8 }[ans.mix] ?? 0.4;
-  const nfTarget = Math.round(N * nfShare), fTarget = N - nfTarget;
+  const need = Math.max(0, N - fixed.length), fixedBooks = fixed.map(id => H_BY_ID[id]).filter(Boolean);
+  const nfTarget = Math.min(need, Math.max(0, Math.round(N * nfShare) - fixedBooks.filter(c => c.nf).length)), fTarget = need - nfTarget;
   const picked = [], authorCount = {}, tagCount = {};
   const authorCap = N >= 50 ? 2 : 1;
+  fixedBooks.forEach(c => { authorCount[c.a] = (authorCount[c.a] || 0) + 1; c.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1); });
   const pickFrom = (filter, need) => {
     while (need > 0) {
       let best = null, bestS = -Infinity;
@@ -2984,9 +3093,10 @@ function buildList(ans, hist) {
       best.c.tags.forEach(t => tagCount[t] = (tagCount[t] || 0) + 1);
     }
   };
-  pickFrom(p => p.c.nf, nfTarget);
-  pickFrom(p => !p.c.nf, fTarget);
-  if (picked.length < N) pickFrom(() => true, N - picked.length);
+  pickFrom(p => p.c.nf && !p.avoid, nfTarget);
+  pickFrom(p => !p.c.nf && !p.avoid, fTarget);
+  if (picked.length < need) pickFrom(p => !p.avoid, need - picked.length);
+  if (picked.length < need) pickFrom(() => true, need - picked.length);
   picked.sort((a, b) => b.s - a.s);
   const reasons = {}, used = {};
   for (const p of picked) {
@@ -3001,6 +3111,34 @@ function buildList(ans, hist) {
   return { items: picked.map(p => p.c.id), reasons };
 }
 
+// Builds or shuffles "my list". A shuffle swaps every book that isn't kept, finished or being read, and leaves the rest in place.
+async function makeList(ans, shuffle, progress) {
+  const into = col, old = hasMine() ? listDoc : null, same = !!old && JSON.stringify(old.answers) === JSON.stringify(ans);
+  const hist = await readHistory(progress);
+  if (kid || col !== into) return null;
+  const cur = hasMine() ? listDoc : null, items = cur ? cur.items : [], keep = (cur && cur.keep) || {};
+  const logged = id => { const b = H_BY_ID[id], lb = b && loggedFor(b); return isDone(id) || !!(lb && lb.status !== "paused"); };
+  const fixed = items.filter(id => H_BY_ID[id] && !isSkipped(id) && (shuffle ? keep[id] || logged(id) : keep[id] && !logged(id)));
+  const size = Math.max(ans.size, fixed.length), seen = shuffle || same ? [...new Set([...((cur && cur.seen) || []), ...items])] : [];
+  const made = buildList({ ...ans, size }, hist, shuffle || same ? { fixed, seen, avoid: items, jitter: 0.5 } : { fixed });
+  const next = made.items.slice(), stay = new Set(fixed);
+  const out = shuffle ? items.map(id => stay.has(id) ? id : next.shift()).filter(Boolean).concat(next) : [...fixed, ...next];
+  const was = (cur && cur.reasons) || {}, reasons = { ...made.reasons }; fixed.forEach(id => { if (was[id]) reasons[id] = was[id]; });
+  const added = made.items.filter(id => !items.includes(id)).length;
+  return { added, doc: { mode: "custom", name: "My " + out.length, items: out, reasons, answers: { ...ans, tags: [...ans.tags] }, created: Date.now(), keep: Object.fromEntries(fixed.filter(id => keep[id]).map(id => [id, true])), seen: seen.slice(-300) } };
+}
+async function shuffleList() {
+  if (shuffling || !hasMine() || stillLoading()) return;
+  shuffling = true; listMsg = "Finding new picks…"; renderListBar();
+  try {
+    const ans = { size: listDoc.items.length, tags: [], mix: "mix", era: "mix", length: "any", history: "more", ...listDoc.answers };
+    const made = await makeList(ans, true, () => {});
+    if (made && made.added) { prevList = listDoc; justSkipped.clear(); listMsg = made.added === 1 ? "1 new pick." : made.added + " new picks."; shuffling = false; await saveList(made.doc); }
+    else if (made) listMsg = "Nothing to swap. Every book here is kept, finished or being read.";
+  } catch { listMsg = "Couldn't shuffle just now. Try again."; }
+  shuffling = false; renderListBar();
+}
+
 // ---------- list builder UI ----------
 const Q = { size: 20, tags: [], mix: "mix", era: "mix", length: "any", history: "more" };
 let wizardOpen = false;
@@ -3010,7 +3148,7 @@ function chipRow(name, opts, multi) {
     return `<button type="button" class="fchip" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`; }).join("")}</div>`;
 }
 function renderWizard() {
-  const nBooks = bookList().length;
+  const nBooks = bookList().length, nKept = hasMine() && listDoc.keep ? Object.keys(listDoc.keep).filter(id => !isSkipped(id) && !isDone(id)).length : 0;
   const fic = ["literary", "scifi", "fantasy", "mystery", "thriller", "horror", "romance", "historical", "humor", "adventure", "war", "dystopia", "drama"];
   const non = ["memoir", "biography", "history", "science", "business", "psychology", "philosophy", "sports", "society", "travel", "nature"];
   $("wizard").innerHTML = `
@@ -3024,14 +3162,15 @@ function renderWizard() {
     <div class="q"><b>4. Old or new?</b>${chipRow("era", [["classic", "Mostly classics"], ["mix", "A mix"], ["recent", "Mostly recent"]])}</div>
     <div class="q"><b>5. How long a book?</b>${chipRow("length", [["short", "Shorter, please"], ["any", "Doesn't matter"], ["long", "Big books welcome"]])}</div>
     <div class="q"><b>And:</b>${chipRow("history", [["more", "More of what I like"], ["new", "Push me somewhere new"]])}</div>
+    ${nKept ? `<p class="muted">The ${nKept === 1 ? "book you kept stays" : nKept + " books you kept stay"} on your list.</p>` : ""}
     <div class="backup-row"><button class="btn primary" type="button" id="wz-go">Build my list</button><button class="btn" type="button" id="wz-cancel">Cancel</button></div>
     <p class="status" id="wz-msg" role="status"></p>`;
 }
 function openWizard(on) {
   wizardOpen = on; $("wizard").hidden = !on;
-  ["hledger", "hcontrols", "list", "hhint", "hlede"].forEach(id => $(id).hidden = on);
-  if (on) { if (listDoc && listDoc.answers) Object.assign(Q, listDoc.answers, { tags: [...(listDoc.answers.tags || [])] }); renderWizard(); $("wizard").scrollIntoView({ block: "start" }); }
-  renderListBar();
+  if (on) { if (listDoc && listDoc.answers) Object.assign(Q, listDoc.answers, { tags: [...(listDoc.answers.tags || [])] }); renderWizard(); }
+  renderHundred();
+  if (on) $("wizard").scrollIntoView({ block: "start" });
 }
 $("wizard").addEventListener("click", async e => {
   const chip = e.target.closest(".qchips .fchip");
@@ -3045,30 +3184,36 @@ $("wizard").addEventListener("click", async e => {
   if (e.target.id === "wz-go") {
     e.target.disabled = true;
     const msg = $("wz-msg"); msg.textContent = "Reading your history…";
-    const hist = await readHistory((i, n) => { msg.textContent = `Looking up your books (${i} of ${n})…`; });
-    const { items, reasons } = buildList(Q, hist);
-    if (!items.length) { msg.textContent = "Couldn't find enough books for those answers. Try loosening one."; e.target.disabled = false; return; }
-    await saveList({ mode: "custom", name: "My " + items.length, items, reasons, answers: { ...Q, tags: [...Q.tags] }, created: Date.now() });
-    openWizard(false); hfilter = "all";
+    const again = () => { const go = $("wz-go"); if (go) go.disabled = false; };
+    if (stillLoading()) { msg.textContent = "Still loading your log. Try that again in a moment."; again(); return; }
+    let made = null;
+    try { made = await makeList({ ...Q, tags: [...Q.tags] }, false, (i, n) => { msg.textContent = `Looking up your books (${i} of ${n})…`; }); }
+    catch { msg.textContent = "Couldn't build your list just now. Try again."; again(); return; }
+    if (!made) return;
+    if (!made.doc.items.length) { msg.textContent = "Couldn't find enough books for those answers. Try loosening one."; again(); return; }
+    hfilter = "all"; prevList = hasMine() ? listDoc : null; listDoc = made.doc; setView("mine");
+    await saveList(made.doc);
   }
 });
 function renderListBar() {
-  const bar = $("listbar");
-  bar.hidden = wizardOpen;
-  if (wizardOpen) { bar.innerHTML = ""; return; }
-  bar.innerHTML = isCustom()
-    ? `<span class="muted">Built for you ${listDoc.created ? "on " + nice(ymd(new Date(listDoc.created))) : ""}.</span>
-       <button class="btn small" type="button" id="lb-rebuild">Rebuild my list</button>
-       <button class="btn small" type="button" id="lb-classic">Switch to the Classic 100</button>`
+  const bar = $("listbar"), mine = isMine(), has = hasMine();
+  bar.hidden = wizardOpen || (!mine && has);
+  if (bar.hidden) { bar.innerHTML = ""; return; }
+  const nKept = has && listDoc.keep ? Object.keys(listDoc.keep).filter(id => !isSkipped(id)).length : 0;
+  bar.innerHTML = mine && has
+    ? `<span class="muted">Built for you${listDoc.created ? " on " + nice(ymd(new Date(listDoc.created))) : ""}. Tap <b>Keep</b> on any you like, then shuffle for new ideas.</span>
+       <button class="btn small primary" type="button" id="lb-shuffle"${shuffling ? " disabled" : ""}>${shuffling ? "Shuffling…" : nKept ? "Shuffle the rest" : "Shuffle"}</button>
+       ${prevList && !shuffling ? `<button class="btn small" type="button" id="lb-undo">Undo</button>` : ""}
+       <button class="btn small" type="button" id="lb-rebuild"${shuffling ? " disabled" : ""}>Change my answers</button>
+       <span class="lmsg" role="status">${esc(listMsg)}</span>`
     : `<span><b>Want a list made for you?</b> <span class="muted">Answer five quick questions; pick 10, 20, 50 or 100 books.</span></span>
-       <button class="btn small primary" type="button" id="lb-build">Build my list</button>
-       ${listDoc && listDoc.items && listDoc.items.length ? `<button class="btn small" type="button" id="lb-mine">Back to my list</button>` : ""}`;
+       <button class="btn small primary" type="button" id="lb-build">Build my list</button>`;
 }
 $("listbar").addEventListener("click", e => {
   const id = e.target.id;
   if (id === "lb-build" || id === "lb-rebuild") openWizard(true);
-  else if (id === "lb-classic" && listDoc) saveList({ ...listDoc, mode: "classic" });
-  else if (id === "lb-mine" && listDoc) saveList({ ...listDoc, mode: "custom" });
+  else if (id === "lb-shuffle") shuffleList();
+  else if (id === "lb-undo" && prevList) { const back = prevList; prevList = null; listMsg = "Your last list is back."; saveList(back); }
 });
 
 
@@ -3622,6 +3767,7 @@ function backupDocs() {
   for (const [id, v] of Object.entries(logs)) docs.push({ id, data: v });
   for (const [id, v] of Object.entries(mins)) docs.push({ id, data: v });
   if (listDoc && !kid) docs.push({ id: "list", data: listDoc });
+  if (!kid && Object.keys(skips).length) docs.push({ id: "skips", data: { ids: skips } });
   if (settings && Object.keys(settings).length) docs.push({ id: "settings", data: settings });
   if (!kid) docs.push({ id: "progress", data: { read: { ...hstate.read }, audio: { ...hstate.audio }, updated: hStamp || Date.now() } });
   return { app: "pagewell", version: 1, exported: new Date().toISOString(), docs };
@@ -3682,7 +3828,7 @@ async function switchTo(k) {
   await Promise.race([settle(), new Promise(ok => setTimeout(ok, 8000))]);
   if (turn !== switchTurn) return;
   if (col) col.close();
-  kid = k; books = {}; logs = {}; mins = {}; settings = {}; listDoc = null; pending.clear();
+  kid = k; books = {}; logs = {}; mins = {}; settings = {}; listDoc = null; skips = {}; prevList = null; listMsg = ""; justSkipped.clear(); if (wizardOpen) openWizard(false); pending.clear();
   hDirty = false; hStamp = 0; const mine = kid ? null : lsGet();
   hstate = { read: { ...(mine && mine.read) }, audio: { ...(mine && mine.audio) } };
   editing = null; editingGoal = null; allPics = false; chartMode = "pages"; bvId = null;
@@ -3963,6 +4109,7 @@ function startSync() {
       const v = d.data(); if (!v) continue;
       if (d.id === "progress") prog = v;
       else if (d.id === "list") listDoc = v;
+      else if (d.id === "skips") skips = { ...v.ids };
       else if (d.id === "settings") settings = { ...v };
       else if (d.id.startsWith("book_")) nb[d.id] = { ...v };
       else if (d.id.startsWith("log_")) nl[d.id] = { ...v };
@@ -3972,6 +4119,8 @@ function startSync() {
       const tgt = id.startsWith("book_") ? nb : id.startsWith("log_") ? nl : id.startsWith("min_") ? nm : null;
       if (!tgt) continue; if (v) tgt[id] = v; else delete tgt[id];
     }
+    if (pending.has("list")) listDoc = pending.get("list");
+    if (pending.has("skips")) skips = { ...pending.get("skips").ids };
     books = nb; logs = nl; mins = nm;
     if (!kid) myLibs = libsIn(settings);
     if (first && kid) { first = false; setStatus("Showing " + whose() + " log."); }
@@ -4007,9 +4156,9 @@ function tagSource(user) {
 }
 let signUpMode = false;
 function showAuth(on) {
-  $("auth").hidden = !on;
+  $("auth").hidden = !on; $("intro").hidden = !on;
   if (on && joinCode) { $("auth-help").textContent = "Sign in or create your own account to join a child's reading log."; setStatus(""); }
-  else if (on) setStatus("Sign in to load your reading log. Hundred Shelf checkmarks are kept on this device until then.");
+  else if (on) setStatus("Sign in to load your reading log. Classic 100 checkmarks are kept on this device until then.");
 }
 $("auth-switch").addEventListener("click", () => {
   signUpMode = !signUpMode;
@@ -4101,7 +4250,7 @@ async function restoreFrom(text) {
   const list = Array.isArray(parsed) ? parsed : parsed && parsed.docs;
   if (!Array.isArray(list)) { setStatus("That isn't a Pagewell backup."); return; }
   const rows = list.filter(r => r && typeof r.id === "string" && r.data && typeof r.data === "object" &&
-    ((!kid && (r.id === "progress" || r.id === "list")) || r.id === "settings" || r.id.startsWith("min_") || r.id.startsWith("book_") || r.id.startsWith("log_")) && r.id.length < 200);
+    ((!kid && (r.id === "progress" || r.id === "list" || r.id === "skips")) || r.id === "settings" || r.id.startsWith("min_") || r.id.startsWith("book_") || r.id.startsWith("log_")) && r.id.length < 200);
   if (!rows.length) { setStatus("No books or entries found in that backup."); return; }
   const nBooks = rows.filter(r => r.id.startsWith("book_")).length, nLogs = rows.filter(r => r.id.startsWith("log_")).length;
   if (!confirm("Restore " + nBooks + " books and " + nLogs + " daily entries into " + (kid ? whose() : "your own") + " log?")) return;
